@@ -13,6 +13,7 @@ export const PERSONA_TAB_IDS = [
   "autorizaciones",
   "medicos",
   "estudios",
+  "citas",
   "red",
   "archivos",
   "historial",

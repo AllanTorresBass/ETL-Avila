@@ -236,8 +236,8 @@ export default async function EspecialidadesPage({
   searchParams: Promise<{ area?: string | string[] }>;
 }) {
   const sp = await searchParams;
-  const user = await requirePermission("read");
-  const canReview = can(user.role, "review");
+  const user = await requirePermission("especialidades.read");
+  const canReview = can(user.permissions, "revision.review");
   const [tree, specialists, backlog] = await Promise.all([
     getEspecialidadTree(),
     listEspecialidadSpecialists(),

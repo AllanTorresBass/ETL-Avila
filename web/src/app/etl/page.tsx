@@ -9,6 +9,7 @@ import { DashboardTabs } from "@/components/dashboard-tabs";
 import { KpiCard } from "@/components/kpi-card";
 import { Meter } from "@/components/meter";
 import { StatusStack, type StatusSegment } from "@/components/status-stack";
+import { requirePermission } from "@/lib/auth";
 import { getEtlData } from "@/lib/dashboard-data";
 import { DOCUMENT_TYPE_LABELS, UPLOAD_STATUS_LABELS } from "@/lib/db";
 import { formatDateTime, formatDuration } from "@/lib/format-metrics";
@@ -87,6 +88,7 @@ function RecentRuns({ runs }: { runs: EtlRun[] }) {
 }
 
 export default async function EtlDashboardPage() {
+  await requirePermission("paneles.read");
   const data = await getEtlData();
   const { counts, kpi } = data;
   const latestRun = data.runs[0];

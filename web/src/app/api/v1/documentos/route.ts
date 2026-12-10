@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const UPLOAD_STATUSES = ["pending", "uploaded", "failed", "skipped"] as const;
 
 export async function GET(request: NextRequest) {
-  const gate = await requireApiPermission("read");
+  const gate = await requireApiPermission("documentos.read");
   if (isApiDenial(gate)) return gate;
 
   const sp = request.nextUrl.searchParams;

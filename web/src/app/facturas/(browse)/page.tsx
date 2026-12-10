@@ -3,6 +3,7 @@ import { FacturasFilterSkeleton, FacturasListSkeleton } from "@/components/factu
 import { FacturasResults } from "@/components/facturas-results";
 import { ListFilterBar } from "@/components/list-filter-bar";
 import { ScrollToAnchor } from "@/components/scroll-to-anchor";
+import { requirePermission } from "@/lib/auth";
 import { listAccounts, listInvoiceMonths, listInvoiceYears } from "@/lib/account-data";
 import {
   buildListHref,
@@ -260,6 +261,7 @@ export default async function FacturasPage({
     page?: string;
   }>;
 }) {
+  await requirePermission("facturas.read");
   const sp = await searchParams;
   const listKey = JSON.stringify({
     q: firstParam(sp.q),

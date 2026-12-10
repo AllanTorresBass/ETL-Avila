@@ -11,6 +11,7 @@ import { EntityRow } from "@/components/entity-row";
 import { PageHeader } from "@/components/page-header";
 import { RelationSection } from "@/components/relation-section";
 import { SectionNav } from "@/components/section-nav";
+import { requirePermission } from "@/lib/auth";
 import { FACTURA_AUTH_LIMIT, getFacturaDetail } from "@/lib/factura-detail-data";
 import {
   formatAccount,
@@ -32,6 +33,7 @@ export default async function FacturaDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ file?: string }>;
 }) {
+  await requirePermission("facturas.read");
   const { id } = await params;
   const { file: fileFilter = "" } = await searchParams;
   const detail = await getFacturaDetail(id, fileFilter);

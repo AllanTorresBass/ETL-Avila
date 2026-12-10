@@ -9,6 +9,7 @@ import { DonutChart } from "@/components/donut-chart";
 import { KpiCard } from "@/components/kpi-card";
 import { Meter } from "@/components/meter";
 import { TrendChart } from "@/components/trend-chart";
+import { requirePermission } from "@/lib/auth";
 import { BI_RANGES, getBiData, parseRange } from "@/lib/dashboard-data";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/db";
 import { formatAccount } from "@/lib/format";
@@ -48,6 +49,7 @@ function RangeTabs({ current }: { current: string }) {
 }
 
 export default async function BiDashboardPage({ searchParams }: PageProps<"/bi">) {
+  await requirePermission("paneles.read");
   const range = parseRange((await searchParams).rango);
   const data = await getBiData(range);
   const { totals, authorization } = data;
