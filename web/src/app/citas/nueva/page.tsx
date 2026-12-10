@@ -4,13 +4,7 @@ import { CitaAssigneeFields } from "@/components/cita-assignee-fields";
 import { CitaPersonSearch } from "@/components/cita-person-search";
 import { PageHeader } from "@/components/page-header";
 import { requirePermission } from "@/lib/auth";
-import {
-  listMedicoOptions,
-  listServicioOptions,
-  parseCitaDay,
-  searchPeople,
-  todayInCaracas,
-} from "@/lib/cita-data";
+import { listCitaAssigneeCatalog, parseCitaDay, searchPeople, todayInCaracas } from "@/lib/cita-data";
 import { createCitaAction } from "../actions";
 
 export const metadata: Metadata = {
@@ -22,7 +16,7 @@ export const dynamic = "force-dynamic";
 const ERRORS: Record<string, string> = {
   nombre: "Indica el nombre del paciente.",
   horario: "La hora de fin tiene que ser después del inicio, el mismo día.",
-  asignacion: "Elige un médico o un servicio, no los dos.",
+  asignacion: "Elige la especialidad y un médico de esa lista, o un servicio del catálogo.",
   solape: "Ese médico ya tiene una cita en ese horario.",
   persona: "Ese nombre ya está en Personas. Elige la ficha o confirma que es un paciente nuevo.",
   datos: "Revisa el lugar y vuelve a guardar.",
@@ -51,11 +45,7 @@ export default async function NuevaCitaPage({
   const ci = first(sp.ci);
   const error = first(sp.error);
   const hora = first(sp.hora);
-  const [found, medicos, servicios] = await Promise.all([
-    searchPeople(q, ci),
-    listMedicoOptions(),
-    listServicioOptions(),
-  ]);
+  const [found, catalog] = await Promise.all([searchPeople(q, ci), listCitaAssigneeCatalog()]);
   const day = todayInCaracas();
 
   return (
@@ -94,11 +84,10 @@ export default async function NuevaCitaPage({
           </select>
         </label>
         <CitaAssigneeFields
-          medicos={medicos}
-          servicios={servicios}
-          defaultKind="estudio"
+          catalog={catalog}
+          defaultKind="consulta"
           defaultMedicoId=""
-          defaultServicio="rayos_x"
+          defaultServicio=""
           defaultExam=""
         />
         <div className="flex flex-wrap gap-3">

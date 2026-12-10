@@ -9,8 +9,7 @@ import {
   CITA_PLACE_LABELS,
   CITA_STATUS_LABELS,
   getCita,
-  listMedicoOptions,
-  listServicioOptions,
+  listCitaAssigneeCatalog,
 } from "@/lib/cita-data";
 import { moveCitaAction, reassignCitaAction } from "../actions";
 
@@ -18,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {
   horario: "La hora de fin tiene que ser después del inicio, el mismo día.",
-  asignacion: "Elige un médico o un servicio, no los dos.",
+  asignacion: "Elige la especialidad y un médico de esa lista, o un servicio del catálogo.",
   solape: "Ese médico ya tiene una cita en ese horario.",
   estado: "Esa cita ya no se puede cambiar.",
   enlace: "Ese estudio o esa atención no existe. El estado no cambió.",
@@ -56,7 +55,7 @@ export default async function CitaDetailPage({
   if (!cita) notFound();
   const canManage = can(actor.permissions, "citas.manage");
   const open = cita.status === "solicitada" || cita.status === "confirmada";
-  const [medicos, servicios] = canManage && open ? await Promise.all([listMedicoOptions(), listServicioOptions()]) : [[], []];
+  const catalog = canManage && open ? await listCitaAssigneeCatalog() : null;
   const error = first(sp.error);
   const hora = first(sp.hora);
   const ok = first(sp.ok);
@@ -157,14 +156,15 @@ export default async function CitaDetailPage({
                   <option value="hogar">En el Hogar</option>
                 </select>
               </label>
-              <CitaAssigneeFields
-                medicos={medicos}
-                servicios={servicios}
-                defaultKind={cita.medico_id ? "consulta" : "estudio"}
-                defaultMedicoId={cita.medico_id ?? ""}
-                defaultServicio={cita.estudio_tipo_code ?? ""}
-                defaultExam={cita.exam_label ?? ""}
-              />
+              {catalog ? (
+                <CitaAssigneeFields
+                  catalog={catalog}
+                  defaultKind={cita.medico_id ? "consulta" : "estudio"}
+                  defaultMedicoId={cita.medico_id ?? ""}
+                  defaultServicio={cita.estudio_tipo_code ?? ""}
+                  defaultExam={cita.exam_label ?? ""}
+                />
+              ) : null}
               <button type="submit" className="rounded-full border border-border px-5 py-2.5 text-xs font-medium text-brand">
                 Guardar cambios
               </button>

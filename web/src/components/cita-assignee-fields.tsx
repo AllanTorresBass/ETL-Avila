@@ -1,27 +1,52 @@
 "use client";
 
-import { useState } from "react";
-import type { MedicoOption, ServicioOption } from "@/lib/cita-data";
-
-const fieldClass =
-  "mt-1 block w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground";
+import { useMemo, useState } from "react";
+import { SearchSelect } from "@/components/search-select";
+import type { CitaAssigneeCatalog } from "@/lib/cita-data";
 
 export function CitaAssigneeFields({
-  medicos,
-  servicios,
+  catalog,
   defaultKind,
   defaultMedicoId,
   defaultServicio,
   defaultExam,
 }: {
-  medicos: MedicoOption[];
-  servicios: ServicioOption[];
+  catalog: CitaAssigneeCatalog;
   defaultKind: "consulta" | "estudio";
   defaultMedicoId: string;
   defaultServicio: string;
   defaultExam: string;
 }) {
+  const doctor = catalog.medicos.find((item) => item.id === defaultMedicoId);
+  const servicioOk = catalog.servicios.some((item) => item.code === defaultServicio);
+  const initialExam = catalog.examenes.find(
+    (item) => item.servicio === defaultServicio && (item.code === defaultExam || item.label === defaultExam),
+  );
   const [kind, setKind] = useState(defaultKind);
+  const [especialidad, setEspecialidad] = useState(doctor?.primary ?? "");
+  const [medicoId, setMedicoId] = useState(doctor ? defaultMedicoId : "");
+  const [servicio, setServicio] = useState(servicioOk ? defaultServicio : "");
+  const [exam, setExam] = useState(initialExam?.code ?? "");
+
+  const doctors = useMemo(
+    () => catalog.medicos.filter((item) => item.specialties.includes(especialidad)),
+    [catalog.medicos, especialidad],
+  );
+  const exams = useMemo(
+    () => catalog.examenes.filter((item) => item.servicio === servicio),
+    [catalog.examenes, servicio],
+  );
+  const specialties = useMemo(
+    () =>
+      catalog.especialidades.map((item) => ({
+        value: item.code,
+        label: item.name,
+        group: item.area,
+        nested: item.level === 2,
+      })),
+    [catalog.especialidades],
+  );
+
   return (
     <fieldset className="grid gap-4 sm:grid-cols-2">
       <legend className="mb-2 text-xs font-medium text-muted-foreground">Asignar a</legend>
@@ -45,32 +70,60 @@ export function CitaAssigneeFields({
         />
         Estudio
       </label>
-      <label className="block text-xs font-medium text-muted-foreground sm:col-span-2">
-        Médico
-        <select name="medico_id" defaultValue={defaultMedicoId} disabled={kind !== "consulta"} className={fieldClass}>
-          <option value="">Elige un médico</option>
-          {medicos.map((medico) => (
-            <option key={medico.id} value={medico.id}>
-              {medico.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="block text-xs font-medium text-muted-foreground">
-        Servicio
-        <select name="servicio" defaultValue={defaultServicio} disabled={kind !== "estudio"} className={fieldClass}>
-          <option value="">Elige un servicio</option>
-          {servicios.map((servicio) => (
-            <option key={servicio.code} value={servicio.code}>
-              {servicio.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="block text-xs font-medium text-muted-foreground">
-        Examen, opcional
-        <input name="exam" defaultValue={defaultExam} disabled={kind !== "estudio"} className={fieldClass} />
-      </label>
+      {kind === "consulta" ? (
+        <>
+          <SearchSelect
+            name="especialidad"
+            label="Especialidad"
+            value={especialidad}
+            options={specialties}
+            placeholder="Buscar especialidad"
+            onChange={(next) => {
+              setEspecialidad(next);
+              setMedicoId((current) =>
+                catalog.medicos.some((item) => item.id === current && item.specialties.includes(next)) ? current : "",
+              );
+            }}
+          />
+          <SearchSelect
+            name="medico_id"
+            label="Médico"
+            value={medicoId}
+            options={doctors.map((item) => ({ value: item.id, label: item.label }))}
+            placeholder={especialidad ? "Buscar médico" : "Primero elige la especialidad"}
+            hint={especialidad ? `${doctors.length} ${doctors.length === 1 ? "médico" : "médicos"} en esta especialidad` : undefined}
+            disabled={!especialidad}
+            onChange={setMedicoId}
+          />
+        </>
+      ) : (
+        <>
+          <SearchSelect
+            name="servicio"
+            label="Servicio"
+            value={servicio}
+            options={catalog.servicios.map((item) => ({ value: item.code, label: item.label }))}
+            placeholder="Buscar servicio"
+            onChange={(next) => {
+              setServicio(next);
+              setExam((current) =>
+                catalog.examenes.some((item) => item.code === current && item.servicio === next) ? current : "",
+              );
+            }}
+          />
+          <SearchSelect
+            name="exam"
+            label="Examen"
+            value={exam}
+            options={exams.map((item) => ({ value: item.code, label: item.label, nested: item.level === 2 }))}
+            placeholder={servicio ? "Buscar examen" : "Primero elige el servicio"}
+            emptyChoice={servicio ? "Sin examen específico" : undefined}
+            hint={servicio ? "Opcional" : undefined}
+            disabled={!servicio}
+            onChange={setExam}
+          />
+        </>
+      )}
     </fieldset>
   );
 }

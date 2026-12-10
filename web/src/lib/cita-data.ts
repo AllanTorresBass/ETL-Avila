@@ -8,6 +8,7 @@ import { likePiece, personSearchPlan } from "@/lib/person-fold";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const CLOCK = /^\d{2}:\d{2}$/;
+const CODE = /^[a-z][a-z0-9_]{0,63}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const CITA_STATUS_LABELS: Record<CitaStatus, string> = {
@@ -60,8 +61,35 @@ export type DayCounts = {
   solicitadas: number;
 };
 
-export type MedicoOption = { id: string; label: string };
+export type EspecialidadChoice = {
+  code: string;
+  name: string;
+  level: number;
+  area: string;
+};
+
+export type MedicoOption = {
+  id: string;
+  label: string;
+  specialties: string[];
+  primary: string;
+};
+
 export type ServicioOption = { code: string; label: string };
+
+export type ExamenOption = {
+  code: string;
+  label: string;
+  servicio: string;
+  level: number;
+};
+
+export type CitaAssigneeCatalog = {
+  especialidades: EspecialidadChoice[];
+  medicos: MedicoOption[];
+  servicios: ServicioOption[];
+  examenes: ExamenOption[];
+};
 
 type WriteResult = { error: CitaWriteError; time?: string } | { error: null; id: string; day: string };
 
@@ -307,33 +335,141 @@ export async function searchPeople(name: string, cedula: string): Promise<Person
   return { matches: matches.slice(0, 8), truncated: matches.length > 8, tooShort: false };
 }
 
-export async function listMedicoOptions(): Promise<MedicoOption[]> {
-  const db = sql();
-  const rows = await db`
-    SELECT id::text AS id, title, full_name
-    FROM avila.medico
-    WHERE merged_into IS NULL
-    ORDER BY full_name
-    LIMIT 300
-  `;
-  return rows.flatMap((row) => {
-    if (typeof row.id !== "string" || typeof row.full_name !== "string") return [];
-    const title = row.title === "dra" ? "Dra." : "Dr.";
-    return [{ id: row.id, label: `${title} ${row.full_name}` }];
+function specialtyLinks(value: unknown): { code: string; primary: boolean }[] {
+  let raw: unknown = value;
+  if (typeof value === "string") {
+    try {
+      raw = JSON.parse(value) as unknown;
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    if (!item || typeof item !== "object" || !("code" in item)) return [];
+    const code = item.code;
+    if (typeof code !== "string" || !code) return [];
+    const primary = "primary" in item && item.primary === true;
+    return [{ code, primary }];
   });
 }
 
-export async function listServicioOptions(): Promise<ServicioOption[]> {
+/** Specialties, doctors, services, and exams that the stored links actually support. */
+export async function listCitaAssigneeCatalog(): Promise<CitaAssigneeCatalog> {
   const db = sql();
-  const rows = await db`
-    SELECT code, name_es
-    FROM avila.estudio_tipo
-    ORDER BY sort_order, name_es
+  const [especialidades, medicos, servicios, examenes] = await Promise.all([
+    db`
+      SELECT code, name_es, level, area_name
+      FROM avila.v_especialidad_tree
+      WHERE active AND own_medicos > 0
+      ORDER BY area_sort, coalesce(parent_code, code), level, name_es
+    `,
+    db`
+      SELECT m.id::text AS id,
+             m.title,
+             m.full_name,
+             COALESCE(
+               json_agg(
+                 json_build_object('code', e.code, 'primary', me.is_primary)
+                 ORDER BY me.is_primary DESC, e.name_es
+               ),
+               '[]'::json
+             ) AS links
+      FROM avila.medico m
+      JOIN avila.medico_especialidad me ON me.medico_id = m.id
+      JOIN avila.especialidad e ON e.id = me.especialidad_id AND e.active
+      WHERE m.merged_into IS NULL
+      GROUP BY m.id, m.title, m.full_name
+      ORDER BY m.full_name
+    `,
+    db`
+      SELECT t.code, t.name_es
+      FROM avila.estudio_tipo t
+      WHERE EXISTS (
+        SELECT 1 FROM avila.estudio_catalogo c WHERE c.estudio_tipo_code = t.code
+      )
+      ORDER BY t.sort_order, t.name_es
+    `,
+    db`
+      SELECT c.code, c.name_es, c.level, c.estudio_tipo_code
+      FROM avila.estudio_catalogo c
+      LEFT JOIN avila.estudio_catalogo p ON p.id = c.parent_id
+      ORDER BY c.estudio_tipo_code, coalesce(p.name_es, c.name_es), c.level, c.name_es
+    `,
+  ]);
+
+  return {
+    especialidades: especialidades.flatMap((row) => {
+      if (typeof row.code !== "string" || typeof row.name_es !== "string" || typeof row.area_name !== "string") return [];
+      const level = Number(row.level);
+      if (level !== 1 && level !== 2) return [];
+      return [{ code: row.code, name: row.name_es, level, area: row.area_name }];
+    }),
+    medicos: medicos.flatMap((row) => {
+      if (typeof row.id !== "string" || typeof row.full_name !== "string") return [];
+      const links = specialtyLinks(row.links);
+      if (links.length === 0) return [];
+      const title = row.title === "dra" ? "Dra." : "Dr.";
+      const primary = links.find((link) => link.primary)?.code ?? links[0].code;
+      return [{
+        id: row.id,
+        label: `${title} ${row.full_name}`,
+        specialties: [...new Set(links.map((link) => link.code))],
+        primary,
+      }];
+    }),
+    servicios: servicios.flatMap((row) => {
+      if (typeof row.code !== "string" || typeof row.name_es !== "string") return [];
+      return [{ code: row.code, label: row.name_es }];
+    }),
+    examenes: examenes.flatMap((row) => {
+      if (typeof row.code !== "string" || typeof row.name_es !== "string" || typeof row.estudio_tipo_code !== "string") return [];
+      const level = Number(row.level);
+      if (level !== 1 && level !== 2) return [];
+      return [{ code: row.code, label: row.name_es, servicio: row.estudio_tipo_code, level }];
+    }),
+  };
+}
+
+async function doctorInSpecialty(medicoId: string, especialidad: string): Promise<boolean> {
+  if (!UUID.test(medicoId) || !CODE.test(especialidad)) return false;
+  const db = sql();
+  const [row] = await db`
+    SELECT m.id
+    FROM avila.medico m
+    JOIN avila.medico_especialidad me ON me.medico_id = m.id
+    JOIN avila.especialidad e ON e.id = me.especialidad_id AND e.active
+    WHERE m.id = ${medicoId}::uuid
+      AND m.merged_into IS NULL
+      AND e.code = ${especialidad}
+    LIMIT 1
   `;
-  return rows.flatMap((row) => {
-    if (typeof row.code !== "string" || typeof row.name_es !== "string") return [];
-    return [{ code: row.code, label: row.name_es }];
-  });
+  return Boolean(row);
+}
+
+async function examLabelForServicio(servicio: string, exam: string): Promise<string | null | false> {
+  if (!CODE.test(servicio)) return false;
+  const db = sql();
+  const [tipo] = await db`
+    SELECT t.code
+    FROM avila.estudio_tipo t
+    WHERE t.code = ${servicio}
+      AND EXISTS (
+        SELECT 1 FROM avila.estudio_catalogo c WHERE c.estudio_tipo_code = t.code
+      )
+    LIMIT 1
+  `;
+  if (!tipo) return false;
+  const code = exam.trim();
+  if (!code) return null;
+  if (!CODE.test(code)) return false;
+  const [row] = await db`
+    SELECT name_es
+    FROM avila.estudio_catalogo
+    WHERE code = ${code} AND estudio_tipo_code = ${servicio}
+    LIMIT 1
+  `;
+  return typeof row?.name_es === "string" ? row.name_es : false;
 }
 
 async function clockRange(day: string, start: string, end: string): Promise<{ starts: string; ends: string } | null> {
@@ -439,6 +575,7 @@ export async function createCita(input: {
   end: string;
   place: string;
   kind: string;
+  especialidad: string;
   medicoId: string;
   servicio: string;
   exam: string;
@@ -452,20 +589,16 @@ export async function createCita(input: {
   if (consulta === estudio) return { error: "asignacion" };
   const medicoId = consulta ? input.medicoId : "";
   const servicio = estudio ? input.servicio : "";
-  const exam = estudio ? input.exam.trim().slice(0, 120) : "";
-  if (consulta && !UUID.test(medicoId)) return { error: "asignacion" };
-  if (estudio && !/^[a-z0-9_]+$/.test(servicio)) return { error: "asignacion" };
-  const db = sql();
+  let exam: string | null = null;
   if (consulta) {
-    const [medico] = await db`
-      SELECT id FROM avila.medico WHERE id = ${medicoId}::uuid AND merged_into IS NULL LIMIT 1
-    `;
-    if (!medico) return { error: "asignacion" };
+    const linked = await doctorInSpecialty(medicoId, input.especialidad);
+    if (!linked) return { error: "asignacion" };
     const clash = await overlappingDoctor(medicoId, range.starts, range.ends, null);
     if (clash) return { error: "solape", time: clash };
   } else {
-    const [tipo] = await db`SELECT code FROM avila.estudio_tipo WHERE code = ${servicio} LIMIT 1`;
-    if (!tipo) return { error: "asignacion" };
+    const label = await examLabelForServicio(servicio, input.exam);
+    if (label === false) return { error: "asignacion" };
+    exam = label;
   }
   const person = await resolvePerson(input);
   if ("error" in person) return person;
@@ -475,7 +608,7 @@ export async function createCita(input: {
     place: input.place,
     medicoId: consulta ? medicoId : null,
     servicio: estudio ? servicio : null,
-    exam: exam || null,
+    exam,
     createdBy: input.createdBy,
   };
   const id = "id" in person ? await insertCita({ personId: person.id, ...assignee }) : await insertCitaWithPerson(person.create, assignee);
@@ -535,6 +668,7 @@ export async function reassignCita(input: {
   end: string;
   place: string;
   kind: string;
+  especialidad: string;
   medicoId: string;
   servicio: string;
   exam: string;
@@ -550,11 +684,8 @@ export async function reassignCita(input: {
   if (consulta === estudio) return { error: "asignacion" };
   const db = sql();
   if (consulta) {
-    if (!UUID.test(input.medicoId)) return { error: "asignacion" };
-    const [medico] = await db`
-      SELECT id FROM avila.medico WHERE id = ${input.medicoId}::uuid AND merged_into IS NULL LIMIT 1
-    `;
-    if (!medico) return { error: "asignacion" };
+    const linked = await doctorInSpecialty(input.medicoId, input.especialidad);
+    if (!linked) return { error: "asignacion" };
     const clash = await overlappingDoctor(input.medicoId, range.starts, range.ends, input.id);
     if (clash) return { error: "solape", time: clash };
     await db`
@@ -569,10 +700,8 @@ export async function reassignCita(input: {
       WHERE id = ${input.id}::uuid
     `;
   } else {
-    if (!/^[a-z0-9_]+$/.test(input.servicio)) return { error: "asignacion" };
-    const [tipo] = await db`SELECT code FROM avila.estudio_tipo WHERE code = ${input.servicio} LIMIT 1`;
-    if (!tipo) return { error: "asignacion" };
-    const exam = input.exam.trim().slice(0, 120);
+    const exam = await examLabelForServicio(input.servicio, input.exam);
+    if (exam === false) return { error: "asignacion" };
     await db`
       UPDATE avila.cita
       SET starts_at = ${range.starts}::timestamptz,
@@ -580,7 +709,7 @@ export async function reassignCita(input: {
           place = ${input.place},
           medico_id = NULL,
           estudio_tipo_code = ${input.servicio},
-          exam_label = ${exam || null},
+          exam_label = ${exam},
           updated_at = now()
       WHERE id = ${input.id}::uuid
     `;
