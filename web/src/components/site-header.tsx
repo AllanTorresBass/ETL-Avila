@@ -57,7 +57,6 @@ interface MenuEntry {
 interface LinkEntry {
   kind: "link";
   item: Destination;
-  separated?: boolean;
 }
 
 type NavEntry = MenuEntry | LinkEntry;
@@ -154,25 +153,31 @@ const ACCESO: Destination = {
   icon: Shield,
 };
 
-const PANEL_COPY = "Pipeline, negocio y resumen.";
-const CLINICA_COPY = "Directorio, pruebas y especialidades.";
-
-const ENTRIES: NavEntry[] = [
-  { kind: "menu", id: "paneles", label: "Paneles", description: PANEL_COPY, items: [ETL, NEGOCIO, INFORME] },
-  { kind: "link", item: PERSONAS },
-  { kind: "link", item: FACTURAS },
-  { kind: "link", item: AUTORIZACIONES },
-  { kind: "menu", id: "clinica", label: "Clínica", description: CLINICA_COPY, items: [MEDICOS, ESTUDIOS, ESPECIALIDADES] },
-  { kind: "link", item: DOCUMENTOS },
-  { kind: "link", item: CITAS, separated: true },
-  { kind: "link", item: REVISION },
-];
-
-const SECTIONS: { id: string; label: string; description?: string; items: Destination[] }[] = [
-  { id: "paneles", label: "Paneles", description: PANEL_COPY, items: [ETL, NEGOCIO, INFORME] },
-  { id: "registros", label: "Registros", items: [PERSONAS, FACTURAS, AUTORIZACIONES, DOCUMENTOS] },
-  { id: "clinica", label: "Clínica", description: CLINICA_COPY, items: [MEDICOS, ESTUDIOS, ESPECIALIDADES] },
-  { id: "trabajo", label: "Trabajo", items: [CITAS, REVISION] },
+const SECTIONS: { id: string; label: string; description: string; items: Destination[] }[] = [
+  {
+    id: "paneles",
+    label: "Paneles",
+    description: "Pipeline, negocio y resumen.",
+    items: [ETL, NEGOCIO, INFORME],
+  },
+  {
+    id: "registros",
+    label: "Registros",
+    description: "Personas, facturas, autorizaciones y documentos.",
+    items: [PERSONAS, FACTURAS, AUTORIZACIONES, DOCUMENTOS],
+  },
+  {
+    id: "clinica",
+    label: "Clínica",
+    description: "Directorio, pruebas y especialidades.",
+    items: [MEDICOS, ESTUDIOS, ESPECIALIDADES],
+  },
+  {
+    id: "trabajo",
+    label: "Trabajo",
+    description: "Agenda y casos por confirmar.",
+    items: [CITAS, REVISION],
+  },
 ];
 
 const menuContentClass =
@@ -186,17 +191,11 @@ function isCurrent(pathname: string, href: string) {
 }
 
 function entriesFor(permissions: readonly Permission[]): NavEntry[] {
-  const visible: NavEntry[] = [];
-  for (const entry of ENTRIES) {
-    if (entry.kind === "link") {
-      if (can(permissions, entry.item.permission)) visible.push(entry);
-      continue;
-    }
-    const items = entry.items.filter((item) => can(permissions, item.permission));
-    if (items.length > 1) visible.push({ ...entry, items });
-    else if (items.length === 1) visible.push({ kind: "link", item: items[0] });
-  }
-  return visible;
+  return sectionsFor(permissions).map((section) =>
+    section.items.length === 1
+      ? { kind: "link", item: section.items[0] }
+      : { kind: "menu", id: section.id, label: section.label, description: section.description, items: section.items },
+  );
 }
 
 function sectionsFor(permissions: readonly Permission[]) {
@@ -334,19 +333,13 @@ function DesktopNav({ permissions }: { permissions: readonly Permission[] }) {
   const entries = entriesFor(permissions);
   return (
     <nav className="hidden min-w-0 items-center gap-0.5 lg:flex" aria-label="Principal">
-      {entries.map((entry, index) => {
-        if (entry.kind === "menu") {
-          return <NavSplit key={entry.id} entry={entry} pathname={pathname} />;
-        }
-        return (
-          <span key={entry.item.href} className="inline-flex items-center">
-            {entry.separated && index > 0 ? (
-              <span aria-hidden="true" className="mx-1.5 h-5 w-px bg-border" />
-            ) : null}
-            <NavLink item={entry.item} pathname={pathname} />
-          </span>
-        );
-      })}
+      {entries.map((entry) =>
+        entry.kind === "menu" ? (
+          <NavSplit key={entry.id} entry={entry} pathname={pathname} />
+        ) : (
+          <NavLink key={entry.item.href} item={entry.item} pathname={pathname} />
+        ),
+      )}
     </nav>
   );
 }
@@ -363,9 +356,7 @@ function MobileSections({ permissions, onNavigate }: { permissions: readonly Per
             <p className="px-2 pb-1 text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
               {section.label}
             </p>
-            {section.description ? (
-              <p className="px-2 pb-1.5 text-xs text-muted-foreground">{section.description}</p>
-            ) : null}
+            <p className="px-2 pb-1.5 text-xs text-muted-foreground">{section.description}</p>
             <div className="flex flex-col">
               {section.items.map((item) => {
                 const active = isCurrent(pathname, item.href);
