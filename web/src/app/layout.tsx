@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Montserrat } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
 import { getCurrentUser } from "@/lib/session";
@@ -11,8 +11,17 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
-  title: "Ávila GPS · Inventario de facturas",
-  description: "Lector interno de personas, facturas y documentos personales",
+  title: "Ávila GPS · Facturas y documentos",
+  description: "Consulta personas, facturas y documentos del archivo de Ávila GPS de forma simple.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f8fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a1226" },
+  ],
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -23,7 +32,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <script
             dangerouslySetInnerHTML={{
               __html:
-                "try{var r=document.documentElement,m=window.matchMedia('(prefers-color-scheme: dark)'),s=function(){try{return localStorage.getItem('theme')}catch(e){return null}},f=function(){var t=s(),d=t==='dark'||(t!=='light'&&m.matches);r.classList.toggle('dark',d);r.style.colorScheme=d?'dark':'light'};f();m.addEventListener('change',function(){if(!s())f()})}catch(e){}",
+                "try{if(localStorage.getItem('help')==='off')document.documentElement.setAttribute('data-help','off')}catch(e){}try{var r=document.documentElement,m=window.matchMedia('(prefers-color-scheme: dark)'),s=function(){try{return localStorage.getItem('theme')}catch(e){return null}},f=function(){var t=s(),d=t==='dark'||(t!=='light'&&m.matches);r.classList.toggle('dark',d);r.style.colorScheme=d?'dark':'light'};f();m.addEventListener('change',function(){if(!s())f()})}catch(e){}",
             }}
           />
         </head>
@@ -38,11 +47,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             Saltar al contenido
           </a>
           <SiteHeader user={user} />
-          <main id="contenido" className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6">
+          <main id="contenido" className="mx-auto max-w-6xl px-4 pt-8 pb-12 sm:px-6 lg:pt-10">
             {children}
           </main>
-          <footer className="bg-hero px-4 py-6 text-center text-sm text-hero-foreground/80 sm:px-6">
-            Ávila GPS · Lector interno. No compartir rutas de respaldo con nombres de pacientes.
+          <footer className="mx-auto max-w-6xl px-4 pt-2 pb-28 text-center text-xs text-muted-foreground sm:px-6 lg:pb-10">
+            Ávila GPS · Uso interno del equipo. Por privacidad, no compartas rutas de archivos que incluyan nombres de pacientes.
           </footer>
         </body>
       </html>

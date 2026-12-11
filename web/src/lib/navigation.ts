@@ -1,0 +1,265 @@
+import {
+  Activity,
+  BarChart3,
+  CalendarDays,
+  CalendarPlus,
+  ClipboardCheck,
+  FileCheck,
+  FileStack,
+  FileText,
+  FlaskConical,
+  Home,
+  Layers,
+  Receipt,
+  Shield,
+  Stethoscope,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { can, type Permission } from "@/lib/access";
+
+export interface Destination {
+  href: string;
+  label: string;
+  /** One short, plain sentence that says what you will find there. */
+  hint: string;
+  /** `null` means any signed-in user. */
+  permission: Permission | null;
+  icon: LucideIcon;
+}
+
+export const INICIO: Destination = {
+  href: "/",
+  label: "Inicio",
+  hint: "Lo más importante de hoy",
+  permission: null,
+  icon: Home,
+};
+export const PERSONAS: Destination = {
+  href: "/personas",
+  label: "Personas",
+  hint: "Titulares y beneficiarios",
+  permission: "personas.read",
+  icon: Users,
+};
+export const FACTURAS: Destination = {
+  href: "/facturas",
+  label: "Facturas",
+  hint: "Busca y abre facturas",
+  permission: "facturas.read",
+  icon: Receipt,
+};
+export const DOCUMENTOS: Destination = {
+  href: "/documentos",
+  label: "Documentos",
+  hint: "Archivos escaneados",
+  permission: "documentos.read",
+  icon: FileStack,
+};
+export const POR_CONFIRMAR: Destination = {
+  href: "/revision",
+  label: "Por confirmar",
+  hint: "Casos que esperan tu decisión",
+  permission: "revision.review",
+  icon: ClipboardCheck,
+};
+
+export const CITAS: Destination = {
+  href: "/citas",
+  label: "Citas",
+  hint: "Agenda y solicitudes de citas",
+  permission: "citas.read",
+  icon: CalendarDays,
+};
+export const NUEVA_CITA: Destination = {
+  href: "/citas/nueva",
+  label: "Nueva cita",
+  hint: "Agendar a un paciente con un médico o servicio",
+  permission: "citas.read",
+  icon: CalendarPlus,
+};
+export const AUTORIZACIONES: Destination = {
+  href: "/autorizaciones",
+  label: "Autorizaciones",
+  hint: "Aprobaciones de las aseguradoras",
+  permission: "autorizaciones.read",
+  icon: FileCheck,
+};
+export const MEDICOS: Destination = {
+  href: "/medicos",
+  label: "Médicos",
+  hint: "Directorio de médicos",
+  permission: "medicos.read",
+  icon: Stethoscope,
+};
+export const ESTUDIOS: Destination = {
+  href: "/estudios",
+  label: "Estudios",
+  hint: "Pruebas y exámenes",
+  permission: "estudios.read",
+  icon: FlaskConical,
+};
+export const ESPECIALIDADES: Destination = {
+  href: "/especialidades",
+  label: "Especialidades",
+  hint: "Especialidades y sus médicos",
+  permission: "especialidades.read",
+  icon: Layers,
+};
+export const NEGOCIO: Destination = {
+  href: "/bi",
+  label: "Resumen del negocio",
+  hint: "Montos, tendencias y totales",
+  permission: "paneles.read",
+  icon: BarChart3,
+};
+export const INFORME: Destination = {
+  href: "/informe",
+  label: "Informe",
+  hint: "Resumen listo para imprimir",
+  permission: "paneles.read",
+  icon: FileText,
+};
+export const ESTADO_DATOS: Destination = {
+  href: "/etl",
+  label: "Estado de los datos",
+  hint: "Qué se cargó y qué falta revisar",
+  permission: "paneles.read",
+  icon: Activity,
+};
+export const ACCESO: Destination = {
+  href: "/usuarios",
+  label: "Cuentas del equipo",
+  hint: "Quién puede entrar y qué puede hacer",
+  permission: "users.manage",
+  icon: Shield,
+};
+
+export interface NavLink {
+  kind: "link";
+  item: Destination;
+}
+
+export interface NavMenu {
+  kind: "menu";
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  groups: { label?: string; items: Destination[] }[];
+}
+
+export type NavEntry = NavLink | NavMenu;
+
+/**
+ * The top bar, in reading order. Each menu is named after what the person is
+ * trying to do, so nothing hides behind a vague "Más".
+ */
+export const NAV: NavEntry[] = [
+  { kind: "link", item: INICIO },
+  { kind: "link", item: PERSONAS },
+  {
+    kind: "menu",
+    id: "agenda",
+    label: "Agenda",
+    icon: CalendarDays,
+    groups: [
+      { items: [CITAS, NUEVA_CITA] },
+      { label: "Médicos y servicios", items: [MEDICOS, ESPECIALIDADES, ESTUDIOS] },
+    ],
+  },
+  {
+    kind: "menu",
+    id: "facturacion",
+    label: "Facturación",
+    icon: Receipt,
+    groups: [{ items: [FACTURAS, AUTORIZACIONES, DOCUMENTOS] }],
+  },
+  { kind: "link", item: POR_CONFIRMAR },
+  {
+    kind: "menu",
+    id: "reportes",
+    label: "Reportes",
+    icon: BarChart3,
+    groups: [{ items: [NEGOCIO, INFORME, ESTADO_DATOS] }],
+  },
+];
+
+/** Bottom-bar candidates on phones, in priority order; the first four the person can open are shown. */
+const MOBILE_TAB_CANDIDATES: Destination[] = [INICIO, PERSONAS, CITAS, FACTURAS, POR_CONFIRMAR, DOCUMENTOS];
+export const MOBILE_TAB_COUNT = 4;
+
+export function isCurrent(pathname: string, href: string) {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function canSee(permissions: readonly string[], item: Destination) {
+  return item.permission === null || can(permissions, item.permission);
+}
+
+/**
+ * What this person can open. Menus with nothing visible disappear, and a menu
+ * left with a single destination becomes a plain link.
+ */
+export function navFor(permissions: readonly string[]): NavEntry[] {
+  const entries: NavEntry[] = [];
+  for (const entry of NAV) {
+    if (entry.kind === "link") {
+      if (canSee(permissions, entry.item)) entries.push(entry);
+      continue;
+    }
+    const groups = entry.groups
+      .map((group) => ({ ...group, items: group.items.filter((item) => canSee(permissions, item)) }))
+      .filter((group) => group.items.length > 0);
+    const total = groups.reduce((count, group) => count + group.items.length, 0);
+    if (total === 0) continue;
+    if (total === 1) {
+      entries.push({ kind: "link", item: groups[0].items[0] });
+      continue;
+    }
+    entries.push({ ...entry, groups });
+  }
+  return entries;
+}
+
+export function destinationsOf(entry: NavEntry): Destination[] {
+  return entry.kind === "link" ? [entry.item] : entry.groups.flatMap((group) => group.items);
+}
+
+/**
+ * The single destination that matches the address best. "/citas/nueva" matches
+ * both Citas and Nueva cita, so the longest address wins and only one is lit.
+ */
+export function activeHrefFor(pathname: string, entries: readonly NavEntry[]): string | null {
+  let best: string | null = null;
+  for (const entry of entries) {
+    for (const item of destinationsOf(entry)) {
+      if (!isCurrent(pathname, item.href)) continue;
+      if (best === null || item.href.length > best.length) best = item.href;
+    }
+  }
+  return best;
+}
+
+export function entryIsActive(entry: NavEntry, activeHref: string | null) {
+  return activeHref !== null && destinationsOf(entry).some((item) => item.href === activeHref);
+}
+
+export function mobileTabsFor(permissions: readonly string[]) {
+  return MOBILE_TAB_CANDIDATES.filter((item) => canSee(permissions, item)).slice(0, MOBILE_TAB_COUNT);
+}
+
+/** Sections for the phone drawer: loose links first, then each menu group under its own heading. */
+export function drawerSectionsFor(permissions: readonly string[]) {
+  const entries = navFor(permissions);
+  const sections: { id: string; label: string; items: Destination[] }[] = [];
+  const links = entries.flatMap((entry) => (entry.kind === "link" ? [entry.item] : []));
+  if (links.length > 0) sections.push({ id: "principal", label: "Principal", items: links });
+  for (const entry of entries) {
+    if (entry.kind !== "menu") continue;
+    entry.groups.forEach((group, index) => {
+      sections.push({ id: `${entry.id}-${index}`, label: group.label ?? entry.label, items: group.items });
+    });
+  }
+  return sections;
+}

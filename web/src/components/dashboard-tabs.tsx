@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpNote } from "@/components/help-note";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export type DashboardTabPanel = {
@@ -9,6 +10,8 @@ export type DashboardTabPanel = {
   count?: string;
   title: string;
   description?: string;
+  /** Plain-language explanation of what this section shows and how to read it. */
+  help?: string;
   body: React.ReactNode;
 };
 
@@ -51,6 +54,7 @@ export function DashboardTabs({
             ) : (
               <div className="mb-4" />
             )}
+            {panel.help ? <HelpNote className="mb-5">{panel.help}</HelpNote> : null}
             {panel.body}
           </TabsContent>
         ))}

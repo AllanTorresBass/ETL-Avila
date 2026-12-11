@@ -8,6 +8,7 @@ import { EntityRow } from "@/components/entity-row";
 import { EntityTabs, type EntityTabPanel } from "@/components/entity-tabs";
 import { CITA_PLACE_LABELS, CITA_STATUS_LABELS, type CitaRow } from "@/lib/cita-data";
 import { EstudioList } from "@/components/estudio-list";
+import { HelpNote } from "@/components/help-note";
 import { Pagination } from "@/components/pagination";
 import { CONTACT_GAP_COPY, contactGapCode } from "@/lib/contact-gap";
 import {
@@ -152,6 +153,12 @@ export function PersonaSummary({
             </div>
           ) : null}
         </dl>
+
+        <HelpNote className="mt-5">
+          esta es la ficha completa de una persona. Los marcadores de arriba indican qué datos tenemos (cédula, teléfono,
+          nacimiento y dirección) y cuáles faltan. Titular es quien tiene la póliza; beneficiario es quien recibe la atención.
+          Abajo, las pestañas muestran sus facturas, autorizaciones, estudios y documentos.
+        </HelpNote>
       </div>
 
       {openReviews > 0 ? (

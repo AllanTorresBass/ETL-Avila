@@ -293,6 +293,7 @@ export default async function EspecialidadesPage({
         eyebrow="Catálogo"
         title="Especialidades"
         description="Cada área agrupa sus especialidades, y cada especialidad lista los médicos que el catálogo le asignó. El conteo de una especialidad incluye sus subespecialidades."
+        help="Es el catálogo de especialidades médicas. Abre un área para ver sus especialidades y, dentro de cada una, qué médicos tiene asignados. Un mismo médico puede aparecer en más de una."
         badges={[{ label: `${n(tree.length)} especialidades` }, { label: `${n(doctorCount)} médicos` }]}
       />
 

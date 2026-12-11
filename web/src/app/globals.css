@@ -60,7 +60,7 @@
 }
 
 :root {
-  --background: #f4f8fc;
+  --background: #f6f8fb;
   --foreground: #0a2a6b;
   --card: #ffffff;
   --card-foreground: #0a2a6b;
@@ -194,6 +194,11 @@
   animation-delay: calc(var(--i, 0) * 60ms);
 }
 
+/* The header toggle sets data-help="off" to hide plain-language notes and glossaries. */
+html[data-help="off"] [data-help-note] {
+  display: none;
+}
+
 /* Sign-in fills the space under the header. */
 body:has([data-screen="sign-in"]) {
   display: flex;
@@ -236,6 +241,7 @@ body:has([data-screen="sign-in"]) > footer {
   }
 
   header.site-header,
+  .mobile-tab-bar,
   .informe-export-bar,
   .list-export-bar,
   .personas-no-print,

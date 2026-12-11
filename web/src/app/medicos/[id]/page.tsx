@@ -67,6 +67,7 @@ export default async function MedicoDetailPage({ params }: { params: Promise<{ i
             ? [{ label: `${n(openReviews)} en revisión`, className: "rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning" }]
             : []),
         ]}
+        help="esta es la ficha de un médico tal como aparece en los documentos escaneados. Las menciones son las veces que el sistema leyó su nombre. Si no tiene número MPPS, se reconoció solo por el nombre y conviene revisarlo."
       />
 
       <div className="grid gap-4 sm:grid-cols-3">

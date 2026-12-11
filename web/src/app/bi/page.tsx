@@ -13,6 +13,7 @@ import { requirePermission } from "@/lib/auth";
 import { BI_RANGES, getBiData, parseRange } from "@/lib/dashboard-data";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/db";
 import { formatAccount } from "@/lib/format";
+import { BI_GLOSSARY } from "@/lib/glossary";
 import { formatPercent, formatUsd, formatUsdCompact, percentChange } from "@/lib/format-metrics";
 
 export const metadata: Metadata = {
@@ -65,6 +66,7 @@ export default async function BiDashboardPage({ searchParams }: PageProps<"/bi">
       <div className="rise-in">
         <DashboardHeader
           current="bi"
+          glossary={BI_GLOSSARY}
           title="Inteligencia de negocio"
           description="Cuánto se factura, con quién y cómo evoluciona, a partir de los montos leídos en las facturas fiscales."
           actions={<RangeTabs current={range} />}
@@ -79,6 +81,7 @@ export default async function BiDashboardPage({ searchParams }: PageProps<"/bi">
           panels={[
             {
               id: "indicadores",
+              help: "Los cuatro números resumen el periodo elegido arriba. La flecha verde o roja compara con el periodo anterior: verde es que subió, roja que bajó. Si hay facturas sin monto leído, el total de dinero es una cifra mínima, no la real.",
               label: "Indicadores",
               title: "Indicadores clave",
               description: `Resumen del periodo · ${rangeLabel.toLowerCase()}.`,
@@ -102,10 +105,12 @@ export default async function BiDashboardPage({ searchParams }: PageProps<"/bi">
                       hint={totals.usd > 0 ? formatUsd(totals.usd) : "Sin montos en el periodo"}
                       delta={usdDelta}
                       deltaLabel="frente al periodo anterior"
+                      help="Dinero total de las facturas con monto leído."
                       icon={<CircleDollarSign className="size-4" />}
                     />
                     <KpiCard
                       label="Facturas emitidas"
+                      help="Cuántas facturas se emitieron en el periodo."
                       value={n(totals.invoices)}
                       delta={invoiceDelta}
                       hint={comparable ? "vs. periodo anterior" : undefined}
@@ -114,12 +119,14 @@ export default async function BiDashboardPage({ searchParams }: PageProps<"/bi">
                     />
                     <KpiCard
                       label="Ticket promedio"
+                      help="Lo que cuesta, en promedio, cada factura."
                       value={totals.withUsd > 0 ? formatUsd(totals.averageUsd) : "—"}
                       hint={totals.maxUsd > 0 ? `Máx. ${formatUsd(totals.maxUsd)}` : undefined}
                       icon={<Gauge className="size-4" />}
                     />
                     <KpiCard
                       label="Autorizado sobre solicitado"
+                      help="Qué parte de lo solicitado fue aprobada."
                       value={authorization.requestedUsd > 0 ? formatPercent(authorizedShare) : "—"}
                       hint={`${formatUsdCompact(authorization.authorized)} de ${formatUsdCompact(authorization.requestedUsd)}`}
                       icon={<BadgeCheck className="size-4" />}
@@ -135,6 +142,7 @@ export default async function BiDashboardPage({ searchParams }: PageProps<"/bi">
             },
             {
               id: "evolucion",
+              help: "Muestra cómo cambia mes a mes cuánto dinero se facturó y cuántas facturas se emitieron. Sirve para ver si el negocio sube, baja o se mantiene estable.",
               label: "Evolución",
               title: "Evolución mensual",
               description: "Monto facturado y número de facturas por mes de emisión.",
@@ -142,6 +150,7 @@ export default async function BiDashboardPage({ searchParams }: PageProps<"/bi">
             },
             {
               id: "cuentas",
+              help: "Una cuenta agrupa las facturas de un mismo cliente o contrato; un proveedor es quien presta el servicio. Las barras más largas son las que más dinero mueven. Toca una cuenta para ver sus facturas.",
               label: "Cuentas",
               count: n(data.byAccount.length),
               title: "Cuentas y proveedores",
@@ -184,6 +193,7 @@ export default async function BiDashboardPage({ searchParams }: PageProps<"/bi">
             },
             {
               id: "autorizaciones",
+              help: "\"Solicitado\" es lo que se pidió y \"Autorizado\" es lo que se aprobó. La barra dice cuántas autorizaciones ya tienen su factura: mientras más llena, mejor. El círculo muestra por qué vía llegaron las facturas.",
               label: "Autorizaciones",
               count: n(authorization.lines),
               title: "Embudo de autorizaciones",
@@ -193,6 +203,7 @@ export default async function BiDashboardPage({ searchParams }: PageProps<"/bi">
                   <div className="space-y-6 lg:col-span-3">
                     <Meter
                       label="Autorizaciones con factura"
+                      description="Servicios autorizados que ya están unidos a su factura."
                       value={authorization.linked}
                       total={authorization.lines}
                       href={`/autorizaciones?vista=analisis&rango=${range}`}
@@ -225,6 +236,7 @@ export default async function BiDashboardPage({ searchParams }: PageProps<"/bi">
             },
             {
               id: "documentos",
+              help: "Cuántos documentos hay de cada tipo en todo el archivo. Esta pestaña no cambia al elegir otro periodo.",
               label: "Documentos",
               count: n(data.documentMix.reduce((sum, d) => sum + d.n, 0)),
               title: "Composición documental",

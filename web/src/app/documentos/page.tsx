@@ -101,6 +101,7 @@ export default async function DocumentosPage({
       <PageHeader
         title="Documentos"
         description="Una tarjeta por página, con tipo y enlace único."
+        help="Cada tarjeta es una página escaneada, por ejemplo una factura o un informe. Busca por número de factura y abre la tarjeta para ver la imagen original y lo que el sistema leyó de ella."
       />
       <ListFilterBar
         searchValue={rawQ}

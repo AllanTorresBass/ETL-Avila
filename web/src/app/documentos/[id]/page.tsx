@@ -66,6 +66,7 @@ export default async function DocumentoDetailPage({
         eyebrow="Documento"
         title={typeLabel}
         description={`Página ${doc.page_index}${doc.invoice_number ? ` · ${formatInvoiceNumber(doc.invoice_number)}` : ""}`}
+        help="esta es una página escaneada de una factura, junto con los datos que el sistema leyó de ella. Usa los botones de página anterior y siguiente para moverte por el mismo documento, y revisa abajo a qué personas, estudios o autorizaciones está ligada."
       />
 
       <div className="flex flex-wrap gap-2">

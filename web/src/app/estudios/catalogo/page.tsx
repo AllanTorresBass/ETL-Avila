@@ -93,6 +93,7 @@ export default async function EstudioCatalogoPage({
         eyebrow="Clínica"
         title="Catálogo"
         description="El estudio es el servicio que maneja la clínica. La especificación es el examen cuando el documento lo nombra, como Hematología completa dentro de Exámenes de laboratorio."
+        help="Es la lista de todo lo que ofrece la clínica. Sirve para consultar nombres y agrupaciones; no muestra facturas ni personas."
         badges={[{ label: countLabel(catalog.studies, "estudio", "estudios") }]}
       />
       <div className="flex justify-end">

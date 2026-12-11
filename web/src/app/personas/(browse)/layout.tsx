@@ -18,6 +18,7 @@ export default function PersonasBrowseLayout({
         <PageHeader
           title="Personas"
           description="Cliente = titular o beneficiario. Busca por cédula, nombre, teléfono o clave RMS."
+          help="El titular es quien figura en la cuenta; el beneficiario es quien recibe la atención, y puede ser otra persona. Las tarjetas de arriba filtran la lista. Abre una persona para ver sus facturas y su historial."
         />
       </div>
       <div className="personas-no-print">

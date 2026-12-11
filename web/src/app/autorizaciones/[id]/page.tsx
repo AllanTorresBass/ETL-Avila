@@ -55,6 +55,7 @@ export default async function AutorizacionDetailPage({
         eyebrow={eyebrow || "Autorización"}
         title={heading}
         description="De qué libro viene, a quién cubre, qué factura la cobra y cada cambio que tuvo."
+        help="una autorización es el permiso que la aseguradora dio para un servicio. Aquí ves a quién cubre, de qué libro se tomó, qué factura la cobra y todos los cambios que ha tenido. Si falta la factura, puedes vincularla desde esta página."
       />
       {notice ? (
         <p role="alert" className="rounded-2xl border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning">

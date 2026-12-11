@@ -15,10 +15,11 @@ test("every reader path has a gate", () => {
   assert.deepEqual(uncoveredReaderPaths(READER_ENTRY_PATHS), []);
 });
 
-test("seeded lector can read citas and cannot manage them", () => {
+test("seeded lector can read and create citas but not manage them", () => {
   const lector = ["personas.read", "facturas.read", "citas.read", "paneles.read"];
   assert.equal(canAccessPath(lector, "/citas"), true);
-  assert.equal(canAccessPath(lector, "/citas/nueva"), false);
+  assert.equal(canAccessPath(lector, "/citas/nueva"), true);
+  assert.equal(canAccessPath(["personas.read"], "/citas/nueva"), false);
   assert.equal(canAccessPath(lector, "/usuarios"), false);
   assert.equal(can(lector, "citas.manage"), false);
 });

@@ -48,6 +48,7 @@ export default async function MedicosPage({ searchParams }: { searchParams: Prom
         eyebrow="Directorio"
         title="Médicos"
         description="Cada médico se reconoce por su MPPS o por su nombre en el sello del informe. La especialidad sale del sello, la etiqueta o el título."
+        help="El MPPS es el número de registro del médico ante el Ministerio de Salud. Si un médico no lo tiene, se le reconoce solo por su nombre y conviene confirmarlo. Busca por nombre o MPPS y abre un médico para ver sus menciones."
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard

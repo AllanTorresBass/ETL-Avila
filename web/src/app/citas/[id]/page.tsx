@@ -67,6 +67,7 @@ export default async function CitaDetailPage({
         title={cita.person_name}
         description={`${cita.day_label} · ${cita.time_label}–${cita.end_label} · ${cita.assignee_label}`}
         badges={[{ label: CITA_STATUS_LABELS[cita.status] }]}
+        help="Esta es una sola cita. El estado dice en qué punto va: solicitada, confirmada o cerrada. Una cita cerrada (realizada, cancelada o sin asistencia) ya no se puede cambiar."
       />
       {ok ? (
         <p role="status" className="rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">

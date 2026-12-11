@@ -5,6 +5,8 @@ type KpiCardProps = {
   label: string;
   value: string;
   hint?: string;
+  /** One plain-language sentence explaining what the number means. */
+  help?: string;
   /** Relative change vs the previous period (0.12 = +12%). Null hides the chip. */
   delta?: number | null;
   deltaLabel?: string;
@@ -34,6 +36,7 @@ export function KpiCard({
   label,
   value,
   hint,
+  help,
   delta,
   deltaLabel,
   icon,
@@ -68,6 +71,11 @@ export function KpiCard({
           </span>
         ) : null}
       </div>
+      {help ? (
+        <p className={`mt-2 text-xs text-pretty ${featured ? "text-hero-foreground/70" : "text-muted-foreground"}`}>
+          {help}
+        </p>
+      ) : null}
     </>
   );
 

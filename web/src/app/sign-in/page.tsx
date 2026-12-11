@@ -23,7 +23,7 @@ export default async function SignInPage({
   searchParams: Promise<{ error?: string; next?: string }>;
 }) {
   const user = await getCurrentUser();
-  if (user) redirect("/etl");
+  if (user) redirect("/");
   const sp = await searchParams;
   const next = sp.next && sp.next.startsWith("/") && !sp.next.startsWith("//") ? sp.next : "";
 

@@ -12,6 +12,7 @@ import { StatusStack, type StatusSegment } from "@/components/status-stack";
 import { requirePermission } from "@/lib/auth";
 import { getEtlData } from "@/lib/dashboard-data";
 import { DOCUMENT_TYPE_LABELS, UPLOAD_STATUS_LABELS } from "@/lib/db";
+import { ETL_GLOSSARY } from "@/lib/glossary";
 import { formatDateTime, formatDuration } from "@/lib/format-metrics";
 import { REVIEW_KIND_LABELS, SOURCE_KIND_LABELS } from "@/lib/review";
 
@@ -183,6 +184,7 @@ export default async function EtlDashboardPage() {
       <div className="rise-in">
         <DashboardHeader
           current="etl"
+          glossary={ETL_GLOSSARY}
           title="Operación del pipeline"
           description="Qué se cargó, qué tan bien se cruzaron las fuentes y qué necesita una decisión humana."
           actions={
@@ -208,6 +210,7 @@ export default async function EtlDashboardPage() {
           panels={[
             {
               id: "atencion",
+              help: "Aquí se juntan los problemas que el sistema no pudo resolver solo. Empieza por los rojos y los amarillos: cada fila te lleva directo a los casos para corregirlos. Si un número es 0, no hay nada pendiente.",
               label: "Atención",
               count: n(attentionCount),
               title: "Qué necesita atención",
@@ -216,28 +219,38 @@ export default async function EtlDashboardPage() {
             },
             {
               id: "inventario",
+              help: "Es el conteo de todo lo que hay guardado. Toca una tarjeta para ver el listado completo.",
               label: "Inventario",
               count: n(counts.persons + counts.invoices + counts.documents),
               title: "Inventario del archivo",
               description: "Personas, facturas, documentos y archivos fuente.",
               body: (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <KpiCard label="Personas" value={n(counts.persons)} href="/personas" icon={<Users className="size-4" />} />
+                  <KpiCard
+                    label="Personas"
+                    value={n(counts.persons)}
+                    help="Personas distintas registradas en el archivo."
+                    href="/personas"
+                    icon={<Users className="size-4" />}
+                  />
                   <KpiCard
                     label="Facturas"
                     value={n(counts.invoices)}
+                    help="Facturas encontradas en los documentos."
                     href="/facturas"
                     icon={<ReceiptText className="size-4" />}
                   />
                   <KpiCard
                     label="Documentos"
                     value={n(counts.documents)}
+                    help="Páginas escaneadas ya clasificadas."
                     href="/documentos"
                     icon={<FileText className="size-4" />}
                   />
                   <KpiCard
                     label="Archivos fuente"
                     value={n(counts.sourceFiles)}
+                    help="Los archivos originales de donde se leyeron los datos."
                     hint={`${n(kpi.scanFiles)} de escáner`}
                     icon={<Files className="size-4" />}
                   />
@@ -246,6 +259,7 @@ export default async function EtlDashboardPage() {
             },
             {
               id: "calidad",
+              help: "Cada barra dice qué parte del total ya quedó bien conectada: mientras más llena, mejor. Las barras que miden un problema (\"sin beneficiario\", \"sin cédula\", \"sin nombre\") funcionan al revés: lo ideal es que sean pequeñas.",
               label: "Calidad",
               title: "Calidad del vínculo",
               description: "Cruce entre fuentes y estado de carga a Blob.",
@@ -254,36 +268,47 @@ export default async function EtlDashboardPage() {
                   <div className="grid gap-6 md:grid-cols-2 lg:col-span-3">
                     <Meter
                       label="Autorizaciones con factura"
+                      description="Servicios autorizados que ya están unidos a su factura."
                       value={kpi.authLinked}
                       total={kpi.authLines}
                       href="/autorizaciones?estado=pendiente#lista"
                     />
-                    <Meter label="Facturas con titular por cédula" value={kpi.invoicesCiTitular} total={counts.invoices} />
+                    <Meter
+                      label="Facturas con titular por cédula"
+                      description="Facturas donde se identificó al titular usando su cédula."
+                      value={kpi.invoicesCiTitular}
+                      total={counts.invoices}
+                    />
                     <Meter
                       label="Facturas con beneficiario"
+                      description="Facturas donde también se sabe quién recibió la atención."
                       value={kpi.invoicesWithBeneficiario}
                       total={counts.invoices}
                     />
                     <Meter
                       label="Paciente distinto sin beneficiario"
+                      description="El paciente no es el titular, pero falta registrar al beneficiario. Aquí menos es mejor."
                       value={kpi.mismatchNoBeneficiario}
                       total={counts.invoices}
                       href="/facturas?role_gap=mismatch"
                     />
                     <Meter
                       label="ID sin cédula en titular"
+                      description="Hay un documento de identidad, pero no se leyó el número de cédula del titular. Aquí menos es mejor."
                       value={kpi.idDocsNoCi}
                       total={counts.invoices}
                       href="/facturas?role_gap=no_ci"
                     />
                     <Meter
                       label="Titular sin nombre usable"
+                      description="El titular existe, pero su nombre no se pudo leer con claridad. Aquí menos es mejor."
                       value={kpi.namelessTitular}
                       total={counts.invoices}
                       href="/facturas?role_gap=nameless"
                     />
                     <Meter
                       label="Documentos subidos a Blob"
+                      description="Páginas ya guardadas en la nube y listas para verse."
                       value={counts.uploaded}
                       total={counts.documents}
                       href="/documentos?upload_status=failed"
@@ -298,6 +323,7 @@ export default async function EtlDashboardPage() {
             },
             {
               id: "revision",
+              help: "Son casos dudosos que una persona debe confirmar, por ejemplo cuando dos documentos dan cédulas distintas para la misma persona. Mientras sigan abiertos, esos datos pueden estar incompletos.",
               label: "Revisión",
               count: n(kpi.openReviews),
               title: "Cola de revisión abierta",
@@ -309,6 +335,7 @@ export default async function EtlDashboardPage() {
             },
             {
               id: "provenance",
+              help: "Muestra de qué tipo de documento salió cada dato y qué tan seguro está el sistema de haberlo leído bien. Un porcentaje bajo significa que conviene revisar esos datos.",
               label: "Procedencia",
               count: n(data.provenance.reduce((sum, p) => sum + p.n, 0)),
               title: "Procedencia de los datos",
@@ -328,6 +355,7 @@ export default async function EtlDashboardPage() {
             },
             {
               id: "runs",
+              help: "Cada fila es una vez que se ejecutó el proceso automático. \"Prueba\" solo simula y no cambia nada; \"Aplicada\" sí guardó los cambios.",
               label: "Ejecuciones",
               count: n(data.runs.length),
               title: "Ejecuciones recientes",
@@ -336,6 +364,7 @@ export default async function EtlDashboardPage() {
             },
             {
               id: "documents",
+              help: "Cada documento es una página escaneada. El sistema la clasifica por tipo (factura, orden, informe...) para poder encontrarla después.",
               label: "Documentos",
               count: n(counts.documents),
               title: "Documentos por tipo",

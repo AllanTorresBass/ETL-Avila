@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Activity, BarChart3, FileText, Search } from "lucide-react";
+import { Glossary, type GlossaryEntry } from "@/components/help-note";
 import { formatDateTime } from "@/lib/format-metrics";
 
 export type DashboardId = "etl" | "bi" | "informe";
 
 const DASHBOARDS: { id: DashboardId; href: string; label: string; icon: typeof Activity }[] = [
-  { id: "etl", href: "/etl", label: "ETL · Operación", icon: Activity },
-  { id: "bi", href: "/bi", label: "BI · Negocio", icon: BarChart3 },
-  { id: "informe", href: "/informe", label: "Informe · Resumen", icon: FileText },
+  { id: "etl", href: "/etl", label: "Estado de los datos", icon: Activity },
+  { id: "bi", href: "/bi", label: "Resumen del negocio", icon: BarChart3 },
+  { id: "informe", href: "/informe", label: "Informe", icon: FileText },
 ];
 
 function DashboardSwitcher({ current }: { current: DashboardId }) {
@@ -43,11 +44,14 @@ export function DashboardHeader({
   title,
   description,
   actions,
+  glossary,
 }: {
   current: DashboardId;
   title: string;
   description: string;
   actions?: React.ReactNode;
+  /** Terms explained in plain language in a collapsible list under the title. */
+  glossary?: GlossaryEntry[];
 }) {
   return (
     <header className="space-y-5">
@@ -74,17 +78,18 @@ export function DashboardHeader({
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="text-xs font-medium tracking-[0.14em] text-brand uppercase">Ávila GPS</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl">
+          <h1 className="text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl">
             {title}
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-pretty text-muted-foreground sm:text-base">{description}</p>
         </div>
         <div className="flex flex-col items-start gap-2 sm:items-end">
           {actions}
-          <p className="text-xs text-muted-foreground">Datos al {formatDateTime(new Date())}</p>
+          <p className="text-xs text-muted-foreground">Actualizado: {formatDateTime(new Date())}</p>
         </div>
       </div>
+
+      {glossary && glossary.length > 0 ? <Glossary entries={glossary} /> : null}
     </header>
   );
 }

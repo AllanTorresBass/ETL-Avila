@@ -39,7 +39,7 @@ export default async function NuevaCitaPage({
     hora?: string | string[];
   }>;
 }) {
-  await requirePermission("citas.manage");
+  await requirePermission("citas.read");
   const sp = await searchParams;
   const q = first(sp.q);
   const ci = first(sp.ci);
@@ -54,6 +54,7 @@ export default async function NuevaCitaPage({
         eyebrow="Agenda"
         title="Nueva cita"
         description="Busca al paciente. Si no existe, la ficha se crea al guardar la cita."
+        help="Primero busca a la persona por nombre o cédula. Después elige un médico o un servicio, el día y la hora. Si el médico ya tiene una cita a esa hora, te avisaremos antes de guardar."
       />
       {error && ERRORS[error] ? (
         <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">

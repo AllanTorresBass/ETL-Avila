@@ -64,13 +64,18 @@ export default async function CitasPage({
           eyebrow="Agenda"
           title="Citas"
           description="Cada cita queda con un médico o con un servicio. El día se lee en hora de Caracas."
+          help="Aquí ves las citas del día. Elige otra fecha para ver su agenda y abre una cita para confirmarla, cancelarla o cambiar a quién está asignada."
         />
-        {canManage ? (
-          <Link href="/citas/nueva" className="btn-green-gradient rounded-full px-5 py-2.5 text-xs font-medium text-white">
-            Nueva cita
-          </Link>
-        ) : null}
+        <Link href="/citas/nueva" className="btn-green-gradient rounded-full px-5 py-2.5 text-xs font-medium text-white">
+          Nueva cita
+        </Link>
       </div>
+      {!canManage ? (
+        <p className="rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+          Tu cuenta puede crear citas. Para confirmar, cancelar o cambiar una cita existente, pide a quien administra las
+          cuentas que active el permiso <span className="font-medium text-foreground">Gestionar citas</span> en tu rol.
+        </p>
+      ) : null}
       {first(sp.ok) === "creada" ? (
         <p role="status" className="rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">
           Cita guardada.
@@ -115,7 +120,8 @@ export default async function CitasPage({
       {orderedGroups.length === 0 ? (
         <EmptyState
           title={quien ? "Nada con ese filtro" : "No hay citas este día"}
-          hint={canManage ? "Crea la primera cita con Nueva cita." : "Cuando alguien agende, aparece aquí."}
+          hint="Crea la primera cita con Nueva cita."
+          action={{ href: "/citas/nueva", label: "Nueva cita" }}
         />
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
