@@ -1,7 +1,10 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { canAccessPath } from "@/lib/access";
+import { clearLoginAttempts, registerLoginAttempt } from "@/lib/login-throttle";
+import { LOGIN_WINDOW_MINUTES, clientIp } from "@/lib/login-throttle-rules";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { createSession, destroySession } from "@/lib/session";
 import { deleteExpiredSessions, findStaffByEmail } from "@/lib/user-data";
@@ -28,11 +31,20 @@ export async function signIn(
   const attempt = (prev?.attempt ?? 0) + 1;
   const failed = { error: "El correo o la contraseña no coinciden. Revísalos e intenta de nuevo.", attempt };
 
+  const { blocked } = await registerLoginAttempt(email, clientIp(await headers()));
+  if (blocked) {
+    return {
+      error: `Demasiados intentos. Espera ${LOGIN_WINDOW_MINUTES} minutos e intenta de nuevo.`,
+      attempt,
+    };
+  }
+
   await deleteExpiredSessions();
   const user = await findStaffByEmail(email);
   const valid = await verifyPassword(password, user?.password_hash || (await rejectHash()));
   if (!user || !user.active || !valid) return failed;
 
+  await clearLoginAttempts(email);
   await createSession(user.id);
   const destination = canAccessPath(user.permissions, next) ? next : "/";
   redirect(destination);

@@ -502,6 +502,14 @@ async function overlappingDoctor(medicoId: string, starts: string, ends: string,
   return typeof row?.time_label === "string" ? row.time_label : null;
 }
 
+/** Time of the clashing cita when the database trigger rejected a write, otherwise null. */
+function overlapTimeFrom(error: unknown): string | null {
+  if (!error || typeof error !== "object") return null;
+  const { code, message, detail } = error as { code?: unknown; message?: unknown; detail?: unknown };
+  if (code !== "23P01" || typeof message !== "string" || !message.includes("cita_doctor_overlap")) return null;
+  return typeof detail === "string" ? detail : "";
+}
+
 async function resolvePerson(input: {
   personId: string;
   name: string;
@@ -611,7 +619,14 @@ export async function createCita(input: {
     exam,
     createdBy: input.createdBy,
   };
-  const id = "id" in person ? await insertCita({ personId: person.id, ...assignee }) : await insertCitaWithPerson(person.create, assignee);
+  let id: string | null;
+  try {
+    id = "id" in person ? await insertCita({ personId: person.id, ...assignee }) : await insertCitaWithPerson(person.create, assignee);
+  } catch (error) {
+    const time = overlapTimeFrom(error);
+    if (time !== null) return { error: "solape", time };
+    throw error;
+  }
   if (!id) return { error: "datos" };
   return { error: null, id, day: input.day };
 }
@@ -688,17 +703,23 @@ export async function reassignCita(input: {
     if (!linked) return { error: "asignacion" };
     const clash = await overlappingDoctor(input.medicoId, range.starts, range.ends, input.id);
     if (clash) return { error: "solape", time: clash };
-    await db`
-      UPDATE avila.cita
-      SET starts_at = ${range.starts}::timestamptz,
-          ends_at = ${range.ends}::timestamptz,
-          place = ${input.place},
-          medico_id = ${input.medicoId}::uuid,
-          estudio_tipo_code = NULL,
-          exam_label = NULL,
-          updated_at = now()
-      WHERE id = ${input.id}::uuid
-    `;
+    try {
+      await db`
+        UPDATE avila.cita
+        SET starts_at = ${range.starts}::timestamptz,
+            ends_at = ${range.ends}::timestamptz,
+            place = ${input.place},
+            medico_id = ${input.medicoId}::uuid,
+            estudio_tipo_code = NULL,
+            exam_label = NULL,
+            updated_at = now()
+        WHERE id = ${input.id}::uuid
+      `;
+    } catch (error) {
+      const time = overlapTimeFrom(error);
+      if (time !== null) return { error: "solape", time };
+      throw error;
+    }
   } else {
     const exam = await examLabelForServicio(input.servicio, input.exam);
     if (exam === false) return { error: "asignacion" };
@@ -740,13 +761,18 @@ export async function moveCitaStatus(input: {
     const [row] = await db`SELECT id FROM avila.estudio WHERE id = ${estudioId}::uuid LIMIT 1`;
     if (!row) return { error: "enlace" };
   }
-  await db`
-    UPDATE avila.cita
-    SET status = ${input.status},
-        atencion_id = CASE WHEN ${input.status} = 'realizada' AND ${atencionId} <> '' THEN ${atencionId}::uuid ELSE atencion_id END,
-        estudio_id = CASE WHEN ${input.status} = 'realizada' AND ${estudioId} <> '' THEN ${estudioId}::uuid ELSE estudio_id END,
-        updated_at = now()
-    WHERE id = ${input.id}::uuid
-  `;
+  try {
+    await db`
+      UPDATE avila.cita
+      SET status = ${input.status},
+          atencion_id = CASE WHEN ${input.status} = 'realizada' AND ${atencionId} <> '' THEN ${atencionId}::uuid ELSE atencion_id END,
+          estudio_id = CASE WHEN ${input.status} = 'realizada' AND ${estudioId} <> '' THEN ${estudioId}::uuid ELSE estudio_id END,
+          updated_at = now()
+      WHERE id = ${input.id}::uuid
+    `;
+  } catch (error) {
+    if (overlapTimeFrom(error) !== null) return { error: "estado" };
+    throw error;
+  }
   return { error: null };
 }
