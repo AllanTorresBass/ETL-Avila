@@ -108,14 +108,22 @@ export function AccountList({
   roles,
   actorId,
   activeSuperAdmins,
+  query = "",
 }: {
   users: StaffUserRow[];
   roles: RoleRow[];
   actorId: string | number;
   activeSuperAdmins: number;
+  query?: string;
 }) {
   if (users.length === 0) {
-    return (
+    return query ? (
+      <EmptyState
+        title={`Ninguna cuenta coincide con "${query}".`}
+        hint="Prueba con otro nombre o correo, o quita los filtros."
+        action={{ href: "/usuarios", label: "Ver todas las cuentas" }}
+      />
+    ) : (
       <EmptyState
         title="Nadie tiene este rol."
         hint="Crea una cuenta con este rol o vuelve a ver todas."

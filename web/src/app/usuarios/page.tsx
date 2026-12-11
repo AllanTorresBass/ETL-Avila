@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AccountList, NewAccountForm } from "@/components/acceso-accounts";
 import { AccesoMatrix } from "@/components/acceso-matrix";
-import { AccesoTabs, RoleFilter, type AccesoView } from "@/components/acceso-nav";
+import { AccesoTabs, AccountSearch, RoleFilter, type AccesoView } from "@/components/acceso-nav";
 import { NewRoleForm, RoleCards } from "@/components/acceso-roles";
 import { PageHeader } from "@/components/page-header";
 import { can } from "@/lib/access";
@@ -31,6 +31,13 @@ function first(value: string | string[] | undefined): string {
   return Array.isArray(value) ? value[0] || "" : value || "";
 }
 
+function normalize(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
 export default async function UsuariosPage({
   searchParams,
 }: {
@@ -38,6 +45,7 @@ export default async function UsuariosPage({
     error?: string | string[];
     ok?: string | string[];
     rol?: string | string[];
+    q?: string | string[];
     vista?: string | string[];
   }>;
 }) {
@@ -55,7 +63,15 @@ export default async function UsuariosPage({
   const canManageRoles = can(actor.permissions, "roles.manage");
   const view: AccesoView = canManageRoles && first(sp.vista) === "permisos" ? "permisos" : "cuentas";
   const selectedRole = roles.some((role) => role.code === requestedRole) ? requestedRole : "";
-  const visibleUsers = selectedRole ? users.filter((user) => user.role === selectedRole) : users;
+  const query = first(sp.q).trim().slice(0, 100);
+  const needle = normalize(query);
+  const roleUsers = selectedRole ? users.filter((user) => user.role === selectedRole) : users;
+  const visibleUsers = needle
+    ? roleUsers.filter((user) => {
+        const roleName = roles.find((role) => role.code === user.role)?.name_es ?? user.role;
+        return normalize(`${user.full_name ?? ""} ${user.email} ${roleName}`).includes(needle);
+      })
+    : roleUsers;
   const activeSuperAdmins = users.filter((user) => user.role === "super_admin" && user.active).length;
   const defaultNewRole = roles.some((role) => role.active && role.code === selectedRole) ? selectedRole : "lector";
   const okCopy =
@@ -107,12 +123,19 @@ export default async function UsuariosPage({
             <h2 id="cuentas-title" className="text-lg font-semibold">
               Cuentas
             </h2>
-            <RoleFilter roles={roles} selectedRole={selectedRole} total={users.length} />
+            <AccountSearch query={query} selectedRole={selectedRole} />
+            <RoleFilter roles={roles} selectedRole={selectedRole} total={users.length} query={query} />
+            {query ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                {visibleUsers.length === 1 ? "1 resultado" : `${visibleUsers.length} resultados`} para &ldquo;{query}&rdquo;
+              </p>
+            ) : null}
             <AccountList
               users={visibleUsers}
               roles={roles}
               actorId={actor.id}
               activeSuperAdmins={activeSuperAdmins}
+              query={query}
             />
           </section>
         </div>
