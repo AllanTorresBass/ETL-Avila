@@ -12,63 +12,68 @@ Examples use route patterns and field names. They do not include patient names, 
 
 A session cookie gates every route except `/sign-in`. `web/src/proxy.ts` sends a missing session to `/sign-in` and keeps the attempted path in `?next=` when that path is not `/`. A signed-in user without the route’s permission is sent to `/forbidden`. `/sign-up` only redirects to `/sign-in`.
 
-`/` always redirects to `/etl`. A successful sign-in with no `next` also lands on `/etl`. `landingPath()` in `web/src/lib/access.ts` already picks the first allowed path among `/etl`, `/personas`, `/facturas`, `/citas`, and `/usuarios`. The home page and the sign-in page do not call it.
+`/` is the Inicio page (section 6.1): a person search, what needs attention today, and three shortcuts. A successful sign-in with no `next` lands on `/`. A signed-in visit to `/sign-in` and “Volver al inicio” on `/forbidden` also open `/`. `landingPath()` in `web/src/lib/access.ts` is not called by these entry points.
+
+Navigation is defined once in `web/src/lib/navigation.ts` and feeds both the desktop header and the phone tab bar. Five primary destinations are always one tap away. Everything else sits behind “Más”.
 
 ```mermaid
 flowchart TD
-  signIn["/sign-in"] --> home["/ redirects to /etl"]
-  home --> paneles["Paneles: ETL, Negocio, Informe"]
-  home --> registros["Registros: Personas, Facturas, Autorizaciones, Documentos"]
-  home --> clinica["Clinica: Medicos, Estudios, Especialidades"]
-  home --> trabajo["Trabajo: Citas, Revision"]
-  account["Account menu"] --> acceso["/usuarios"]
-  registros --> persona["/personas/id dossier"]
-  registros --> factura["/facturas/id sections"]
-  trabajo --> cita["/citas/id and /citas/nueva"]
+  signIn["/sign-in"] --> home["/ Inicio"]
+  home --> primary["Primary: Inicio, Personas, Facturas, Documentos, Por confirmar"]
+  home --> mas["Más: Autorizaciones, Médicos, Estudios, Especialidades, Resumen del negocio, Informe, Estado de los datos"]
+  account["Account menu"] --> acceso["/usuarios Cuentas del equipo"]
+  primary --> persona["/personas/id dossier"]
+  primary --> factura["/facturas/id sections"]
 ```
 
 ## 2. Chrome
 
-Shared chrome is `web/src/app/layout.tsx` and `web/src/components/site-header.tsx`.
+Shared chrome is `web/src/app/layout.tsx`, `web/src/components/site-header.tsx`, `web/src/components/mobile-tab-bar.tsx`, and the destination list in `web/src/lib/navigation.ts`.
 
-**What.** A skip link “Saltar al contenido”, a sticky glass pill, the page, and a navy footer: “Ávila GPS · Lector interno. No compartir rutas de respaldo con nombres de pacientes.”
+**What.** A skip link “Saltar al contenido”, a sticky top bar, the page, a bottom tab bar on phones, and a navy footer: “Ávila GPS · Lector interno. No compartir rutas de respaldo con nombres de pacientes.”
 
-**Where.** Every route, including sign-in. Content sits in `max-w-6xl` with `px-4 pt-8 pb-16 sm:px-6`. The header is `sticky top-3`, inset `mx-4 sm:mx-6`, `z-40`, `rounded-full`, `bg-card/80`, blur, border.
+**Where.** Every route, including sign-in. Content sits in `max-w-6xl` with `px-4 pt-8 pb-16 sm:px-6`. The top bar is `sticky top-0`, `z-40`, 64px high, with a bottom border, `bg-background/85`, and blur.
 
 **When.** The reader is open.
 
-**Why.** The pill matches the public glass header, sized for a tool rather than a hero photo. The footer states the privacy rule for backup paths.
+**Why.** Plain Spanish labels with a one-line hint ask the reader to recognize a place, not to learn the system’s vocabulary. The footer states the privacy rule for backup paths.
 
-The wordmark is a green dot plus “Ávila GPS · Lector”. Signed in, it links to `/etl`. Signed out, it links to `/sign-in`. On `/sign-in` the header shows the theme control and no “Entrar” pill. Elsewhere, a signed-out visitor sees “Entrar”.
+The wordmark is a green dot plus “Ávila GPS”. Signed in, it links to `/`. Signed out, it links to `/sign-in`. On `/sign-in` the bar shows the theme control and no “Entrar” pill. Elsewhere, a signed-out visitor sees “Entrar”.
 
-### 2.1 Desktop navigation
+### 2.1 Destinations
 
-Visible from the `lg` breakpoint. Four groups, defined as `SECTIONS` in the header:
+`navigation.ts` holds one `Destination` per place: `href`, `label`, a short `hint`, the `permission` that gates it, and an icon. Both navs read the same list and filter it with `can(role, permission)`, so a role never sees a link it cannot open.
 
-| Menu | Hint | Destinations | Permission |
+| Placement | Label | Route | Permission |
 | --- | --- | --- | --- |
-| Paneles | Pipeline, negocio y resumen. | ETL `/etl`, Negocio `/bi`, Informe `/informe` | `paneles.read` |
-| Registros | Personas, facturas, autorizaciones y documentos. | Personas, Facturas, Autorizaciones, Documentos | `personas.read`, `facturas.read`, `autorizaciones.read`, `documentos.read` |
-| Clínica | Directorio, pruebas y especialidades. | Médicos, Estudios, Especialidades | `medicos.read`, `estudios.read`, `especialidades.read` |
-| Trabajo | Agenda y casos por confirmar. | Citas, Revisión | `citas.read`, `revision.review` |
+| Primary | Inicio | `/` | `read` |
+| Primary | Personas | `/personas` | `read` |
+| Primary | Facturas | `/facturas` | `read` |
+| Primary | Documentos | `/documentos` | `read` |
+| Primary | Por confirmar | `/revision` | `review` |
+| Más · Seguros y clínica | Autorizaciones, Médicos, Estudios, Especialidades | `/autorizaciones`, `/medicos`, `/estudios`, `/especialidades` | `read` |
+| Más · Resúmenes | Resumen del negocio, Informe, Estado de los datos | `/bi`, `/informe`, `/etl` | `read` |
+| Account menu | Cuentas del equipo | `/usuarios` | `manage_users` |
 
-A group with one remaining destination becomes a single pill, not a menu. A lector therefore sees “Citas” as its own pill, because Revisión is filtered out. A revisor and a super admin see the Trabajo menu with both items.
+`read`, `review`, and `manage_users` are the simplified permission names in `navigation.ts`. The route gates in section 3 are unchanged. `isCurrent` marks the active destination; `/` matches only itself.
 
-The open menu shows the group title, the hint, and each destination with its icon, label, and short hint. The current destination is marked “Actual”. The trigger appends that label after `xl` (`Paneles · ETL`). Active and open triggers use `bg-brand/10 text-brand`. Idle triggers are muted and turn brand on hover. Menus are `rounded-3xl`.
+### 2.2 Desktop and phone navigation
 
-Acceso is not in these four menus.
+**Desktop (`lg` and up).** The primary destinations are pills in the top bar. “Más” opens a menu with the two groups above, each item showing icon, label, and hint. The current item is highlighted and the “Más” trigger takes the active style when the current page lives inside it. A role with no permitted “Más” items does not see the trigger.
 
-### 2.2 Account menu and mobile sheet
+**Phone (below `lg`).** `MobileTabBar` is a fixed bottom bar with `aria-label="Navegación principal"`. It holds up to four primary tabs plus “Más”. A fifth primary destination (Por confirmar for a revisor or super admin) moves into the drawer under “También a mano”. “Más” opens a bottom sheet titled “Más opciones” with the remaining groups and a “Mi cuenta” section. Targets are at least 44px.
 
-**Desktop.** The account control is a pill with initials and the role name (the role name is visually hidden below `xl`). The menu shows the display name, email, role, and the role hint. Super admin also gets Acceso. Everyone gets Salir, which posts the sign-out action.
-
-**Below `lg`.** A round menu button opens a right sheet (`rounded-l-3xl`, `sm:max-w-sm`). Sections keep their labels and hints. Acceso, when allowed, sits in the sheet footer above Salir.
+**Account.** On desktop the account control is an initials avatar; the role name is read by screen readers (“Mi cuenta (Rol)”). The menu shows the display name, email, role, and the role hint, then Cuentas del equipo (super admin only) and “Cerrar sesión”, which posts the sign-out action. On a phone the same entries sit in the “Más” sheet.
 
 Initials come from the display name, or from the email when the name is empty: first letters of the first two words, or the first two characters.
 
-### 2.3 Theme
+### 2.3 Theme and help toggles
 
-The header script reads `localStorage` key `theme`. `dark` forces dark. `light` forces light. An absent key follows `prefers-color-scheme`. The sun/moon control writes the same key. If storage is blocked, the choice lasts for the visit. Reduced motion collapses animation and transition duration.
+Two round buttons sit at the right of the top bar. The help button shows only when signed in.
+
+**Theme.** The header script reads `localStorage` key `theme`. `dark` forces dark. `light` forces light. An absent key follows `prefers-color-scheme`. The sun/moon control writes the same key. If storage is blocked, the choice lasts for the visit. Reduced motion collapses animation and transition duration.
+
+**Help notes.** The lightbulb button (`HelpToggle`) is labelled “Ocultar notas de ayuda” or “Mostrar notas de ayuda”. It sets `data-help="off"` on `<html>` and writes `localStorage` key `help` (`on` or `off`). A CSS rule in `globals.css` hides every `[data-help-note]` element while it is off. The inline script in `layout.tsx` applies the saved value before first paint, so a hidden state does not flash. The default is on. Blocked storage makes the choice last for the visit.
 
 ## 3. Roles and gates
 
@@ -141,13 +146,13 @@ Shape follows the public site: pills (`rounded-full`) for actions, filters, and 
 
 ### 5.1 Page header
 
-**What.** Optional eyebrow (`text-xs tracking-wider uppercase` in info), an `h1` at `text-3xl`, optional pills, and a one-line description.
+**What.** Optional eyebrow (`text-xs tracking-wider uppercase` in info), an `h1` at `text-3xl`, optional pills, a one-line description, and an optional `help` note (section 5.9).
 
 **Where.** List and detail screens. Dashboards use `DashboardHeader` instead.
 
 **When.** The screen needs a title that is not a dashboard switcher.
 
-**Why.** One title pattern keeps eyebrows, badges, and descriptions from being redrawn per page.
+**Why.** One title pattern keeps eyebrows, badges, and descriptions from being redrawn per page. The `help` prop is the one place a screen explains itself in plain words.
 
 ### 5.2 KPI card
 
