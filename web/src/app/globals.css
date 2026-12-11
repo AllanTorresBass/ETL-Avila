@@ -194,6 +194,11 @@
   animation-delay: calc(var(--i, 0) * 60ms);
 }
 
+/* The header toggle sets data-help="off" to hide plain-language notes and glossaries. */
+html[data-help="off"] [data-help-note] {
+  display: none;
+}
+
 /* Sign-in fills the space under the header. */
 body:has([data-screen="sign-in"]) {
   display: flex;

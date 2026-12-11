@@ -15,6 +15,7 @@ import {
 } from "@/lib/navigation";
 import type { SessionUser } from "@/lib/session-db";
 import { cn } from "@/lib/utils";
+import { HelpToggle } from "@/components/help-toggle";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { signOut } from "@/app/sign-in/actions";
@@ -215,6 +216,7 @@ export function SiteHeader({ user }: SiteHeaderProps) {
           </Link>
           {user ? <DesktopNav user={user} /> : null}
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            {user ? <HelpToggle /> : null}
             <ThemeToggle />
             {user ? (
               <AccountMenu user={user} />

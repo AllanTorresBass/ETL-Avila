@@ -3,7 +3,10 @@ import { ChevronDown, Lightbulb } from "lucide-react";
 /** Short, plain-language explanation shown at the top of a dashboard section. */
 export function HelpNote({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`flex items-start gap-3 rounded-2xl border border-border bg-muted/60 px-4 py-3 ${className}`}>
+    <div
+      data-help-note
+      className={`flex items-start gap-3 rounded-2xl border border-border bg-muted/60 px-4 py-3 ${className}`}
+    >
       <Lightbulb aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand" />
       <p className="text-sm text-pretty text-muted-foreground">
         <span className="font-medium text-foreground">En palabras simples: </span>
@@ -18,7 +21,7 @@ export type GlossaryEntry = { term: string; meaning: string };
 /** Collapsible list of terms used on a dashboard. Native details/summary, so it works without JavaScript. */
 export function Glossary({ entries }: { entries: GlossaryEntry[] }) {
   return (
-    <details className="group rounded-2xl border border-border bg-card shadow-sm">
+    <details data-help-note className="group rounded-2xl border border-border bg-card shadow-sm">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-2 text-sm font-medium text-foreground marker:hidden [&::-webkit-details-marker]:hidden">
         <span className="inline-flex items-center gap-2">
           <Lightbulb aria-hidden="true" className="size-4 text-brand" />
