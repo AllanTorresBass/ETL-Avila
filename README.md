@@ -11,6 +11,8 @@ Person-centered invoice inventory for Ávila GPS: Neon schema, Vercel Blob page 
 | [`web/`](web/) | Staff invoice reader (Next.js + Clerk + Neon + Blob) | Vercel — set **Root Directory** to `web` |
 | [`marketing/`](marketing/) | Public site (WhatsApp-only forms) | Netlify — see `marketing/netlify.toml` |
 
+UI inventory for both surfaces: [docs/avila-ui.md](docs/avila-ui.md).
+
 ## Quick start (reader)
 
 ```bash
