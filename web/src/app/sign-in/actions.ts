@@ -7,7 +7,7 @@ import { createSession, destroySession } from "@/lib/session";
 import { deleteExpiredSessions, findStaffByEmail } from "@/lib/user-data";
 
 function safeNext(value: string): string {
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/sign-in")) return "/etl";
+  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/sign-in")) return "/";
   return value;
 }
 
@@ -34,7 +34,7 @@ export async function signIn(
   if (!user || !user.active || !isAppRole(user.role) || !valid) return failed;
 
   await createSession(user.id);
-  const destination = canAccessPath(user.role, next) ? next : "/etl";
+  const destination = canAccessPath(user.role, next) ? next : "/";
   redirect(destination);
 }
 

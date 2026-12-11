@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { buildListHref, type ActiveChip } from "@/lib/list-params";
 
@@ -145,92 +146,128 @@ export function ListFilterBar({
   }
 
   const shortQuery = draftQ.trim().length > 0 && draftQ.trim().length < minQueryLength;
+  const hasExtraFilters = selects.length > 0 || chipGroups.length > 0;
+  const activeFilterCount =
+    selects.filter((sel) => sel.value).length + chipGroups.filter((group) => group.value).length;
+  const [expanded, setExpanded] = useState(activeFilterCount > 0);
+  const panelId = "filtros-adicionales";
 
   return (
     <div className="space-y-3">
-      <form className="flex flex-wrap items-end gap-3" onSubmit={onSearchSubmit} role="search">
-        <label className="block min-w-[12rem] flex-1 text-xs font-medium text-muted-foreground">
-          {searchLabel}
+      <form className="flex flex-wrap items-center gap-3" onSubmit={onSearchSubmit} role="search">
+        <div className="relative min-w-[12rem] flex-1">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
+          />
           <Input
             name={searchName}
+            type="search"
             value={draftQ}
             onChange={(e) => setDraftQ(e.target.value)}
             placeholder={searchPlaceholder}
-            className="mt-1 rounded-xl border-border"
+            className="h-12 rounded-full border-border bg-card pl-11 text-base"
             aria-label={searchLabel}
             autoComplete="off"
           />
-        </label>
-        {selects.map((sel) => (
-          <label key={sel.name} className="block text-xs font-medium text-muted-foreground">
-            {sel.label}
-            <select
-              name={sel.name}
-              value={draftSelects[sel.name] ?? ""}
-              onChange={(e) => onSelectChange(sel.name, e.target.value)}
-              className="mt-1 block min-w-[10rem] rounded-xl border border-border bg-card px-4 py-2.5 text-xs"
-              aria-label={sel.label}
-            >
-              <option value="">{sel.emptyLabel}</option>
-              {sel.options.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-        {clearHref ? (
+        </div>
+        {hasExtraFilters ? (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            aria-controls={panelId}
+            className="inline-flex min-h-12 items-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-medium text-foreground outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <SlidersHorizontal aria-hidden="true" className="size-4 text-brand" />
+            Más filtros
+            {activeFilterCount > 0 ? (
+              <span className="grid min-w-5 place-items-center rounded-full bg-brand px-1.5 text-xs font-semibold text-white">
+                {activeFilterCount}
+                <span className="sr-only"> activos</span>
+              </span>
+            ) : null}
+          </button>
+        ) : null}
+        {clearHref && (activeFilterCount > 0 || activeChips.length > 0 || searchValue) ? (
           <Link
             href={clearHref}
-            className="rounded-full border border-border bg-card px-4 py-2.5 text-xs font-medium text-muted-foreground"
+            className="inline-flex min-h-12 items-center rounded-full px-4 text-sm font-medium text-brand underline-offset-4 hover:underline"
           >
-            Limpiar
+            Quitar filtros
           </Link>
         ) : null}
       </form>
 
       {shortQuery ? (
         <p role="status" className="text-sm text-muted-foreground">
-          Escribe al menos {minQueryLength} caracteres para buscar.
+          Escribe al menos {minQueryLength} letras o números para buscar.
         </p>
       ) : null}
 
-      {chipGroups.map((group) => (
-        <div key={group.param} className="space-y-1.5">
-          <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-            {group.label}
-          </p>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={group.label}>
-            <Link
-              href={group.allHref}
-              aria-pressed={!group.value}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-                !group.value
-                  ? "bg-brand text-white"
-                  : "border border-border bg-card text-muted-foreground"
-              }`}
-            >
-              Todos
-            </Link>
-            {group.options.map((o) => (
-              <Link
-                key={o.value}
-                href={o.href}
-                aria-pressed={group.value === o.value}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-                  group.value === o.value
-                    ? "bg-brand text-white"
-                    : "border border-border bg-card text-muted-foreground"
-                }`}
-              >
-                {o.label}
-                {o.count != null ? ` (${o.count})` : ""}
-              </Link>
-            ))}
-          </div>
+      {hasExtraFilters && expanded ? (
+        <div
+          id={panelId}
+          className="space-y-5 rounded-3xl border border-border bg-card p-4 sm:p-5"
+        >
+          {selects.length > 0 ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {selects.map((sel) => (
+                <label key={sel.name} className="block text-sm font-medium text-foreground">
+                  {sel.label}
+                  <select
+                    name={sel.name}
+                    value={draftSelects[sel.name] ?? ""}
+                    onChange={(e) => onSelectChange(sel.name, e.target.value)}
+                    className="mt-1.5 block h-12 w-full rounded-xl border border-border bg-background px-4 text-sm"
+                  >
+                    <option value="">{sel.emptyLabel}</option>
+                    {sel.options.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          ) : null}
+
+          {chipGroups.map((group) => (
+            <div key={group.param} className="space-y-2">
+              <p className="text-sm font-medium text-foreground">{group.label}</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={group.label}>
+                <Link
+                  href={group.allHref}
+                  aria-pressed={!group.value}
+                  className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium ${
+                    !group.value
+                      ? "bg-brand text-white"
+                      : "border border-border bg-background text-muted-foreground hover:bg-secondary"
+                  }`}
+                >
+                  Todos
+                </Link>
+                {group.options.map((o) => (
+                  <Link
+                    key={o.value}
+                    href={o.href}
+                    aria-pressed={group.value === o.value}
+                    className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium ${
+                      group.value === o.value
+                        ? "bg-brand text-white"
+                        : "border border-border bg-background text-muted-foreground hover:bg-secondary"
+                    }`}
+                  >
+                    {o.label}
+                    {o.count != null ? ` (${o.count})` : ""}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
-      ))}
+      ) : null}
 
       {activeChips.length > 0 ? (
         <div className="flex flex-wrap gap-2" aria-label="Filtros activos">
@@ -238,7 +275,7 @@ export function ListFilterBar({
             <Link
               key={chip.key}
               href={chip.clearHref}
-              className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-medium text-foreground"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-secondary px-3.5 text-sm font-medium text-foreground"
             >
               {chip.label}
               <span aria-hidden="true">×</span>

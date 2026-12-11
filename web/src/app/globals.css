@@ -60,7 +60,7 @@
 }
 
 :root {
-  --background: #f4f8fc;
+  --background: #f6f8fb;
   --foreground: #0a2a6b;
   --card: #ffffff;
   --card-foreground: #0a2a6b;
@@ -236,6 +236,7 @@ body:has([data-screen="sign-in"]) > footer {
   }
 
   header.site-header,
+  .mobile-tab-bar,
   .informe-export-bar,
   .list-export-bar,
   .personas-no-print,

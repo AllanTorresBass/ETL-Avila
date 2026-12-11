@@ -721,13 +721,13 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
           </li>
         </ul>
         <p className="text-center">
-          ¿Quieres el detalle operativo o el de negocio?{" "}
+          ¿Quieres más detalle?{" "}
           <Link href="/etl" className="font-medium text-brand underline-offset-4 hover:underline">
-            ETL
+            Estado de los datos
           </Link>
           {" · "}
           <Link href="/bi" className="font-medium text-brand underline-offset-4 hover:underline">
-            Negocio
+            Resumen del negocio
           </Link>
         </p>
       </footer>
