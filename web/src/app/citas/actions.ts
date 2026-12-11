@@ -13,12 +13,12 @@ function fail(id: string | null, code: CitaWriteError, time?: string, search?: {
 }
 
 export async function searchPatientsAction(name: string, cedula: string): Promise<PersonSearch> {
-  await requirePermission("citas.manage");
+  await requirePermission("citas.read");
   return searchPeople(name.slice(0, 120), cedula.slice(0, 40));
 }
 
 export async function createCitaAction(formData: FormData) {
-  const actor = await requirePermission("citas.manage");
+  const actor = await requirePermission("citas.read");
   const day = String(formData.get("day") || "");
   const result = await createCita({
     personId: String(formData.get("person_id") || ""),

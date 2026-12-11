@@ -35,7 +35,6 @@ const READER_GATES = [
   { prefix: "/usuarios", gate: "users.manage" },
   { prefix: "/api/v1/revision", gate: "revision.review" },
   { prefix: "/revision", gate: "revision.review" },
-  { prefix: "/citas/nueva", gate: "citas.manage" },
   { prefix: "/api/v1/citas", gate: "citas.read" },
   { prefix: "/citas", gate: "citas.read" },
   { prefix: "/api/blob", gate: "documentos.read" },

@@ -39,7 +39,7 @@ export default async function NuevaCitaPage({
     hora?: string | string[];
   }>;
 }) {
-  await requirePermission("citas.manage");
+  await requirePermission("citas.read");
   const sp = await searchParams;
   const q = first(sp.q);
   const ci = first(sp.ci);

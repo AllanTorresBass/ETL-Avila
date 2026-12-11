@@ -75,7 +75,7 @@ export const NUEVA_CITA: Destination = {
   href: "/citas/nueva",
   label: "Nueva cita",
   hint: "Agendar a un paciente con un médico o servicio",
-  permission: "citas.manage",
+  permission: "citas.read",
   icon: CalendarPlus,
 };
 export const AUTORIZACIONES: Destination = {
