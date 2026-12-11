@@ -8,6 +8,7 @@ import type { ProfileRow } from "@/lib/profile-data";
 import type { SessionUser } from "@/lib/session-db";
 import { signOut } from "@/app/sign-in/actions";
 import { updateProfile } from "@/app/perfil/actions";
+import { AvatarForm } from "@/components/avatar-form";
 import { cardClass, fieldClass, primaryButton, secondaryButton } from "@/components/profile-ui";
 
 export function initialsOf(name: string | null, email: string) {
@@ -35,13 +36,8 @@ export function ProfileHero({
   ];
   return (
     <section aria-labelledby="perfil-identidad" className={cardClass}>
-      <div className="flex flex-wrap items-center gap-4 sm:gap-5">
-        <span
-          aria-hidden="true"
-          className="grid size-16 shrink-0 place-items-center rounded-full bg-primary text-xl font-semibold text-primary-foreground sm:size-20 sm:text-2xl"
-        >
-          {initialsOf(profile.fullName, profile.email)}
-        </span>
+      <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+        <AvatarForm src={user.avatarUrl} initials={initialsOf(profile.fullName, profile.email)} />
         <div className="min-w-0 flex-1">
           <h2 id="perfil-identidad" className="text-xl font-semibold text-balance sm:text-2xl">
             {profile.fullName?.trim() || "Sin nombre todavía"}

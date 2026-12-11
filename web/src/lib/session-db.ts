@@ -4,10 +4,18 @@ export type SessionUser = {
   id: string;
   email: string;
   fullName: string | null;
+  avatarUrl: string | null;
   role: string;
   roleName: string;
   permissions: Permission[];
 };
+
+/** The version in the query string changes with each upload, so browsers can cache the image. */
+export function avatarUrlFor(userId: string, pathname: unknown, updatedAt: unknown): string | null {
+  if (typeof pathname !== "string" || !pathname) return null;
+  const stamp = updatedAt instanceof Date ? updatedAt.getTime() : Date.parse(String(updatedAt ?? ""));
+  return `/api/avatar/${userId}?v=${Number.isFinite(stamp) ? stamp : 0}`;
+}
 
 /** Tagged-template client from Neon or `sql()`. */
 type SqlClient = (
@@ -30,6 +38,8 @@ export async function userFromTokenHash(db: SqlClient, tokenHash: string): Promi
       u.id::text AS id,
       u.email,
       u.full_name,
+      u.avatar_pathname,
+      u.avatar_updated_at,
       u.role,
       r.name_es AS role_name,
       COALESCE(array_agg(p.permission_code) FILTER (WHERE p.permission_code IS NOT NULL), '{}') AS permissions
@@ -40,7 +50,7 @@ export async function userFromTokenHash(db: SqlClient, tokenHash: string): Promi
     WHERE s.token_hash = ${tokenHash}
       AND s.expires_at > now()
       AND u.active = true
-    GROUP BY u.id, u.email, u.full_name, u.role, r.name_es
+    GROUP BY u.id, u.email, u.full_name, u.avatar_pathname, u.avatar_updated_at, u.role, r.name_es
     LIMIT 1
   `;
   const row = rows[0];
@@ -54,6 +64,7 @@ export async function userFromTokenHash(db: SqlClient, tokenHash: string): Promi
     id,
     email,
     fullName: typeof row.full_name === "string" ? row.full_name : null,
+    avatarUrl: avatarUrlFor(id, row.avatar_pathname, row.avatar_updated_at),
     role,
     roleName: typeof roleName === "string" ? roleName : role,
     permissions: permissionList(row.permissions),

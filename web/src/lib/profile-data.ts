@@ -61,6 +61,30 @@ export async function getOwnPasswordHash(userId: string): Promise<string | null>
   return typeof row?.password_hash === "string" ? row.password_hash : null;
 }
 
+export async function getAvatarPathname(userId: string): Promise<string | null> {
+  const db = sql();
+  const [row] = await db`SELECT avatar_pathname FROM avila.app_user WHERE id = ${userId}::uuid AND active = true`;
+  return typeof row?.avatar_pathname === "string" ? row.avatar_pathname : null;
+}
+
+/** Returns the previous pathname so the caller can delete the old image. */
+export async function replaceAvatarPathname(userId: string, pathname: string | null): Promise<string | null> {
+  const db = sql();
+  const [row] = await db`
+    WITH old AS (SELECT avatar_pathname FROM avila.app_user WHERE id = ${userId}::uuid),
+    upd AS (
+      UPDATE avila.app_user
+      SET avatar_pathname = ${pathname},
+          avatar_updated_at = CASE WHEN ${pathname}::text IS NULL THEN NULL ELSE now() END,
+          updated_at = now()
+      WHERE id = ${userId}::uuid
+      RETURNING id
+    )
+    SELECT old.avatar_pathname FROM old, upd
+  `;
+  return typeof row?.avatar_pathname === "string" ? row.avatar_pathname : null;
+}
+
 export async function updateOwnName(userId: string, name: string | null): Promise<void> {
   const db = sql();
   await db`UPDATE avila.app_user SET full_name = ${name}, updated_at = now() WHERE id = ${userId}::uuid`;

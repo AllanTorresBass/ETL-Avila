@@ -26,6 +26,10 @@ const ERRORS: Record<string, string> = {
   actual: "La contraseña actual no es correcta.",
   bloqueado: "Demasiados intentos. Espera unos minutos y vuelve a probar.",
   sesion: "No pudimos cerrar esa sesión.",
+  "foto-falta": "Elige una imagen antes de guardar.",
+  "foto-peso": "La foto pesa más de 2 MB. Elige una más liviana.",
+  "foto-tipo": "Usa una imagen JPG, PNG o WebP.",
+  "foto-fallo": "No pudimos guardar la foto. Inténtalo de nuevo.",
 };
 
 const OK: Record<string, string> = {
@@ -33,6 +37,8 @@ const OK: Record<string, string> = {
   clave: "Contraseña cambiada. Cerramos tus otras sesiones.",
   sesiones: "Cerramos las demás sesiones.",
   sesion: "Sesión cerrada.",
+  foto: "Foto actualizada.",
+  "foto-quitada": "Foto eliminada.",
 };
 
 function first(value: string | string[] | undefined): string {

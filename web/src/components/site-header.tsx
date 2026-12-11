@@ -16,6 +16,7 @@ import {
   navFor,
   type Destination,
 } from "@/lib/navigation";
+import { UserAvatar } from "@/components/user-avatar";
 import type { SessionUser } from "@/lib/session-db";
 import { cn } from "@/lib/utils";
 import { HelpToggle } from "@/components/help-toggle";
@@ -173,12 +174,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
         type="button"
         className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-secondary"
       >
-        <span
-          aria-hidden="true"
-          className="grid size-9 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
-        >
-          {initials(user)}
-        </span>
+        <UserAvatar src={user.avatarUrl} initials={initials(user)} className="size-9 text-xs" />
         <span className="sr-only">Mi cuenta ({roleLabel})</span>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

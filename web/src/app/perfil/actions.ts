@@ -1,7 +1,10 @@
 "use server";
 
+import { del, put } from "@vercel/blob";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { checkAvatar, isAvatarPathname } from "@/lib/avatar-rules";
+import { ensureEnv } from "@/lib/env";
 import { clearLoginAttempts, registerLoginAttempt } from "@/lib/login-throttle";
 import { clientIp } from "@/lib/login-throttle-rules";
 import { hashPassword, verifyPassword } from "@/lib/password";
@@ -9,6 +12,7 @@ import {
   closeOtherSessions,
   closeOwnSession,
   getOwnPasswordHash,
+  replaceAvatarPathname,
   replaceOwnPassword,
   updateOwnName,
 } from "@/lib/profile-data";
@@ -30,6 +34,49 @@ export async function updateProfile(formData: FormData) {
   if ("error" in result) redirect("/perfil?error=nombre");
   await updateOwnName(user.id, result.name);
   redirect("/perfil?ok=perfil");
+}
+
+async function deleteBlobQuietly(pathname: string | null) {
+  if (!pathname) return;
+  try {
+    await del(pathname, { token: process.env.BLOB_READ_WRITE_TOKEN });
+  } catch {
+    // The profile already points at the new image; an orphaned old file is harmless.
+  }
+}
+
+export async function uploadAvatar(formData: FormData) {
+  const { user } = await requireSession();
+  const file = formData.get("avatar");
+  if (!(file instanceof File)) redirect("/perfil?error=foto-falta");
+
+  const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  const check = checkAvatar(file.size, head);
+  if (!check.ok) redirect(`/perfil?error=foto-${check.error}`);
+
+  ensureEnv();
+  let previous: string | null;
+  try {
+    const blob = await put(`avatars/${user.id}.${check.type.extension}`, file, {
+      access: "private",
+      contentType: check.type.contentType,
+      addRandomSuffix: true,
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+    });
+    previous = await replaceAvatarPathname(user.id, blob.pathname);
+  } catch {
+    redirect("/perfil?error=foto-fallo");
+  }
+  if (isAvatarPathname(previous, user.id)) await deleteBlobQuietly(previous);
+  redirect("/perfil?ok=foto");
+}
+
+export async function removeAvatar() {
+  const { user } = await requireSession();
+  ensureEnv();
+  const previous = await replaceAvatarPathname(user.id, null);
+  if (isAvatarPathname(previous, user.id)) await deleteBlobQuietly(previous);
+  redirect("/perfil?ok=foto-quitada");
 }
 
 export async function changePassword(formData: FormData) {

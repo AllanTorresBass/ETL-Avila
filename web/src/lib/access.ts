@@ -142,6 +142,7 @@ export function lockedRolePermissions(roleCode: string): Permission[] {
 export function permissionForPath(pathname: string): PathGate | null {
   if (pathname === "/" || pathname === "/forbidden") return "session";
   if (pathname === "/perfil" || pathname.startsWith("/perfil/")) return "session";
+  if (pathname.startsWith("/api/avatar/")) return "session";
   const match = READER_GATES.find(
     (rule) => pathname === rule.prefix || pathname.startsWith(`${rule.prefix}/`),
   );
