@@ -65,6 +65,7 @@ export default async function FacturaDetailPage({
         eyebrow="Factura"
         title={formatInvoiceNumber(invoice.invoice_number)}
         description={`${formatAccount(invoice.account)} · ${invoice.month || "—"} ${invoice.year || ""} · lote ${invoice.lote || "—"}`}
+        help="una factura es el cobro que se le presenta a la aseguradora. Aquí ves las páginas escaneadas, las personas atendidas, los estudios y las autorizaciones que la componen. El lote es el grupo de facturas que se enviaron juntas."
       />
 
       {relatedTotal > 8 ? (
