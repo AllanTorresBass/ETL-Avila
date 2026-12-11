@@ -6,8 +6,12 @@ import { createSession } from "@/lib/session";
 import { createRole, deleteRole, replaceRolePermissions, setRoleActive, type RoleError } from "@/lib/role-data";
 import { createStaffAccount, updateStaffAccount, type StaffAccountError } from "@/lib/user-data";
 
+const ROLE_ERRORS: string[] = ["rol", "sistema", "en_uso", "permiso"];
+const PERMISSIONS_VIEW = "/usuarios?vista=permisos";
+
 function fail(code: StaffAccountError | RoleError): never {
-  redirect(`/usuarios?error=${code}`);
+  const base = ROLE_ERRORS.includes(code) ? `${PERMISSIONS_VIEW}&` : "/usuarios?";
+  redirect(`${base}error=${code}`);
 }
 
 export async function createUser(formData: FormData) {
@@ -44,7 +48,7 @@ export async function createRoleAction(formData: FormData) {
     copyFromLector: formData.get("copy") === "lector",
   });
   if (error) fail(error);
-  redirect("/usuarios?ok=rol");
+  redirect(`${PERMISSIONS_VIEW}&ok=rol`);
 }
 
 export async function saveRoleAction(formData: FormData) {
@@ -55,19 +59,19 @@ export async function saveRoleAction(formData: FormData) {
     formData.getAll("permission").map(String),
   );
   if (error) fail(error);
-  redirect("/usuarios?ok=matriz");
+  redirect(`${PERMISSIONS_VIEW}&ok=matriz`);
 }
 
 export async function setRoleActiveAction(formData: FormData) {
   await requirePermission("roles.manage");
   const error = await setRoleActive(String(formData.get("role") || ""), formData.get("active") !== "0");
   if (error) fail(error);
-  redirect("/usuarios?ok=rol");
+  redirect(`${PERMISSIONS_VIEW}&ok=rol`);
 }
 
 export async function deleteRoleAction(formData: FormData) {
   await requirePermission("roles.manage");
   const error = await deleteRole(String(formData.get("role") || ""));
   if (error) fail(error);
-  redirect("/usuarios?ok=rol");
+  redirect(`${PERMISSIONS_VIEW}&ok=rol`);
 }
