@@ -58,6 +58,7 @@ export function SignInForm({ nextPath, initialError }: SignInFormProps) {
             onChange={(event) => setEmail(event.target.value)}
             autoFocus={!initialError}
             autoComplete="username"
+            data-lpignore="true"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
@@ -81,6 +82,7 @@ export function SignInForm({ nextPath, initialError }: SignInFormProps) {
               type={visible ? "text" : "password"}
               required
               autoComplete="current-password"
+              data-lpignore="true"
               enterKeyHint="go"
               disabled={pending}
               aria-invalid={message ? true : undefined}
