@@ -46,7 +46,7 @@ export function SignInForm({ nextPath, initialError }: SignInFormProps) {
       </p>
       <div className="mt-6 space-y-4">
         {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
-        <label htmlFor="email" className="block text-sm font-medium text-foreground">
+        <label htmlFor="email" className="block text-sm font-medium text-foreground" suppressHydrationWarning>
           Correo
           <input
             ref={emailRef}
@@ -54,6 +54,7 @@ export function SignInForm({ nextPath, initialError }: SignInFormProps) {
             name="email"
             type="email"
             required
+            suppressHydrationWarning
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             autoFocus={!initialError}
@@ -74,13 +75,14 @@ export function SignInForm({ nextPath, initialError }: SignInFormProps) {
           <label htmlFor="password" className="block text-sm font-medium text-foreground">
             Contraseña
           </label>
-          <div className="relative mt-1.5">
+          <div className="relative mt-1.5" suppressHydrationWarning>
             <input
               ref={passwordRef}
               id="password"
               name="password"
               type={visible ? "text" : "password"}
               required
+              suppressHydrationWarning
               autoComplete="current-password"
               data-lpignore="true"
               enterKeyHint="go"
