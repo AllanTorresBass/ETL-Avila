@@ -6,20 +6,18 @@ import { usePathname } from "next/navigation";
 import { LogOut, MoreHorizontal, X } from "lucide-react";
 import {
   ACCESO,
+  activeHrefFor,
   canSee,
+  drawerSectionsFor,
   isCurrent,
-  moreGroupsFor,
-  moreIsCurrent,
-  primaryFor,
+  mobileTabsFor,
+  navFor,
   type Destination,
 } from "@/lib/navigation";
 import type { SessionUser } from "@/lib/session-db";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { signOut } from "@/app/sign-in/actions";
-
-/** The bar holds four tabs plus "Más"; anything beyond that moves into the drawer. */
-const MAX_TABS = 4;
 
 function DrawerLink({
   item,
@@ -62,15 +60,12 @@ function DrawerLink({
 export function MobileTabBar({ user }: { user: SessionUser }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const primary = primaryFor(user.permissions);
-  const tabs = primary.slice(0, MAX_TABS);
-  const overflow = primary.slice(MAX_TABS);
-  const groups = moreGroupsFor(user.permissions);
-  const drawerGroups = overflow.length
-    ? [{ id: "mas-usadas", label: "También a mano", items: overflow }, ...groups]
-    : groups;
+  const tabs = mobileTabsFor(user.permissions);
+  const drawerSections = drawerSectionsFor(user.permissions);
+  const activeHref = activeHrefFor(pathname, navFor(user.permissions));
   const showAcceso = canSee(user.permissions, ACCESO);
-  const moreActive = moreIsCurrent(pathname, user.permissions) || overflow.some((item) => isCurrent(pathname, item.href));
+  const onATab = tabs.some((item) => isCurrent(pathname, item.href));
+  const moreActive = !onATab && (activeHref !== null || isCurrent(pathname, ACCESO.href));
   const close = () => setOpen(false);
 
   return (
@@ -133,7 +128,7 @@ export function MobileTabBar({ user }: { user: SessionUser }) {
             >
               <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
                 <div className="min-w-0">
-                  <SheetTitle className="text-lg font-semibold">Más opciones</SheetTitle>
+                  <SheetTitle className="text-lg font-semibold">Todo el menú</SheetTitle>
                   <SheetDescription className="truncate">{user.fullName?.trim() || user.email}</SheetDescription>
                 </div>
                 <button
@@ -146,14 +141,14 @@ export function MobileTabBar({ user }: { user: SessionUser }) {
                 </button>
               </div>
               <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 pb-4">
-                {drawerGroups.map((group) => (
-                  <section key={group.id} aria-label={group.label}>
-                    <h2 className="px-3 pb-1 text-xs font-medium text-muted-foreground">{group.label}</h2>
-                    {group.items.map((item) => (
+                {drawerSections.map((section) => (
+                  <section key={section.id} aria-label={section.label}>
+                    <h2 className="px-3 pb-1 text-xs font-medium text-muted-foreground">{section.label}</h2>
+                    {section.items.map((item) => (
                       <DrawerLink
                         key={item.href}
                         item={item}
-                        active={isCurrent(pathname, item.href)}
+                        active={item.href === activeHref}
                         onNavigate={close}
                       />
                     ))}

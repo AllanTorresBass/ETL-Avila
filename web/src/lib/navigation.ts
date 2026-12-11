@@ -135,15 +135,58 @@ export const ACCESO: Destination = {
   icon: Shield,
 };
 
-/** Always-visible destinations, in priority order. */
-export const PRIMARY: Destination[] = [INICIO, PERSONAS, FACTURAS, DOCUMENTOS, POR_CONFIRMAR];
+export interface NavLink {
+  kind: "link";
+  item: Destination;
+}
 
-/** Everything else lives behind "Más", grouped by purpose. */
-export const MORE_GROUPS: { id: string; label: string; items: Destination[] }[] = [
-  { id: "agenda", label: "Agenda", items: [CITAS, NUEVA_CITA] },
-  { id: "seguros", label: "Seguros y clínica", items: [AUTORIZACIONES, MEDICOS, ESTUDIOS, ESPECIALIDADES] },
-  { id: "resumenes", label: "Resúmenes", items: [NEGOCIO, INFORME, ESTADO_DATOS] },
+export interface NavMenu {
+  kind: "menu";
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  groups: { label?: string; items: Destination[] }[];
+}
+
+export type NavEntry = NavLink | NavMenu;
+
+/**
+ * The top bar, in reading order. Each menu is named after what the person is
+ * trying to do, so nothing hides behind a vague "Más".
+ */
+export const NAV: NavEntry[] = [
+  { kind: "link", item: INICIO },
+  { kind: "link", item: PERSONAS },
+  {
+    kind: "menu",
+    id: "agenda",
+    label: "Agenda",
+    icon: CalendarDays,
+    groups: [
+      { items: [CITAS, NUEVA_CITA] },
+      { label: "Médicos y servicios", items: [MEDICOS, ESPECIALIDADES, ESTUDIOS] },
+    ],
+  },
+  {
+    kind: "menu",
+    id: "facturacion",
+    label: "Facturación",
+    icon: Receipt,
+    groups: [{ items: [FACTURAS, AUTORIZACIONES, DOCUMENTOS] }],
+  },
+  { kind: "link", item: POR_CONFIRMAR },
+  {
+    kind: "menu",
+    id: "reportes",
+    label: "Reportes",
+    icon: BarChart3,
+    groups: [{ items: [NEGOCIO, INFORME, ESTADO_DATOS] }],
+  },
 ];
+
+/** Bottom-bar candidates on phones, in priority order; the first four the person can open are shown. */
+const MOBILE_TAB_CANDIDATES: Destination[] = [INICIO, PERSONAS, CITAS, FACTURAS, POR_CONFIRMAR, DOCUMENTOS];
+export const MOBILE_TAB_COUNT = 4;
 
 export function isCurrent(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -154,17 +197,69 @@ export function canSee(permissions: readonly string[], item: Destination) {
   return item.permission === null || can(permissions, item.permission);
 }
 
-export function primaryFor(permissions: readonly string[]) {
-  return PRIMARY.filter((item) => canSee(permissions, item));
+/**
+ * What this person can open. Menus with nothing visible disappear, and a menu
+ * left with a single destination becomes a plain link.
+ */
+export function navFor(permissions: readonly string[]): NavEntry[] {
+  const entries: NavEntry[] = [];
+  for (const entry of NAV) {
+    if (entry.kind === "link") {
+      if (canSee(permissions, entry.item)) entries.push(entry);
+      continue;
+    }
+    const groups = entry.groups
+      .map((group) => ({ ...group, items: group.items.filter((item) => canSee(permissions, item)) }))
+      .filter((group) => group.items.length > 0);
+    const total = groups.reduce((count, group) => count + group.items.length, 0);
+    if (total === 0) continue;
+    if (total === 1) {
+      entries.push({ kind: "link", item: groups[0].items[0] });
+      continue;
+    }
+    entries.push({ ...entry, groups });
+  }
+  return entries;
 }
 
-export function moreGroupsFor(permissions: readonly string[]) {
-  return MORE_GROUPS.map((group) => ({
-    ...group,
-    items: group.items.filter((item) => canSee(permissions, item)),
-  })).filter((group) => group.items.length > 0);
+export function destinationsOf(entry: NavEntry): Destination[] {
+  return entry.kind === "link" ? [entry.item] : entry.groups.flatMap((group) => group.items);
 }
 
-export function moreIsCurrent(pathname: string, permissions: readonly string[]) {
-  return moreGroupsFor(permissions).some((group) => group.items.some((item) => isCurrent(pathname, item.href)));
+/**
+ * The single destination that matches the address best. "/citas/nueva" matches
+ * both Citas and Nueva cita, so the longest address wins and only one is lit.
+ */
+export function activeHrefFor(pathname: string, entries: readonly NavEntry[]): string | null {
+  let best: string | null = null;
+  for (const entry of entries) {
+    for (const item of destinationsOf(entry)) {
+      if (!isCurrent(pathname, item.href)) continue;
+      if (best === null || item.href.length > best.length) best = item.href;
+    }
+  }
+  return best;
+}
+
+export function entryIsActive(entry: NavEntry, activeHref: string | null) {
+  return activeHref !== null && destinationsOf(entry).some((item) => item.href === activeHref);
+}
+
+export function mobileTabsFor(permissions: readonly string[]) {
+  return MOBILE_TAB_CANDIDATES.filter((item) => canSee(permissions, item)).slice(0, MOBILE_TAB_COUNT);
+}
+
+/** Sections for the phone drawer: loose links first, then each menu group under its own heading. */
+export function drawerSectionsFor(permissions: readonly string[]) {
+  const entries = navFor(permissions);
+  const sections: { id: string; label: string; items: Destination[] }[] = [];
+  const links = entries.flatMap((entry) => (entry.kind === "link" ? [entry.item] : []));
+  if (links.length > 0) sections.push({ id: "principal", label: "Principal", items: links });
+  for (const entry of entries) {
+    if (entry.kind !== "menu") continue;
+    entry.groups.forEach((group, index) => {
+      sections.push({ id: `${entry.id}-${index}`, label: group.label ?? entry.label, items: group.items });
+    });
+  }
+  return sections;
 }

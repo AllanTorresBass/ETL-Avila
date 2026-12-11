@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, LogOut } from "lucide-react";
+import { CalendarPlus, ChevronDown, LogOut } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { ACCESS_ROLE_HINTS } from "@/lib/access";
 import {
   ACCESO,
+  NUEVA_CITA,
+  activeHrefFor,
   canSee,
+  entryIsActive,
   isCurrent,
-  moreGroupsFor,
-  moreIsCurrent,
-  primaryFor,
+  navFor,
   type Destination,
 } from "@/lib/navigation";
 import type { SessionUser } from "@/lib/session-db";
@@ -66,72 +67,94 @@ function DestinationRow({ item, active }: { item: Destination; active: boolean }
 
 function DesktopNav({ user }: { user: SessionUser }) {
   const pathname = usePathname();
-  const primary = primaryFor(user.permissions);
-  const groups = moreGroupsFor(user.permissions);
-  const moreActive = moreIsCurrent(pathname, user.permissions);
+  const entries = navFor(user.permissions);
+  const activeHref = activeHrefFor(pathname, entries);
 
   return (
-    <nav className="hidden min-w-0 flex-1 items-center gap-1 lg:flex" aria-label="Principal">
-      {primary.map((item) => {
-        const active = isCurrent(pathname, item.href);
+    <nav className="hidden min-w-0 flex-1 items-center gap-0.5 lg:flex" aria-label="Principal">
+      {entries.map((entry) => {
+        const active = entryIsActive(entry, activeHref);
+        const triggerClass = cn(
+          "relative inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring xl:px-4",
+          active ? "bg-brand/10 text-brand" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+        );
+
+        if (entry.kind === "link") {
+          return (
+            <Link
+              key={entry.item.href}
+              href={entry.item.href}
+              aria-current={active ? "page" : undefined}
+              className={triggerClass}
+            >
+              {entry.item.label}
+            </Link>
+          );
+        }
+
+        const MenuIcon = entry.icon;
         return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              active ? "bg-brand/10 text-brand" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-            )}
-          >
-            {item.label}
-          </Link>
+          <DropdownMenu.Root key={entry.id}>
+            <DropdownMenu.Trigger
+              type="button"
+              className={cn(triggerClass, "group cursor-pointer data-[state=open]:bg-secondary data-[state=open]:text-foreground")}
+            >
+              {entry.label}
+              <ChevronDown
+                className="size-3.5 opacity-70 transition-transform group-data-[state=open]:rotate-180"
+                aria-hidden="true"
+              />
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content align="start" sideOffset={8} className={menuContentClass}>
+                <div className="flex items-center gap-2 px-3 pt-2 pb-1 text-sm font-semibold text-foreground">
+                  <MenuIcon className="size-4 text-brand" aria-hidden="true" />
+                  {entry.label}
+                </div>
+                {entry.groups.map((group, index) => (
+                  <div key={group.label ?? index}>
+                    {index > 0 ? <DropdownMenu.Separator className="mx-2 my-1 h-px bg-border" /> : null}
+                    {group.label ? (
+                      <DropdownMenu.Label className="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground">
+                        {group.label}
+                      </DropdownMenu.Label>
+                    ) : null}
+                    {group.items.map((item) => {
+                      const itemActive = item.href === activeHref;
+                      return (
+                        <DropdownMenu.Item key={item.href} asChild>
+                          <Link
+                            href={item.href}
+                            aria-current={itemActive ? "page" : undefined}
+                            className={cn(menuItemClass, itemActive && "bg-brand/10")}
+                          >
+                            <DestinationRow item={item} active={itemActive} />
+                          </Link>
+                        </DropdownMenu.Item>
+                      );
+                    })}
+                  </div>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         );
       })}
-      {groups.length > 0 ? (
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger
-            type="button"
-            className={cn(
-              "group inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-secondary",
-              moreActive ? "bg-brand/10 text-brand" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-            )}
-          >
-            Más
-            <ChevronDown
-              className="size-3.5 opacity-70 transition-transform group-data-[state=open]:rotate-180"
-              aria-hidden="true"
-            />
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.Content align="start" sideOffset={8} className={menuContentClass}>
-              {groups.map((group, index) => (
-                <div key={group.id}>
-                  {index > 0 ? <DropdownMenu.Separator className="mx-2 my-1 h-px bg-border" /> : null}
-                  <DropdownMenu.Label className="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground">
-                    {group.label}
-                  </DropdownMenu.Label>
-                  {group.items.map((item) => {
-                    const active = isCurrent(pathname, item.href);
-                    return (
-                      <DropdownMenu.Item key={item.href} asChild>
-                        <Link
-                          href={item.href}
-                          aria-current={active ? "page" : undefined}
-                          className={cn(menuItemClass, active && "bg-brand/10")}
-                        >
-                          <DestinationRow item={item} active={active} />
-                        </Link>
-                      </DropdownMenu.Item>
-                    );
-                  })}
-                </div>
-              ))}
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Root>
-      ) : null}
     </nav>
+  );
+}
+
+function NewAppointmentButton({ user }: { user: SessionUser }) {
+  const pathname = usePathname();
+  if (!canSee(user.permissions, NUEVA_CITA) || isCurrent(pathname, NUEVA_CITA.href)) return null;
+  return (
+    <Link
+      href={NUEVA_CITA.href}
+      className="hidden min-h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium whitespace-nowrap text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring xl:inline-flex"
+    >
+      <CalendarPlus className="size-4" aria-hidden="true" />
+      Nueva cita
+    </Link>
   );
 }
 
@@ -218,6 +241,7 @@ export function SiteHeader({ user }: SiteHeaderProps) {
           </Link>
           {user ? <DesktopNav user={user} /> : null}
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            {user ? <NewAppointmentButton user={user} /> : null}
             {user ? <HelpToggle /> : null}
             <ThemeToggle />
             {user ? (
