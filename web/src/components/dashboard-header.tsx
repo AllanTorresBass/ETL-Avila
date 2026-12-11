@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Activity, BarChart3, FileText, Search } from "lucide-react";
+import { Glossary, type GlossaryEntry } from "@/components/help-note";
 import { formatDateTime } from "@/lib/format-metrics";
 
 export type DashboardId = "etl" | "bi" | "informe";
@@ -43,11 +44,14 @@ export function DashboardHeader({
   title,
   description,
   actions,
+  glossary,
 }: {
   current: DashboardId;
   title: string;
   description: string;
   actions?: React.ReactNode;
+  /** Terms explained in plain language in a collapsible list under the title. */
+  glossary?: GlossaryEntry[];
 }) {
   return (
     <header className="space-y-5">
@@ -84,6 +88,8 @@ export function DashboardHeader({
           <p className="text-xs text-muted-foreground">Actualizado: {formatDateTime(new Date())}</p>
         </div>
       </div>
+
+      {glossary && glossary.length > 0 ? <Glossary entries={glossary} /> : null}
     </header>
   );
 }

@@ -15,6 +15,7 @@ import { CONTACT_GAP_COPY } from "@/lib/contact-gap";
 import { BI_RANGES, parseRange } from "@/lib/dashboard-data";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/db";
 import { formatAccount, formatDate, formatInvoiceNumber } from "@/lib/format";
+import { INFORME_GLOSSARY } from "@/lib/glossary";
 import { formatPercent, formatUsd, formatUsdCompact, percentChange } from "@/lib/format-metrics";
 import { getInformeData } from "@/lib/informe-data";
 import { LINK_STATUS_LABELS } from "@/lib/medico-data";
@@ -175,6 +176,7 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
       <div className="rise-in">
         <DashboardHeader
           current="informe"
+          glossary={INFORME_GLOSSARY}
           title="Informe del archivo"
           description="Un solo vistazo: cuánto se factura, qué tan bien se cruzan las fuentes y qué falta por decidir."
           actions={<RangeTabs current={range} />}
@@ -189,6 +191,7 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
           panels={[
             {
               id: "resumen",
+              help: "Empieza aquí. Los cuatro números dan la foto general del periodo elegido. Abajo, \"Confianza de los datos\" avisa cuando una cifra es parcial porque faltan montos o fechas en algunas facturas.",
               label: "Resumen",
               title: "Resumen ejecutivo",
               description: `Indicadores del periodo · ${rangeLabel.toLowerCase()}.`,
@@ -203,10 +206,12 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
                       delta={usdDelta}
                       deltaLabel="frente al periodo anterior"
                       href="/bi"
+                      help="Dinero total de las facturas con monto leído."
                       icon={<CircleDollarSign className="size-4" />}
                     />
                     <KpiCard
                       label="Facturas del periodo"
+                      help="Cuántas facturas se emitieron en el periodo."
                       value={n(data.totals.invoices)}
                       delta={invoiceDelta}
                       hint={comparable ? "vs. periodo anterior" : undefined}
@@ -215,6 +220,7 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
                     />
                     <KpiCard
                       label="Cola de revisión abierta"
+                      help="Casos pendientes de que alguien los confirme. Lo ideal es cero."
                       value={n(data.kpi.openReviews)}
                       hint={`${n(data.kpi.openRoleReviews)} de rol`}
                       href="/revision"
@@ -222,6 +228,7 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
                     />
                     <KpiCard
                       label="Autorizaciones con factura"
+                      help="Qué parte de los servicios autorizados ya tiene su factura."
                       value={data.authLinkage.lines > 0 ? formatPercent(data.authLinkage.ratio) : "—"}
                       hint={`${n(data.authLinkage.linked)} de ${n(data.authLinkage.lines)}`}
                       href="/autorizaciones?vista=analisis"
@@ -250,6 +257,7 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
             },
             {
               id: "evolucion",
+              help: "Muestra mes a mes cuánto dinero se facturó y cuántas facturas se emitieron, para ver si la actividad sube, baja o se mantiene.",
               label: "Evolución",
               title: "Evolución mensual",
               description: `Monto facturado y número de facturas por mes de emisión · ${rangeLabel.toLowerCase()}.`,
@@ -257,6 +265,7 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
             },
             {
               id: "negocio",
+              help: "Una cuenta es el cliente o contrato al que se le factura. El canal es la vía por la que llegó la factura. Las barras más largas son las que más pesan; toca una cuenta para ver sus facturas.",
               label: "Negocio",
               count: n(data.byAccount.length),
               title: "Cuentas y canales",
@@ -297,6 +306,7 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
             },
             {
               id: "calidad",
+              help: "Mide qué tan completo está el archivo. Cada barra dice cuántas facturas cumplen una condición; en las dos primeras conviene que estén llenas, en las demás conviene que estén casi vacías. A la derecha ves qué datos de contacto faltan.",
               label: "Calidad",
               title: "Calidad del vínculo y contacto",
               description: "Cruce entre personas, facturas y autorizaciones, más el contacto incompleto.",
@@ -305,35 +315,41 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
                   <div className="grid gap-6 md:grid-cols-2 lg:col-span-3">
                     <Meter
                       label="Facturas con titular"
+                      description="Facturas que ya tienen una persona asignada como dueña."
                       value={data.roles.withTitular}
                       total={data.roles.invoices}
                       href="/facturas"
                     />
                     <Meter
                       label="Facturas con titular y beneficiario"
+                      description="Además del titular, se identificó a quien recibió el servicio."
                       value={data.roles.titularAndBeneficiario}
                       total={data.roles.invoices}
                     />
                     <Meter
                       label="Paciente distinto sin beneficiario"
+                      description="El paciente no es el titular, pero falta registrar quién es. Conviene que sea bajo."
                       value={data.roles.mismatchNoBeneficiario}
                       total={data.roles.invoices}
                       href="/facturas?role_gap=mismatch"
                     />
                     <Meter
                       label="ID sin cédula en titular"
+                      description="El titular tiene un documento de identidad, pero no se leyó su cédula. Conviene que sea bajo."
                       value={data.roles.idDocsNoCi}
                       total={data.roles.invoices}
                       href="/facturas?role_gap=no_ci"
                     />
                     <Meter
                       label="Autorizaciones con factura"
+                      description="Servicios autorizados que ya están unidos a su factura."
                       value={data.authLinkage.linked}
                       total={data.authLinkage.lines}
                       href="/autorizaciones?estado=pendiente#lista"
                     />
                     <Meter
                       label="Documentos subidos a Blob"
+                      description="Páginas escaneadas guardadas con éxito en el almacenamiento."
                       value={data.counts.uploaded}
                       total={data.counts.documents}
                       href="/documentos?upload_status=failed"
@@ -382,6 +398,7 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
             },
             {
               id: "atencion",
+              help: "Lista de lo que una persona debe revisar o decidir. Si la cola de revisión está vacía, no hay pendientes. Los documentos fallidos son páginas que no se pudieron guardar.",
               label: "Atención",
               count: n(attentionCount),
               title: "Qué necesita atención",
@@ -418,6 +435,7 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
             },
             {
               id: "clinico",
+              help: "Resume los médicos y las atenciones que se leyeron de los documentos. Una atención es una visita con su paciente, su médico y su especialidad. \"Cobradas sin resultado\" son estudios que se cobraron pero no tienen hoja de resultado.",
               label: "Clínico",
               count: n(data.clinical.kpis.atenciones),
               title: "Médicos, especialidades y atenciones",
@@ -517,6 +535,7 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
             },
             {
               id: "clientes",
+              help: "El titular es la persona a cuyo nombre está la factura. Aquí aparecen los que más dinero suman en el periodo. Toca uno para ver su ficha.",
               label: "Clientes",
               count: n(data.lists.topClients.length),
               title: "Principales clientes (titulares)",
@@ -547,6 +566,7 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
             },
             {
               id: "facturas",
+              help: "Las facturas más grandes del periodo, de mayor a menor. Sirve para detectar rápido montos fuera de lo normal.",
               label: "Facturas",
               count: n(data.lists.topInvoices.length),
               title: "Facturas de mayor monto",
@@ -576,6 +596,7 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
             },
             {
               id: "sin-titular",
+              help: "Facturas que todavía no tienen una persona asignada como dueña. Ábrelas para vincularlas; mientras tanto no cuentan en los rankings de clientes.",
               label: "Sin titular",
               count: n(data.roles.noTitular),
               title: "Facturas sin titular",
@@ -604,6 +625,7 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
             },
             {
               id: "sin-ci",
+              help: "Personas registradas sin número de cédula. Sin ese dato es más difícil reconocer que dos registros son la misma persona. Las de más facturas van primero.",
               label: "Sin cédula",
               count: n(data.contact.withoutCi),
               title: "Clientes sin cédula",
@@ -632,6 +654,7 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
             },
             {
               id: "fallidos",
+              help: "Páginas escaneadas que no se pudieron guardar en el almacenamiento. Hay que volver a subirlas para que no falten en el archivo.",
               label: "Fallidos",
               count: n(data.counts.failed),
               title: "Documentos con carga fallida",
@@ -665,6 +688,7 @@ export default async function InformePage({ searchParams }: PageProps<"/informe"
             },
             {
               id: "revision",
+              help: "Casos donde el sistema no pudo decidir solo y necesita que una persona confirme. Los de mayor puntuación son los más urgentes.",
               label: "Revisión",
               count: n(data.kpi.openReviews),
               title: "Casos abiertos recientes",
