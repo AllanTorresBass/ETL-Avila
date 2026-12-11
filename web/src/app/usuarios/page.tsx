@@ -37,6 +37,7 @@ export default async function UsuariosPage({
         eyebrow="Personal"
         title="Acceso"
         description="Las cuentas entran con correo y contraseña. El rol decide qué puede abrir cada persona."
+        help="Un rol es un nivel de permiso. Cada tarjeta explica qué puede ver y hacer ese rol; asigna el que la persona necesita para su trabajo y nada más."
       />
 
       <section className="grid gap-3 sm:grid-cols-3">

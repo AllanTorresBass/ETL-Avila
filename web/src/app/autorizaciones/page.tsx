@@ -112,6 +112,7 @@ export default async function AutorizacionesPage({ searchParams }: { searchParam
           eyebrow="Registros"
           title="Autorizaciones"
           description="Cada línea sale de un libro de la aseguradora. Aquí se ve a quién cubre, qué factura la cobra y, si no tiene, por qué."
+          help="Una autorización es el permiso previo de la aseguradora para un servicio. Usa los filtros para ver las que ya tienen factura y las que aún no; abre una línea para ver su historial completo."
         />
         <ViewTabs vista={vista} params={vista === "lista" ? params : {}} />
       </div>

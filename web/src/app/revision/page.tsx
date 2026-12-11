@@ -90,6 +90,7 @@ export default async function RevisionPage({
         eyebrow="Cola de revisión"
         title="Revisión"
         description="Casos que el ETL no resolvió solo. Cada decisión queda registrada con su procedencia."
+        help="Son casos dudosos que el sistema no pudo decidir solo. Elige un tipo, revisa el caso y confirma o corrige. Tu decisión queda guardada con la fecha y el documento de origen."
       />
 
       <div className="flex flex-wrap gap-2" aria-label="Tipo">

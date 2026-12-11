@@ -160,6 +160,7 @@ export default async function EstudiosPage({
           eyebrow="Clínica"
           title="Estudios"
           description="Familia y el estudio más específico que se pudo leer. La consulta queda fuera."
+          help="Un estudio es un examen o prueba, como un laboratorio o una imagen. Las familias los agrupan; elige una para ver qué estudios tiene y en cuántas facturas aparece."
           badges={[{ label: countLabel(summary.facturas, "factura", "facturas") }]}
         />
         <div className="flex justify-end">
@@ -200,6 +201,7 @@ export default async function EstudiosPage({
         eyebrow="Clínica"
         title={title}
         description="Facturas y personas con este estudio. La consulta no entra."
+        help="Aquí ves quién se hizo este estudio y en qué factura se cobró. Abre una factura o una persona para ver el detalle."
         badges={[{ label: countLabel(list.total, "factura", "facturas") }]}
       />
       <div className="flex justify-end">

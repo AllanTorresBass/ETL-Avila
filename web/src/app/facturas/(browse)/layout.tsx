@@ -15,7 +15,11 @@ export default function FacturasBrowseLayout({
   return (
     <div className="space-y-6">
       <div className="facturas-no-print">
-        <PageHeader title="Facturas" description="Directorio del universo inventariado." />
+        <PageHeader
+          title="Facturas"
+          description="Directorio del universo inventariado."
+          help="Una factura es un cobro por atención médica. Las tarjetas de arriba filtran la lista: tócalas para ver, por ejemplo, las que tienen datos incompletos. Abre una factura para ver sus documentos y autorizaciones."
+        />
       </div>
       <div className="facturas-no-print">
         <Suspense fallback={<FacturasKpiSkeleton />}>
