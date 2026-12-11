@@ -1,6 +1,7 @@
 import {
   Activity,
   BarChart3,
+  CalendarDays,
   ClipboardCheck,
   FileCheck,
   FileStack,
@@ -14,14 +15,15 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { can, type AppRole, type Permission } from "@/lib/access";
+import { can, type Permission } from "@/lib/access";
 
 export interface Destination {
   href: string;
   label: string;
   /** One short, plain sentence that says what you will find there. */
   hint: string;
-  permission: Permission;
+  /** `null` means any signed-in user. */
+  permission: Permission | null;
   icon: LucideIcon;
 }
 
@@ -29,92 +31,99 @@ export const INICIO: Destination = {
   href: "/",
   label: "Inicio",
   hint: "Lo más importante de hoy",
-  permission: "read",
+  permission: null,
   icon: Home,
 };
 export const PERSONAS: Destination = {
   href: "/personas",
   label: "Personas",
   hint: "Titulares y beneficiarios",
-  permission: "read",
+  permission: "personas.read",
   icon: Users,
 };
 export const FACTURAS: Destination = {
   href: "/facturas",
   label: "Facturas",
   hint: "Busca y abre facturas",
-  permission: "read",
+  permission: "facturas.read",
   icon: Receipt,
 };
 export const DOCUMENTOS: Destination = {
   href: "/documentos",
   label: "Documentos",
   hint: "Archivos escaneados",
-  permission: "read",
+  permission: "documentos.read",
   icon: FileStack,
 };
 export const POR_CONFIRMAR: Destination = {
   href: "/revision",
   label: "Por confirmar",
   hint: "Casos que esperan tu decisión",
-  permission: "review",
+  permission: "revision.review",
   icon: ClipboardCheck,
 };
 
+export const CITAS: Destination = {
+  href: "/citas",
+  label: "Citas",
+  hint: "Agenda y solicitudes de citas",
+  permission: "citas.read",
+  icon: CalendarDays,
+};
 export const AUTORIZACIONES: Destination = {
   href: "/autorizaciones",
   label: "Autorizaciones",
   hint: "Aprobaciones de las aseguradoras",
-  permission: "read",
+  permission: "autorizaciones.read",
   icon: FileCheck,
 };
 export const MEDICOS: Destination = {
   href: "/medicos",
   label: "Médicos",
   hint: "Directorio de médicos",
-  permission: "read",
+  permission: "medicos.read",
   icon: Stethoscope,
 };
 export const ESTUDIOS: Destination = {
   href: "/estudios",
   label: "Estudios",
   hint: "Pruebas y exámenes",
-  permission: "read",
+  permission: "estudios.read",
   icon: FlaskConical,
 };
 export const ESPECIALIDADES: Destination = {
   href: "/especialidades",
   label: "Especialidades",
   hint: "Especialidades y sus médicos",
-  permission: "read",
+  permission: "especialidades.read",
   icon: Layers,
 };
 export const NEGOCIO: Destination = {
   href: "/bi",
   label: "Resumen del negocio",
   hint: "Montos, tendencias y totales",
-  permission: "read",
+  permission: "paneles.read",
   icon: BarChart3,
 };
 export const INFORME: Destination = {
   href: "/informe",
   label: "Informe",
   hint: "Resumen listo para imprimir",
-  permission: "read",
+  permission: "paneles.read",
   icon: FileText,
 };
 export const ESTADO_DATOS: Destination = {
   href: "/etl",
   label: "Estado de los datos",
   hint: "Qué se cargó y qué falta revisar",
-  permission: "read",
+  permission: "paneles.read",
   icon: Activity,
 };
 export const ACCESO: Destination = {
   href: "/usuarios",
   label: "Cuentas del equipo",
   hint: "Quién puede entrar y qué puede hacer",
-  permission: "manage_users",
+  permission: "users.manage",
   icon: Shield,
 };
 
@@ -123,6 +132,7 @@ export const PRIMARY: Destination[] = [INICIO, PERSONAS, FACTURAS, DOCUMENTOS, P
 
 /** Everything else lives behind "Más", grouped by purpose. */
 export const MORE_GROUPS: { id: string; label: string; items: Destination[] }[] = [
+  { id: "agenda", label: "Agenda", items: [CITAS] },
   { id: "seguros", label: "Seguros y clínica", items: [AUTORIZACIONES, MEDICOS, ESTUDIOS, ESPECIALIDADES] },
   { id: "resumenes", label: "Resúmenes", items: [NEGOCIO, INFORME, ESTADO_DATOS] },
 ];
@@ -132,17 +142,21 @@ export function isCurrent(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function primaryFor(role: AppRole) {
-  return PRIMARY.filter((item) => can(role, item.permission));
+export function canSee(permissions: readonly string[], item: Destination) {
+  return item.permission === null || can(permissions, item.permission);
 }
 
-export function moreGroupsFor(role: AppRole) {
+export function primaryFor(permissions: readonly string[]) {
+  return PRIMARY.filter((item) => canSee(permissions, item));
+}
+
+export function moreGroupsFor(permissions: readonly string[]) {
   return MORE_GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter((item) => can(role, item.permission)),
+    items: group.items.filter((item) => canSee(permissions, item)),
   })).filter((group) => group.items.length > 0);
 }
 
-export function moreIsCurrent(pathname: string, role: AppRole) {
-  return moreGroupsFor(role).some((group) => group.items.some((item) => isCurrent(pathname, item.href)));
+export function moreIsCurrent(pathname: string, permissions: readonly string[]) {
+  return moreGroupsFor(permissions).some((group) => group.items.some((item) => isCurrent(pathname, item.href)));
 }

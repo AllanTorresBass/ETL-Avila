@@ -34,7 +34,7 @@ export default async function AutorizacionDetailPage({
 }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const user = await requirePermission("read");
+  const user = await requirePermission("autorizaciones.read");
   const detail = await getAuthorizationDetail(id);
   if (!detail) notFound();
 
@@ -62,7 +62,7 @@ export default async function AutorizacionDetailPage({
           {notice}
         </p>
       ) : null}
-      <AuthorizationDetailView detail={detail} canReview={can(user.role, "review")} />
+      <AuthorizationDetailView detail={detail} canReview={can(user.permissions, "revision.review")} />
     </div>
   );
 }

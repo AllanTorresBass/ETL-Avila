@@ -7,7 +7,7 @@ import { queryMedicoList } from "@/lib/medico-data";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const gate = await requireApiPermission("read");
+  const gate = await requireApiPermission("medicos.read");
   if (isApiDenial(gate)) return gate;
 
   const sp = request.nextUrl.searchParams;

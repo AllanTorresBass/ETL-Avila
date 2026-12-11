@@ -11,6 +11,7 @@ import { InformeExportBar, type InformeCsvTable } from "@/components/informe-exp
 import { KpiCard } from "@/components/kpi-card";
 import { Meter } from "@/components/meter";
 import { TrendChart } from "@/components/trend-chart";
+import { requirePermission } from "@/lib/auth";
 import { CONTACT_GAP_COPY } from "@/lib/contact-gap";
 import { BI_RANGES, parseRange } from "@/lib/dashboard-data";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/db";
@@ -76,6 +77,7 @@ function RangeTabs({ current }: { current: string }) {
 }
 
 export default async function InformePage({ searchParams }: PageProps<"/informe">) {
+  await requirePermission("paneles.read");
   const range = parseRange((await searchParams).rango);
   const data = await getInformeData(range);
   const rangeLabel = BI_RANGES.find((r) => r.id === range)?.label ?? "";

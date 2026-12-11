@@ -12,6 +12,7 @@ import { KpiCard } from "@/components/kpi-card";
 import { ListFilterBar } from "@/components/list-filter-bar";
 import { PageHeader } from "@/components/page-header";
 import { ScrollToAnchor } from "@/components/scroll-to-anchor";
+import { requirePermission } from "@/lib/auth";
 import { getAuthorizationKpis, listAuthorizationFilterOptions } from "@/lib/authorization-data";
 import { autorizacionFilterParams, type AutorizacionesSearchInput } from "@/lib/authorization-filters";
 import { AUTH_ESTADO_LABELS, AUTH_FECHA_LABELS } from "@/lib/authorization-labels";
@@ -75,6 +76,7 @@ function RangeTabs({ current }: { current: string }) {
 }
 
 export default async function AutorizacionesPage({ searchParams }: { searchParams: Promise<AutorizacionesSearchInput> }) {
+  await requirePermission("autorizaciones.read");
   const sp = await searchParams;
   const vista: Vista = firstParam(sp.vista) === "analisis" ? "analisis" : "lista";
   const [kpis, options] = await Promise.all([getAuthorizationKpis(), listAuthorizationFilterOptions()]);

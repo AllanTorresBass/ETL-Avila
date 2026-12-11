@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/page-header";
 import { Pagination, DEFAULT_PAGE_SIZE, parsePage } from "@/components/pagination";
 import { ResultCount } from "@/components/result-count";
 import { Skeleton } from "@/components/ui/skeleton";
+import { requirePermission } from "@/lib/auth";
 import {
   ESTUDIO_FAMILIES,
   getEstudioSummary,
@@ -145,6 +146,7 @@ export default async function EstudiosPage({
 }: {
   searchParams: Promise<{ q?: string; familia?: string; procedimiento?: string; detalle?: string; page?: string }>;
 }) {
+  await requirePermission("estudios.read");
   const sp = await searchParams;
   const procedureRaw = firstParam(sp.procedimiento);
   const procedure = isEstudioProcedure(procedureRaw) ? procedureRaw : "";

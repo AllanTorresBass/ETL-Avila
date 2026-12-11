@@ -4,9 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, LogOut } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import { can, ACCESS_ROLE_HINTS, ACCESS_ROLE_LABELS } from "@/lib/access";
+import { ACCESS_ROLE_HINTS } from "@/lib/access";
 import {
   ACCESO,
+  canSee,
   isCurrent,
   moreGroupsFor,
   moreIsCurrent,
@@ -65,9 +66,9 @@ function DestinationRow({ item, active }: { item: Destination; active: boolean }
 
 function DesktopNav({ user }: { user: SessionUser }) {
   const pathname = usePathname();
-  const primary = primaryFor(user.role);
-  const groups = moreGroupsFor(user.role);
-  const moreActive = moreIsCurrent(pathname, user.role);
+  const primary = primaryFor(user.permissions);
+  const groups = moreGroupsFor(user.permissions);
+  const moreActive = moreIsCurrent(pathname, user.permissions);
 
   return (
     <nav className="hidden min-w-0 flex-1 items-center gap-1 lg:flex" aria-label="Principal">
@@ -136,9 +137,10 @@ function DesktopNav({ user }: { user: SessionUser }) {
 
 function AccountMenu({ user }: { user: SessionUser }) {
   const pathname = usePathname();
-  const showAcceso = can(user.role, ACCESO.permission);
+  const showAcceso = canSee(user.permissions, ACCESO);
   const accesoActive = isCurrent(pathname, ACCESO.href);
-  const roleLabel = ACCESS_ROLE_LABELS[user.role];
+  const roleLabel = user.roleName;
+  const roleHint = (ACCESS_ROLE_HINTS as Record<string, string | undefined>)[user.role];
 
   return (
     <DropdownMenu.Root>
@@ -162,7 +164,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
             <span className="mt-2 inline-flex rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-medium text-brand">
               {roleLabel}
             </span>
-            <span className="mt-1 block text-xs text-muted-foreground">{ACCESS_ROLE_HINTS[user.role]}</span>
+            {roleHint ? <span className="mt-1 block text-xs text-muted-foreground">{roleHint}</span> : null}
           </DropdownMenu.Label>
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
           {showAcceso ? (

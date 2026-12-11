@@ -9,7 +9,7 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const gate = await requireApiPermission("review");
+  const gate = await requireApiPermission("revision.review");
   if (isApiDenial(gate)) return gate;
 
   const { id } = await context.params;

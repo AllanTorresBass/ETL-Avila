@@ -3,11 +3,14 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { PersonaDossierTabs, PersonaSummary } from "@/components/persona-dossier";
+import { can } from "@/lib/access";
+import { requirePermission } from "@/lib/auth";
 import {
   getPersonaDetail,
   getPersonaPageTitle,
   resolvePersonaDefaultTab,
 } from "@/lib/persona-data";
+import { listCitasForPerson, orderCitasForDossier } from "@/lib/cita-data";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +32,12 @@ export default async function PersonaDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ authPage?: string; tab?: string }>;
 }) {
+  const user = await requirePermission("personas.read");
   const { id } = await params;
   const sp = await searchParams;
   const detail = await getPersonaDetail(id, sp.authPage);
   if (!detail) notFound();
+  const citas = can(user.permissions, "citas.read") ? orderCitasForDossier(await listCitasForPerson(id)) : undefined;
 
   const defaultTab = resolvePersonaDefaultTab(sp.tab, detail);
   const crumbLabel =
@@ -55,7 +60,7 @@ export default async function PersonaDetailPage({
           <div className="h-64 animate-pulse rounded-3xl border border-border bg-muted/40" />
         }
       >
-        <PersonaDossierTabs detail={detail} personId={id} defaultTab={defaultTab} />
+        <PersonaDossierTabs detail={detail} personId={id} defaultTab={defaultTab} citas={citas} />
       </Suspense>
     </div>
   );

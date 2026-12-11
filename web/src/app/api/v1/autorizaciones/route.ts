@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /** `?vista=analisis&rango=12m` returns KPIs and the analysis; otherwise the filtered list. */
 export async function GET(request: NextRequest) {
-  const gate = await requireApiPermission("read");
+  const gate = await requireApiPermission("autorizaciones.read");
   if (isApiDenial(gate)) return gate;
 
   const sp = request.nextUrl.searchParams;

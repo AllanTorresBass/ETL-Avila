@@ -8,6 +8,7 @@ import { MedicosResults, medicoFilterParams, type MedicosSearchInput } from "@/c
 import { PageHeader } from "@/components/page-header";
 import { ScrollToAnchor } from "@/components/scroll-to-anchor";
 import { buildListHref, firstParam, hasActiveFilters, omitParam, type ActiveChip } from "@/lib/list-params";
+import { requirePermission } from "@/lib/auth";
 import { getMedicoKpis, listEspecialidadOptions } from "@/lib/medico-data";
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export const dynamic = "force-dynamic";
 const n = (v: number) => v.toLocaleString("es-VE");
 
 export default async function MedicosPage({ searchParams }: { searchParams: Promise<MedicosSearchInput> }) {
+  await requirePermission("medicos.read");
   const sp = await searchParams;
   const [kpis, options] = await Promise.all([getMedicoKpis(), listEspecialidadOptions()]);
   const params = medicoFilterParams(sp);

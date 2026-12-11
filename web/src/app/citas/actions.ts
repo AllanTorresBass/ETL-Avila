@@ -1,0 +1,79 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { requirePermission } from "@/lib/auth";
+import { createCita, moveCitaStatus, reassignCita, searchPeople, type CitaWriteError, type PersonSearch } from "@/lib/cita-data";
+
+function fail(id: string | null, code: CitaWriteError, time?: string, search?: { q: string; ci: string }): never {
+  const params = new URLSearchParams({ error: code });
+  if (time) params.set("hora", time);
+  if (search?.q) params.set("q", search.q);
+  if (search?.ci) params.set("ci", search.ci);
+  redirect(id ? `/citas/${id}?${params}` : `/citas/nueva?${params}`);
+}
+
+export async function searchPatientsAction(name: string, cedula: string): Promise<PersonSearch> {
+  await requirePermission("citas.manage");
+  return searchPeople(name.slice(0, 120), cedula.slice(0, 40));
+}
+
+export async function createCitaAction(formData: FormData) {
+  const actor = await requirePermission("citas.manage");
+  const day = String(formData.get("day") || "");
+  const result = await createCita({
+    personId: String(formData.get("person_id") || ""),
+    name: String(formData.get("name") || ""),
+    phone: String(formData.get("phone") || ""),
+    cedula: String(formData.get("cedula") || ""),
+    createNew: formData.get("create_new") === "1",
+    day,
+    start: String(formData.get("start") || ""),
+    end: String(formData.get("end") || ""),
+    place: String(formData.get("place") || ""),
+    kind: String(formData.get("kind") || ""),
+    especialidad: String(formData.get("especialidad") || ""),
+    medicoId: String(formData.get("medico_id") || ""),
+    servicio: String(formData.get("servicio") || ""),
+    exam: String(formData.get("exam") || ""),
+    createdBy: actor.id,
+  });
+  if (result.error) {
+    fail(null, result.error, result.error === "solape" ? result.time : undefined, {
+      q: String(formData.get("name") || ""),
+      ci: String(formData.get("cedula") || ""),
+    });
+  }
+  redirect(`/citas?dia=${result.day}&ok=creada`);
+}
+
+export async function reassignCitaAction(formData: FormData) {
+  await requirePermission("citas.manage");
+  const id = String(formData.get("id") || "");
+  const result = await reassignCita({
+    id,
+    day: String(formData.get("day") || ""),
+    start: String(formData.get("start") || ""),
+    end: String(formData.get("end") || ""),
+    place: String(formData.get("place") || ""),
+    kind: String(formData.get("kind") || ""),
+    especialidad: String(formData.get("especialidad") || ""),
+    medicoId: String(formData.get("medico_id") || ""),
+    servicio: String(formData.get("servicio") || ""),
+    exam: String(formData.get("exam") || ""),
+  });
+  if (result.error) fail(id, result.error, result.error === "solape" ? result.time : undefined);
+  redirect(`/citas/${id}?ok=reassignada`);
+}
+
+export async function moveCitaAction(formData: FormData) {
+  await requirePermission("citas.manage");
+  const id = String(formData.get("id") || "");
+  const result = await moveCitaStatus({
+    id,
+    status: String(formData.get("status") || ""),
+    atencionId: String(formData.get("atencion_id") || ""),
+    estudioId: String(formData.get("estudio_id") || ""),
+  });
+  if (result.error) fail(id, result.error);
+  redirect(`/citas/${id}?ok=estado`);
+}

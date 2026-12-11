@@ -1,0 +1,143 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CalendarDays } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
+import { EntityRow } from "@/components/entity-row";
+import { KpiCard } from "@/components/kpi-card";
+import { PageHeader } from "@/components/page-header";
+import { can } from "@/lib/access";
+import { requirePermission } from "@/lib/auth";
+import {
+  CITA_PLACE_LABELS,
+  CITA_STATUS_LABELS,
+  listCitasForDay,
+  parseCitaDay,
+  type CitaRow,
+} from "@/lib/cita-data";
+
+export const metadata: Metadata = {
+  title: "Citas · Ávila GPS",
+  description: "Agenda del día por médico y por servicio.",
+};
+
+export const dynamic = "force-dynamic";
+
+function first(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? value[0] || "" : value || "";
+}
+
+function meta(row: CitaRow): string {
+  const place = CITA_PLACE_LABELS[row.place];
+  return row.exam_label ? `${row.exam_label} · ${place}` : place;
+}
+
+export default async function CitasPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ dia?: string | string[]; quien?: string | string[]; ok?: string | string[] }>;
+}) {
+  const actor = await requirePermission("citas.read");
+  const sp = await searchParams;
+  const day = parseCitaDay(first(sp.dia));
+  const quien = first(sp.quien);
+  const { rows: allRows, counts } = await listCitasForDay(day);
+  const canManage = can(actor.permissions, "citas.manage");
+  const assignees = [...new Map(allRows.map((row) => [row.assignee_key, row.assignee_label])).entries()];
+  const rows = quien ? allRows.filter((row) => row.assignee_key === quien) : allRows;
+  const groups = new Map<string, { label: string; rows: CitaRow[] }>();
+  for (const row of rows) {
+    const group = groups.get(row.assignee_key) ?? { label: row.assignee_label, rows: [] };
+    group.rows.push(row);
+    groups.set(row.assignee_key, group);
+  }
+  const orderedGroups = [...groups.entries()].sort((a, b) => {
+    const rank = (key: string) => (key.startsWith("medico:") ? 0 : 1);
+    const byKind = rank(a[0]) - rank(b[0]);
+    if (byKind !== 0) return byKind;
+    return a[1].label.localeCompare(b[1].label, "es");
+  });
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <PageHeader
+          eyebrow="Agenda"
+          title="Citas"
+          description="Cada cita queda con un médico o con un servicio. El día se lee en hora de Caracas."
+          help="Aquí ves las citas del día. Elige otra fecha para ver su agenda y abre una cita para confirmarla, cancelarla o cambiar a quién está asignada."
+        />
+        {canManage ? (
+          <Link href="/citas/nueva" className="btn-green-gradient rounded-full px-5 py-2.5 text-xs font-medium text-white">
+            Nueva cita
+          </Link>
+        ) : null}
+      </div>
+      {first(sp.ok) === "creada" ? (
+        <p role="status" className="rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">
+          Cita guardada.
+        </p>
+      ) : null}
+      <form className="flex flex-wrap items-end gap-3" action="/citas">
+        <label className="text-xs font-medium text-muted-foreground">
+          Día
+          <input
+            type="date"
+            name="dia"
+            defaultValue={day}
+            className="mt-1 block rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground"
+          />
+        </label>
+        <button type="submit" className="rounded-full border border-border px-5 py-2.5 text-xs font-medium text-brand">
+          Ver día
+        </button>
+      </form>
+      <div className="flex flex-wrap gap-2">
+        <Link
+          href={`/citas?dia=${day}`}
+          className={`rounded-full px-4 py-2 text-xs font-medium ${quien ? "border border-border text-brand" : "bg-brand/10 text-brand"}`}
+        >
+          Todos
+        </Link>
+        {assignees.map(([key, label]) => (
+          <Link
+            key={key}
+            href={`/citas?dia=${day}&quien=${encodeURIComponent(key)}`}
+            className={`rounded-full px-4 py-2 text-xs font-medium ${quien === key ? "bg-brand/10 text-brand" : "border border-border text-brand"}`}
+          >
+            {label}
+          </Link>
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <KpiCard featured label="Citas del día" value={String(counts.active)} icon={<CalendarDays className="size-4" />} />
+        <KpiCard label="Confirmadas" value={String(counts.confirmadas)} />
+        <KpiCard label="Solicitadas" value={String(counts.solicitadas)} />
+      </div>
+      {orderedGroups.length === 0 ? (
+        <EmptyState
+          title={quien ? "Nada con ese filtro" : "No hay citas este día"}
+          hint={canManage ? "Crea la primera cita con Nueva cita." : "Cuando alguien agende, aparece aquí."}
+        />
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {orderedGroups.map(([key, group]) => (
+            <section key={key} className="space-y-3">
+              <h2 className="text-lg font-medium">{group.label}</h2>
+              <div className="space-y-2">
+                {group.rows.map((row) => (
+                  <EntityRow
+                    key={row.id}
+                    href={`/citas/${row.id}`}
+                    title={`${row.time_label}–${row.end_label} ${row.person_name}`}
+                    meta={meta(row)}
+                    badges={[CITA_STATUS_LABELS[row.status]]}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

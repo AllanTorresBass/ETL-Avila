@@ -4,7 +4,7 @@ import { getEspecialidadTree, listEspecialidadSpecialists } from "@/lib/medico-d
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const gate = await requireApiPermission("read");
+  const gate = await requireApiPermission("especialidades.read");
   if (isApiDenial(gate)) return gate;
   const [rows, specialists] = await Promise.all([getEspecialidadTree(), listEspecialidadSpecialists()]);
   return Response.json({ rows, specialists });

@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { canAccessPath, isAppRole } from "@/lib/access";
+import { canAccessPath } from "@/lib/access";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { createSession, destroySession } from "@/lib/session";
 import { deleteExpiredSessions, findStaffByEmail } from "@/lib/user-data";
@@ -31,10 +31,10 @@ export async function signIn(
   await deleteExpiredSessions();
   const user = await findStaffByEmail(email);
   const valid = await verifyPassword(password, user?.password_hash || (await rejectHash()));
-  if (!user || !user.active || !isAppRole(user.role) || !valid) return failed;
+  if (!user || !user.active || !valid) return failed;
 
   await createSession(user.id);
-  const destination = canAccessPath(user.role, next) ? next : "/";
+  const destination = canAccessPath(user.permissions, next) ? next : "/";
   redirect(destination);
 }
 

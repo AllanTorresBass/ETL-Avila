@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut, MoreHorizontal, X } from "lucide-react";
-import { can } from "@/lib/access";
 import {
   ACCESO,
+  canSee,
   isCurrent,
   moreGroupsFor,
   moreIsCurrent,
@@ -62,15 +62,15 @@ function DrawerLink({
 export function MobileTabBar({ user }: { user: SessionUser }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const primary = primaryFor(user.role);
+  const primary = primaryFor(user.permissions);
   const tabs = primary.slice(0, MAX_TABS);
   const overflow = primary.slice(MAX_TABS);
-  const groups = moreGroupsFor(user.role);
+  const groups = moreGroupsFor(user.permissions);
   const drawerGroups = overflow.length
     ? [{ id: "mas-usadas", label: "También a mano", items: overflow }, ...groups]
     : groups;
-  const showAcceso = can(user.role, ACCESO.permission);
-  const moreActive = moreIsCurrent(pathname, user.role) || overflow.some((item) => isCurrent(pathname, item.href));
+  const showAcceso = canSee(user.permissions, ACCESO);
+  const moreActive = moreIsCurrent(pathname, user.permissions) || overflow.some((item) => isCurrent(pathname, item.href));
   const close = () => setOpen(false);
 
   return (

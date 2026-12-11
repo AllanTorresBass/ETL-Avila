@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, CheckCircle2, Search } from "lucide-react";
-import { can } from "@/lib/access";
 import { getEtlData } from "@/lib/dashboard-data";
-import { DOCUMENTOS, FACTURAS, PERSONAS, POR_CONFIRMAR } from "@/lib/navigation";
+import { DOCUMENTOS, FACTURAS, PERSONAS, POR_CONFIRMAR, canSee } from "@/lib/navigation";
 import { getCurrentUser } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -42,7 +41,7 @@ export default async function InicioPage() {
 
   const { data, failed } = await loadSummary();
   const firstName = user.fullName?.trim().split(/\s+/)[0];
-  const canReview = can(user.role, POR_CONFIRMAR.permission);
+  const canReview = canSee(user.permissions, POR_CONFIRMAR);
 
   const attention: Attention[] = [];
   if (data) {

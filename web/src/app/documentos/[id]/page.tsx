@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/page-header";
 import { RelationSection } from "@/components/relation-section";
 import { UploadStatusBadge } from "@/components/upload-status-badge";
 import { DocumentPreview } from "@/components/document-preview";
+import { requirePermission } from "@/lib/auth";
 import { getDocumentoDetail } from "@/lib/document-data";
 import { DOCUMENT_TYPE_LABELS, ROLE_LABELS } from "@/lib/db";
 import { formatInvoiceNumber, formatSourceFileTitle } from "@/lib/format";
@@ -19,6 +20,7 @@ export default async function DocumentoDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requirePermission("documentos.read");
   const { id } = await params;
   const detail = await getDocumentoDetail(id);
   if (!detail) notFound();

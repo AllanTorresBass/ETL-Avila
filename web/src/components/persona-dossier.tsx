@@ -6,6 +6,7 @@ import { AtencionList } from "@/components/atencion-list";
 import { DocumentGallery } from "@/components/document-gallery";
 import { EntityRow } from "@/components/entity-row";
 import { EntityTabs, type EntityTabPanel } from "@/components/entity-tabs";
+import { CITA_PLACE_LABELS, CITA_STATUS_LABELS, type CitaRow } from "@/lib/cita-data";
 import { EstudioList } from "@/components/estudio-list";
 import { HelpNote } from "@/components/help-note";
 import { Pagination } from "@/components/pagination";
@@ -246,10 +247,12 @@ export function PersonaDossierTabs({
   detail,
   personId,
   defaultTab,
+  citas,
 }: {
   detail: PersonaDetail;
   personId: string;
   defaultTab: PersonaTabId;
+  citas?: CitaRow[];
 }) {
   const {
     invoices,
@@ -431,6 +434,32 @@ export function PersonaDossierTabs({
         ),
     },
   ];
+
+  if (citas) {
+    panels.push({
+      id: "citas",
+      label: "Citas",
+      count: n(citas.length),
+      title: "Citas",
+      description: "Próximas primero, luego las que ya pasaron.",
+      body:
+        citas.length === 0 ? (
+          <EmptyHint title="Sin citas" hint="Esta persona no tiene citas en la agenda." />
+        ) : (
+          <div className="space-y-2">
+            {citas.map((cita) => (
+              <EntityRow
+                key={cita.id}
+                href={`/citas/${cita.id}`}
+                title={`${cita.day_label} · ${cita.time_label}–${cita.end_label}`}
+                meta={`${cita.assignee_label} · ${CITA_PLACE_LABELS[cita.place]}`}
+                badges={[CITA_STATUS_LABELS[cita.status]]}
+              />
+            ))}
+          </div>
+        ),
+    });
+  }
 
   if (titulares.length > 0 || beneficiaries.length > 0) {
     panels.push({
