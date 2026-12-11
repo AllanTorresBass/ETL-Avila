@@ -13,6 +13,7 @@ import {
   Receipt,
   Shield,
   Stethoscope,
+  UserRound,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -133,6 +134,14 @@ export const ACCESO: Destination = {
   hint: "Quién puede entrar y qué puede hacer",
   permission: "users.manage",
   icon: Shield,
+};
+
+export const PERFIL: Destination = {
+  href: "/perfil",
+  label: "Mi perfil",
+  hint: "Tus datos, seguridad y permisos",
+  permission: null,
+  icon: UserRound,
 };
 
 export interface NavLink {

@@ -8,6 +8,7 @@ import { ACCESS_ROLE_HINTS } from "@/lib/access";
 import {
   ACCESO,
   NUEVA_CITA,
+  PERFIL,
   activeHrefFor,
   canSee,
   entryIsActive,
@@ -162,6 +163,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
   const pathname = usePathname();
   const showAcceso = canSee(user.permissions, ACCESO);
   const accesoActive = isCurrent(pathname, ACCESO.href);
+  const perfilActive = isCurrent(pathname, PERFIL.href);
   const roleLabel = user.roleName;
   const roleHint = (ACCESS_ROLE_HINTS as Record<string, string | undefined>)[user.role];
 
@@ -190,6 +192,15 @@ function AccountMenu({ user }: { user: SessionUser }) {
             {roleHint ? <span className="mt-1 block text-xs text-muted-foreground">{roleHint}</span> : null}
           </DropdownMenu.Label>
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
+          <DropdownMenu.Item asChild>
+            <Link
+              href={PERFIL.href}
+              aria-current={perfilActive ? "page" : undefined}
+              className={cn(menuItemClass, perfilActive && "bg-brand/10")}
+            >
+              <DestinationRow item={PERFIL} active={perfilActive} />
+            </Link>
+          </DropdownMenu.Item>
           {showAcceso ? (
             <DropdownMenu.Item asChild>
               <Link

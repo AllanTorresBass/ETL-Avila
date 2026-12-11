@@ -68,6 +68,7 @@ const HOME_CANDIDATES = ["/etl", "/personas", "/facturas", "/citas", "/usuarios"
 export const READER_ENTRY_PATHS = [
   "/",
   "/forbidden",
+  "/perfil",
   "/etl",
   "/bi",
   "/informe",
@@ -140,6 +141,7 @@ export function lockedRolePermissions(roleCode: string): Permission[] {
 
 export function permissionForPath(pathname: string): PathGate | null {
   if (pathname === "/" || pathname === "/forbidden") return "session";
+  if (pathname === "/perfil" || pathname.startsWith("/perfil/")) return "session";
   const match = READER_GATES.find(
     (rule) => pathname === rule.prefix || pathname.startsWith(`${rule.prefix}/`),
   );

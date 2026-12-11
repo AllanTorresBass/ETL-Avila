@@ -12,6 +12,7 @@ import {
   isCurrent,
   mobileTabsFor,
   navFor,
+  PERFIL,
   type Destination,
 } from "@/lib/navigation";
 import type { SessionUser } from "@/lib/session-db";
@@ -155,6 +156,7 @@ export function MobileTabBar({ user }: { user: SessionUser }) {
                   </section>
                 ))}
                 <section aria-label="Mi cuenta" className="border-t border-border pt-3">
+                  <DrawerLink item={PERFIL} active={isCurrent(pathname, PERFIL.href)} onNavigate={close} />
                   {showAcceso ? (
                     <DrawerLink item={ACCESO} active={isCurrent(pathname, ACCESO.href)} onNavigate={close} />
                   ) : null}

@@ -21,6 +21,12 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   return userFromTokenHash(sql(), await hashSessionToken(token));
 }
 
+export async function getCurrentSessionHash(): Promise<string | null> {
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  return token ? hashSessionToken(token) : null;
+}
+
 export async function createSession(userId: string): Promise<void> {
   const token = randomBytes(32).toString("base64url");
   const db = sql();
