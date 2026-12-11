@@ -1,12 +1,14 @@
-import { isAppRole, type AppRole } from "@/lib/access";
+import type { Permission } from "@/lib/access";
+import { isPermission } from "@/lib/access";
 import { sql } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
+import { permissionsForRole, roleIsActive } from "@/lib/role-data";
 
 export type StaffUserRow = {
   id: string;
   email: string;
   full_name: string | null;
-  role: AppRole;
+  role: string;
   active: boolean;
 };
 
@@ -30,15 +32,40 @@ export async function findStaffByEmail(email: string): Promise<{
   password_hash: string;
   role: string;
   active: boolean;
+  permissions: Permission[];
 } | null> {
   const db = sql();
-  const [user] = await db`
-    SELECT id::text AS id, password_hash, role, active
-    FROM avila.app_user
-    WHERE email = ${email}
+  const rows = await db`
+    SELECT
+      u.id::text AS id,
+      u.password_hash,
+      u.role,
+      u.active,
+      COALESCE(array_agg(p.permission_code) FILTER (WHERE p.permission_code IS NOT NULL), '{}') AS permissions
+    FROM avila.app_user u
+    JOIN avila.app_role r ON r.code = u.role AND r.active = true
+    LEFT JOIN avila.app_role_permission p ON p.role_code = r.code
+    WHERE u.email = ${email}
+    GROUP BY u.id, u.password_hash, u.role, u.active
     LIMIT 1
   `;
-  return (user as { id: string; password_hash: string; role: string; active: boolean } | undefined) ?? null;
+  const user = rows[0];
+  if (!user || typeof user.id !== "string" || typeof user.password_hash !== "string" || typeof user.role !== "string") {
+    return null;
+  }
+  const raw = user.permissions;
+  const list = Array.isArray(raw)
+    ? raw
+    : typeof raw === "string"
+      ? raw.replace(/^\{|\}$/g, "").split(",").filter(Boolean)
+      : [];
+  return {
+    id: user.id,
+    password_hash: user.password_hash,
+    role: user.role,
+    active: Boolean(user.active),
+    permissions: list.filter(isPermission),
+  };
 }
 
 export async function staffEmailTaken(email: string): Promise<boolean> {
@@ -51,7 +78,7 @@ export async function insertStaffUser(input: {
   email: string;
   passwordHash: string;
   fullName: string | null;
-  role: AppRole;
+  role: string;
 }): Promise<void> {
   const db = sql();
   await db`
@@ -80,7 +107,7 @@ export async function countOtherActiveSuperAdmins(id: string): Promise<number> {
 
 export async function updateStaffUser(input: {
   id: string;
-  role: AppRole;
+  role: string;
   active: boolean;
   fullName: string | null;
   passwordHash?: string;
@@ -116,7 +143,7 @@ export async function deleteStaffSessions(userId: string): Promise<void> {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const UUID = /^[0-9a-f-]{36}$/i;
 
-export type StaffAccountError = "datos" | "password" | "duplicate" | "self" | "last";
+export type StaffAccountError = "datos" | "password" | "duplicate" | "self" | "last" | "permiso";
 
 export async function createStaffAccount(input: {
   email: string;
@@ -126,7 +153,7 @@ export async function createStaffAccount(input: {
 }): Promise<StaffAccountError | null> {
   const email = input.email.trim().toLowerCase();
   const fullName = input.fullName.trim().slice(0, 120);
-  if (!EMAIL.test(email) || !isAppRole(input.role)) return "datos";
+  if (!EMAIL.test(email) || !(await roleIsActive(input.role))) return "datos";
   if (input.password.length < 8 || input.password.length > 200) return "password";
   if (await staffEmailTaken(email)) return "duplicate";
   await insertStaffUser({
@@ -149,7 +176,7 @@ export async function updateStaffAccount(
   },
 ): Promise<{ error: StaffAccountError } | { error: null; rotateSession: boolean }> {
   const fullName = input.fullName.trim().slice(0, 120);
-  if (!UUID.test(input.id) || !isAppRole(input.role)) return { error: "datos" };
+  if (!UUID.test(input.id) || !(await roleIsActive(input.role))) return { error: "datos" };
   if (input.password && (input.password.length < 8 || input.password.length > 200)) {
     return { error: "password" };
   }
@@ -162,6 +189,14 @@ export async function updateStaffAccount(
     target.role === "super_admin" && (input.role !== "super_admin" || !input.active);
   if (removesSuperAdmin && (await countOtherActiveSuperAdmins(input.id)) < 1) {
     return { error: "last" };
+  }
+
+  if (actorId === input.id) {
+    const currentPermissions = await permissionsForRole(target.role);
+    const nextPermissions = await permissionsForRole(input.role);
+    if (currentPermissions.includes("roles.manage") && !nextPermissions.includes("roles.manage")) {
+      return { error: "permiso" };
+    }
   }
 
   await updateStaffUser({

@@ -59,7 +59,7 @@ export default async function proxy(request: NextRequest) {
     const db = neon(dbUrl);
     const user = await userFromTokenHash(db, await hashSessionToken(token));
     if (!user) return redirectToSignIn(request);
-    if (!canAccessPath(user.role, pathname)) return denyForbidden(request);
+    if (!canAccessPath(user.permissions, pathname)) return denyForbidden(request);
     return NextResponse.next();
   } catch {
     if (isApi(pathname)) return apiStatus(503);

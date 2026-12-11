@@ -3,6 +3,7 @@ import { ListFilterBar } from "@/components/list-filter-bar";
 import { PersonasFilterSkeleton, PersonasListSkeleton } from "@/components/personas-page-skeleton";
 import { PersonasResults } from "@/components/personas-results";
 import { ScrollToAnchor } from "@/components/scroll-to-anchor";
+import { requirePermission } from "@/lib/auth";
 import { listAccounts } from "@/lib/account-data";
 import { ROLE_LABELS } from "@/lib/db";
 import {
@@ -255,6 +256,7 @@ export default async function PersonasPage({
     page?: string;
   }>;
 }) {
+  await requirePermission("personas.read");
   const sp = await searchParams;
   const listKey = JSON.stringify({
     q: firstParam(sp.q),

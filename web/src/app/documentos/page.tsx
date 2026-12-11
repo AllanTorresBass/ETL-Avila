@@ -4,6 +4,7 @@ import { ListFilterBar } from "@/components/list-filter-bar";
 import { PageHeader } from "@/components/page-header";
 import { Pagination, DEFAULT_PAGE_SIZE, parsePage } from "@/components/pagination";
 import { ResultCount } from "@/components/result-count";
+import { requirePermission } from "@/lib/auth";
 import { queryDocumentoList } from "@/lib/document-data";
 import { DOCUMENT_TYPE_LABELS, UPLOAD_STATUS_LABELS } from "@/lib/db";
 import { formatInvoiceNumber } from "@/lib/format";
@@ -31,6 +32,7 @@ export default async function DocumentosPage({
     page?: string;
   }>;
 }) {
+  await requirePermission("documentos.read");
   const sp = await searchParams;
   const query = normalizeQuery(sp.q);
   const rawQ = firstParam(sp.q);

@@ -7,7 +7,7 @@ import type { SessionUser } from "@/lib/session-db";
 export async function requirePermission(permission: Permission): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");
-  if (!can(user.role, permission)) redirect("/forbidden");
+  if (!can(user.permissions, permission)) redirect("/forbidden");
   return user;
 }
 
@@ -17,7 +17,18 @@ export async function requireApiPermission(
 ): Promise<SessionUser | NextResponse> {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  if (!can(user.role, permission)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  if (!can(user.permissions, permission)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  return user;
+}
+
+export async function requireAnyApiPermission(
+  permissions: readonly Permission[],
+): Promise<SessionUser | NextResponse> {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!permissions.some((permission) => can(user.permissions, permission))) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
   return user;
 }
 
@@ -25,8 +36,8 @@ export function isApiDenial(result: SessionUser | NextResponse): result is NextR
   return result instanceof NextResponse;
 }
 
-/** Document bytes: any active signed-in role. */
+/** Document bytes require the documentos catalog code. */
 export async function requireReaderApi(): Promise<NextResponse | null> {
-  const result = await requireApiPermission("read");
+  const result = await requireApiPermission("documentos.read");
   return isApiDenial(result) ? result : null;
 }

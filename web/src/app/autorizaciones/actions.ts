@@ -8,7 +8,7 @@ import { linkAuthorizationToInvoice, unlinkAuthorization } from "@/lib/authoriza
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function linkAuthorization(formData: FormData): Promise<void> {
-  const reviewer = (await requirePermission("review")).email;
+  const reviewer = (await requirePermission("revision.review")).email;
   const id = String(formData.get("id") || "");
   const invoiceId = String(formData.get("invoice_id") || "");
   if (!UUID.test(id) || !UUID.test(invoiceId)) throw new Error("BAD_REQUEST");
@@ -18,7 +18,7 @@ export async function linkAuthorization(formData: FormData): Promise<void> {
 }
 
 export async function unlinkAuthorizationAction(formData: FormData): Promise<void> {
-  const reviewer = (await requirePermission("review")).email;
+  const reviewer = (await requirePermission("revision.review")).email;
   const id = String(formData.get("id") || "");
   if (!UUID.test(id)) throw new Error("BAD_REQUEST");
   const result = await unlinkAuthorization(reviewer, id);

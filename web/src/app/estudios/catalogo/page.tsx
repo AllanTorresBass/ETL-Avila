@@ -65,7 +65,7 @@ export default async function EstudioCatalogoPage({
 }: {
   searchParams: Promise<{ familia?: string }>;
 }) {
-  await requirePermission("read");
+  await requirePermission("estudios.read");
   const sp = await searchParams;
   const catalog = await queryClinicCatalog();
   const panels: EntityTabPanel[] = catalog.families.map((family) => ({

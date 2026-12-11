@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Activity,
   BarChart3,
+  CalendarDays,
   ChevronDown,
   ClipboardCheck,
   FileCheck,
@@ -22,13 +23,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
-import {
-  can,
-  ACCESS_ROLE_HINTS,
-  ACCESS_ROLE_LABELS,
-  type AppRole,
-  type Permission,
-} from "@/lib/access";
+import { can, ACCESS_ROLE_HINTS, type Permission } from "@/lib/access";
 import type { SessionUser } from "@/lib/session-db";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -62,7 +57,6 @@ interface MenuEntry {
 interface LinkEntry {
   kind: "link";
   item: Destination;
-  separated?: boolean;
 }
 
 type NavEntry = MenuEntry | LinkEntry;
@@ -71,105 +65,119 @@ const ETL: Destination = {
   href: "/etl",
   label: "ETL",
   hint: "Operación del pipeline",
-  permission: "read",
+  permission: "paneles.read",
   icon: Activity,
 };
 const NEGOCIO: Destination = {
   href: "/bi",
   label: "Negocio",
   hint: "Indicadores del negocio",
-  permission: "read",
+  permission: "paneles.read",
   icon: BarChart3,
 };
 const INFORME: Destination = {
   href: "/informe",
   label: "Informe",
   hint: "Resumen del archivo",
-  permission: "read",
+  permission: "paneles.read",
   icon: FileText,
 };
 const PERSONAS: Destination = {
   href: "/personas",
   label: "Personas",
   hint: "Titulares y beneficiarios",
-  permission: "read",
+  permission: "personas.read",
   icon: Users,
 };
 const FACTURAS: Destination = {
   href: "/facturas",
   label: "Facturas",
   hint: "Paquetes de facturas",
-  permission: "read",
+  permission: "facturas.read",
   icon: Receipt,
 };
 const AUTORIZACIONES: Destination = {
   href: "/autorizaciones",
   label: "Autorizaciones",
   hint: "Libros de las aseguradoras",
-  permission: "read",
+  permission: "autorizaciones.read",
   icon: FileCheck,
 };
 const MEDICOS: Destination = {
   href: "/medicos",
   label: "Médicos",
   hint: "Directorio clínico",
-  permission: "read",
+  permission: "medicos.read",
   icon: Stethoscope,
 };
 const ESTUDIOS: Destination = {
   href: "/estudios",
   label: "Estudios",
   hint: "Pruebas diagnósticas",
-  permission: "read",
+  permission: "estudios.read",
   icon: FlaskConical,
 };
 const ESPECIALIDADES: Destination = {
   href: "/especialidades",
   label: "Especialidades",
   hint: "Especialidades y sus médicos",
-  permission: "read",
+  permission: "especialidades.read",
   icon: Layers,
 };
 const DOCUMENTOS: Destination = {
   href: "/documentos",
   label: "Documentos",
   hint: "Archivos del paquete",
-  permission: "read",
+  permission: "documentos.read",
   icon: FileStack,
+};
+const CITAS: Destination = {
+  href: "/citas",
+  label: "Citas",
+  hint: "Agenda del día",
+  permission: "citas.read",
+  icon: CalendarDays,
 };
 const REVISION: Destination = {
   href: "/revision",
   label: "Revisión",
   hint: "Casos por confirmar",
-  permission: "review",
+  permission: "revision.review",
   icon: ClipboardCheck,
 };
 const ACCESO: Destination = {
   href: "/usuarios",
   label: "Acceso",
   hint: "Cuentas y roles",
-  permission: "manage_users",
+  permission: "users.manage",
   icon: Shield,
 };
 
-const PANEL_COPY = "Pipeline, negocio y resumen.";
-const CLINICA_COPY = "Directorio, pruebas y especialidades.";
-
-const ENTRIES: NavEntry[] = [
-  { kind: "menu", id: "paneles", label: "Paneles", description: PANEL_COPY, items: [ETL, NEGOCIO, INFORME] },
-  { kind: "link", item: PERSONAS },
-  { kind: "link", item: FACTURAS },
-  { kind: "link", item: AUTORIZACIONES },
-  { kind: "menu", id: "clinica", label: "Clínica", description: CLINICA_COPY, items: [MEDICOS, ESTUDIOS, ESPECIALIDADES] },
-  { kind: "link", item: DOCUMENTOS },
-  { kind: "link", item: REVISION, separated: true },
-];
-
-const SECTIONS: { id: string; label: string; description?: string; items: Destination[] }[] = [
-  { id: "paneles", label: "Paneles", description: PANEL_COPY, items: [ETL, NEGOCIO, INFORME] },
-  { id: "registros", label: "Registros", items: [PERSONAS, FACTURAS, AUTORIZACIONES, DOCUMENTOS] },
-  { id: "clinica", label: "Clínica", description: CLINICA_COPY, items: [MEDICOS, ESTUDIOS, ESPECIALIDADES] },
-  { id: "trabajo", label: "Trabajo", items: [REVISION] },
+const SECTIONS: { id: string; label: string; description: string; items: Destination[] }[] = [
+  {
+    id: "paneles",
+    label: "Paneles",
+    description: "Pipeline, negocio y resumen.",
+    items: [ETL, NEGOCIO, INFORME],
+  },
+  {
+    id: "registros",
+    label: "Registros",
+    description: "Personas, facturas, autorizaciones y documentos.",
+    items: [PERSONAS, FACTURAS, AUTORIZACIONES, DOCUMENTOS],
+  },
+  {
+    id: "clinica",
+    label: "Clínica",
+    description: "Directorio, pruebas y especialidades.",
+    items: [MEDICOS, ESTUDIOS, ESPECIALIDADES],
+  },
+  {
+    id: "trabajo",
+    label: "Trabajo",
+    description: "Agenda y casos por confirmar.",
+    items: [CITAS, REVISION],
+  },
 ];
 
 const menuContentClass =
@@ -182,24 +190,18 @@ function isCurrent(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function entriesFor(role: AppRole): NavEntry[] {
-  const visible: NavEntry[] = [];
-  for (const entry of ENTRIES) {
-    if (entry.kind === "link") {
-      if (can(role, entry.item.permission)) visible.push(entry);
-      continue;
-    }
-    const items = entry.items.filter((item) => can(role, item.permission));
-    if (items.length > 1) visible.push({ ...entry, items });
-    else if (items.length === 1) visible.push({ kind: "link", item: items[0] });
-  }
-  return visible;
+function entriesFor(permissions: readonly Permission[]): NavEntry[] {
+  return sectionsFor(permissions).map((section) =>
+    section.items.length === 1
+      ? { kind: "link", item: section.items[0] }
+      : { kind: "menu", id: section.id, label: section.label, description: section.description, items: section.items },
+  );
 }
 
-function sectionsFor(role: AppRole) {
+function sectionsFor(permissions: readonly Permission[]) {
   return SECTIONS.map((section) => ({
     ...section,
-    items: section.items.filter((item) => can(role, item.permission)),
+    items: section.items.filter((item) => can(permissions, item.permission)),
   })).filter((section) => section.items.length > 0);
 }
 
@@ -320,9 +322,9 @@ function NavLink({ item, pathname }: { item: Destination; pathname: string }) {
   );
 }
 
-function DesktopNav({ role }: { role: AppRole }) {
+function DesktopNav({ permissions }: { permissions: readonly Permission[] }) {
   const pathname = usePathname();
-  const entries = entriesFor(role);
+  const entries = entriesFor(permissions);
   return (
     <nav className="hidden min-w-0 flex-1 items-center gap-0.5 overflow-hidden lg:flex" aria-label="Principal">
       {entries.map((entry, index) => {
@@ -342,10 +344,10 @@ function DesktopNav({ role }: { role: AppRole }) {
   );
 }
 
-function MobileSections({ role, onNavigate }: { role: AppRole; onNavigate: () => void }) {
+function MobileSections({ permissions, onNavigate }: { permissions: readonly Permission[]; onNavigate: () => void }) {
   const pathname = usePathname();
-  const sections = sectionsFor(role);
-  const showAcceso = can(role, ACCESO.permission);
+  const sections = sectionsFor(permissions);
+  const showAcceso = can(permissions, ACCESO.permission);
   return (
     <>
       <nav className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-2" aria-label="Móvil">
@@ -354,9 +356,7 @@ function MobileSections({ role, onNavigate }: { role: AppRole; onNavigate: () =>
             <p className="px-2 pb-1 text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
               {section.label}
             </p>
-            {section.description ? (
-              <p className="px-2 pb-1.5 text-xs text-muted-foreground">{section.description}</p>
-            ) : null}
+            <p className="px-2 pb-1.5 text-xs text-muted-foreground">{section.description}</p>
             <div className="flex flex-col">
               {section.items.map((item) => {
                 const active = isCurrent(pathname, item.href);
@@ -411,9 +411,13 @@ function MobileSections({ role, onNavigate }: { role: AppRole; onNavigate: () =>
 
 function AccountMenu({ user }: { user: SessionUser }) {
   const pathname = usePathname();
-  const showAcceso = can(user.role, ACCESO.permission);
+  const showAcceso = can(user.permissions, ACCESO.permission);
   const accesoActive = isCurrent(pathname, ACCESO.href);
-  const roleLabel = ACCESS_ROLE_LABELS[user.role];
+  const roleLabel = user.roleName;
+  const roleHint =
+    user.role === "super_admin" || user.role === "revisor" || user.role === "lector"
+      ? ACCESS_ROLE_HINTS[user.role]
+      : null;
 
   return (
     <DropdownMenu.Root>
@@ -437,7 +441,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
             <span className="block text-sm font-medium text-foreground">{user.fullName?.trim() || "Cuenta"}</span>
             <span className="mt-0.5 block truncate text-xs text-muted-foreground">{user.email}</span>
             <span className="mt-1 block text-xs font-medium text-brand">{roleLabel}</span>
-            <span className="block text-xs text-muted-foreground">{ACCESS_ROLE_HINTS[user.role]}</span>
+            {roleHint ? <span className="block text-xs text-muted-foreground">{roleHint}</span> : null}
           </DropdownMenu.Label>
           {showAcceso ? (
             <>
@@ -517,9 +521,9 @@ export function SiteHeader({ user }: SiteHeaderProps) {
                   <SheetHeader className="pr-10">
                     <SheetTitle className="text-foreground">Ávila GPS</SheetTitle>
                     <p className="truncate text-sm text-muted-foreground">{user.email}</p>
-                    <p className="text-xs font-medium text-brand">{ACCESS_ROLE_LABELS[user.role]}</p>
+                    <p className="text-xs font-medium text-brand">{user.roleName}</p>
                   </SheetHeader>
-                  <MobileSections role={user.role} onNavigate={() => setMobileOpen(false)} />
+                  <MobileSections permissions={user.permissions} onNavigate={() => setMobileOpen(false)} />
                 </SheetContent>
               </Sheet>
             </>

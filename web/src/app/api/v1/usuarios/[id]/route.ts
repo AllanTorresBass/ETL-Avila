@@ -10,7 +10,7 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const gate = await requireApiPermission("manage_users");
+  const gate = await requireApiPermission("users.manage");
   if (isApiDenial(gate)) return gate;
 
   const { id } = await context.params;

@@ -7,6 +7,7 @@ import { EntityRow } from "@/components/entity-row";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { SectionCard } from "@/components/section-card";
+import { requirePermission } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { MEDICO_ATENCION_LIMIT, getMedicoDetail, getMedicoPageTitle } from "@/lib/medico-data";
 
@@ -27,6 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 export default async function MedicoDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  await requirePermission("medicos.read");
   const { id } = await params;
   const detail = await getMedicoDetail(id);
   if (!detail) notFound();

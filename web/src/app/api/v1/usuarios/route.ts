@@ -6,13 +6,13 @@ import { createStaffAccount, listStaffUsers } from "@/lib/user-data";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const gate = await requireApiPermission("manage_users");
+  const gate = await requireApiPermission("users.manage");
   if (isApiDenial(gate)) return gate;
   return NextResponse.json({ rows: await listStaffUsers() });
 }
 
 export async function POST(request: Request) {
-  const gate = await requireApiPermission("manage_users");
+  const gate = await requireApiPermission("users.manage");
   if (isApiDenial(gate)) return gate;
 
   const body = await readJson(request);

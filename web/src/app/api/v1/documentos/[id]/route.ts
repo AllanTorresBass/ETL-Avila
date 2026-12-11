@@ -8,7 +8,7 @@ export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const gate = await requireApiPermission("read");
+  const gate = await requireApiPermission("documentos.read");
   if (isApiDenial(gate)) return gate;
 
   const { id } = await context.params;

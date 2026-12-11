@@ -5,7 +5,7 @@ import { getMedicoDetail } from "@/lib/medico-data";
 export const dynamic = "force-dynamic";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
-  const gate = await requireApiPermission("read");
+  const gate = await requireApiPermission("medicos.read");
   if (isApiDenial(gate)) return gate;
 
   const { id } = await context.params;

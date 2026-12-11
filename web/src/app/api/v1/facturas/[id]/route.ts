@@ -9,7 +9,7 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
-  const gate = await requireApiPermission("read");
+  const gate = await requireApiPermission("facturas.read");
   if (isApiDenial(gate)) return gate;
 
   const { id } = await context.params;

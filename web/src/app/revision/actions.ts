@@ -5,7 +5,7 @@ import { requirePermission } from "@/lib/auth";
 import { resolveReviewDecision } from "@/lib/review-resolve";
 
 export async function resolveReview(formData: FormData): Promise<void> {
-  const reviewer = (await requirePermission("review")).email;
+  const reviewer = (await requirePermission("revision.review")).email;
   const id = String(formData.get("id") || "");
   const decision = String(formData.get("decision") || "");
   if (!/^[0-9a-f-]{36}$/i.test(id) || (decision !== "accept" && decision !== "reject")) {

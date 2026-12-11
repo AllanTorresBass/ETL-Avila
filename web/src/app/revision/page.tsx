@@ -61,7 +61,7 @@ export default async function RevisionPage({
 }: {
   searchParams: Promise<{ tipo?: string; estado?: string; page?: string }>;
 }) {
-  await requirePermission("review");
+  await requirePermission("revision.review");
   const sp = await searchParams;
   const group = REVIEW_GROUPS.find((g) => g.id === firstParam(sp.tipo));
   const status = STATUSES[firstParam(sp.estado)] ? firstParam(sp.estado) : "open";

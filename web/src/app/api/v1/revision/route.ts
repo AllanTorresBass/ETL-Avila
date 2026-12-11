@@ -10,7 +10,7 @@ const PAGE_SIZE = 20;
 const STATUSES = new Set(["open", "accepted", "rejected"]);
 
 export async function GET(request: NextRequest) {
-  const gate = await requireApiPermission("review");
+  const gate = await requireApiPermission("revision.review");
   if (isApiDenial(gate)) return gate;
 
   const sp = request.nextUrl.searchParams;
