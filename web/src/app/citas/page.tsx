@@ -72,6 +72,12 @@ export default async function CitasPage({
           </Link>
         ) : null}
       </div>
+      {!canManage ? (
+        <p className="rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+          Tu cuenta solo puede ver la agenda. Para crear o cambiar citas, pide a quien administra las cuentas que
+          active el permiso <span className="font-medium text-foreground">Gestionar citas</span> en tu rol.
+        </p>
+      ) : null}
       {first(sp.ok) === "creada" ? (
         <p role="status" className="rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">
           Cita guardada.
@@ -117,6 +123,7 @@ export default async function CitasPage({
         <EmptyState
           title={quien ? "Nada con ese filtro" : "No hay citas este día"}
           hint={canManage ? "Crea la primera cita con Nueva cita." : "Cuando alguien agende, aparece aquí."}
+          action={canManage ? { href: "/citas/nueva", label: "Nueva cita" } : undefined}
         />
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">

@@ -2,6 +2,7 @@ import {
   Activity,
   BarChart3,
   CalendarDays,
+  CalendarPlus,
   ClipboardCheck,
   FileCheck,
   FileStack,
@@ -70,6 +71,13 @@ export const CITAS: Destination = {
   permission: "citas.read",
   icon: CalendarDays,
 };
+export const NUEVA_CITA: Destination = {
+  href: "/citas/nueva",
+  label: "Nueva cita",
+  hint: "Agendar a un paciente con un médico o servicio",
+  permission: "citas.manage",
+  icon: CalendarPlus,
+};
 export const AUTORIZACIONES: Destination = {
   href: "/autorizaciones",
   label: "Autorizaciones",
@@ -132,7 +140,7 @@ export const PRIMARY: Destination[] = [INICIO, PERSONAS, FACTURAS, DOCUMENTOS, P
 
 /** Everything else lives behind "Más", grouped by purpose. */
 export const MORE_GROUPS: { id: string; label: string; items: Destination[] }[] = [
-  { id: "agenda", label: "Agenda", items: [CITAS] },
+  { id: "agenda", label: "Agenda", items: [CITAS, NUEVA_CITA] },
   { id: "seguros", label: "Seguros y clínica", items: [AUTORIZACIONES, MEDICOS, ESTUDIOS, ESPECIALIDADES] },
   { id: "resumenes", label: "Resúmenes", items: [NEGOCIO, INFORME, ESTADO_DATOS] },
 ];

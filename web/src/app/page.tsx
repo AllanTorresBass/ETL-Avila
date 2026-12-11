@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, CheckCircle2, Search } from "lucide-react";
 import { getEtlData } from "@/lib/dashboard-data";
-import { DOCUMENTOS, FACTURAS, PERSONAS, POR_CONFIRMAR, canSee } from "@/lib/navigation";
+import { CITAS, DOCUMENTOS, FACTURAS, NUEVA_CITA, PERSONAS, POR_CONFIRMAR, canSee } from "@/lib/navigation";
 import { getCurrentUser } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -42,6 +42,8 @@ export default async function InicioPage() {
   const { data, failed } = await loadSummary();
   const firstName = user.fullName?.trim().split(/\s+/)[0];
   const canReview = canSee(user.permissions, POR_CONFIRMAR);
+  const canBook = canSee(user.permissions, NUEVA_CITA);
+  const canSeeAgenda = canSee(user.permissions, CITAS);
 
   const attention: Attention[] = [];
   if (data) {
@@ -110,6 +112,26 @@ export default async function InicioPage() {
             Buscar
           </button>
         </form>
+        {canSeeAgenda ? (
+          <div className="flex flex-wrap items-center gap-3">
+            {canBook ? (
+              <Link
+                href={NUEVA_CITA.href}
+                className="btn-green-gradient inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <NUEVA_CITA.icon aria-hidden="true" className="size-4" />
+                Agendar una cita
+              </Link>
+            ) : null}
+            <Link
+              href={CITAS.href}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-5 text-sm font-medium text-brand outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <CITAS.icon aria-hidden="true" className="size-4" />
+              Ver la agenda
+            </Link>
+          </div>
+        ) : null}
       </section>
 
       <section className="rise-in space-y-3" style={{ "--i": 1 } as React.CSSProperties} aria-labelledby="atencion-titulo">
