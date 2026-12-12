@@ -6,9 +6,11 @@ import { ClientAccessPanel } from "@/components/client-access-panel";
 export async function ClientAccessCard({
   personId,
   identityNumber,
+  identityType,
 }: {
   personId: string;
   identityNumber: string | null;
+  identityType: string | null;
 }) {
   const account = await getClientAccountForPerson(personId);
 
@@ -23,7 +25,7 @@ export async function ClientAccessCard({
       </p>
       <ClientAccessPanel
         personId={personId}
-        suggestedLogin={suggestLogin(identityNumber)}
+        suggestedLogin={suggestLogin(identityNumber, identityType)}
         account={
           account
             ? {

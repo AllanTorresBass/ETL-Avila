@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import { suggestLogin } from "@/lib/client-rules";
+import { loginAliases, suggestLogin } from "@/lib/client-rules";
 import { hashPassword } from "@/lib/password";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -45,8 +45,8 @@ export type CreateAccountResult =
   | { ok: false; error: "login_taken" | "exists" | "person" | "no_identity" };
 
 /**
- * The login is the person's document number, read from their record and never from the request.
- * The initial password is the same number, hashed like any other password.
+ * The login is the person's cédula, read from their record and never from the request.
+ * Digits stored without a letter become `v` plus those digits. The initial password is that login.
  */
 export async function createClientAccount(input: {
   personId: string;
@@ -54,9 +54,16 @@ export async function createClientAccount(input: {
 }): Promise<CreateAccountResult> {
   if (!isUuid(input.personId)) return { ok: false, error: "person" };
   const db = sql();
-  const [person] = await db`SELECT identity_number FROM avila.person WHERE id = ${input.personId}::uuid`;
+  const [person] = await db`
+    SELECT identity_type::text AS identity_type, identity_number
+    FROM avila.person
+    WHERE id = ${input.personId}::uuid
+  `;
   if (!person) return { ok: false, error: "person" };
-  const login = suggestLogin(typeof person.identity_number === "string" ? person.identity_number : null);
+  const login = suggestLogin(
+    typeof person.identity_number === "string" ? person.identity_number : null,
+    typeof person.identity_type === "string" ? person.identity_type : null,
+  );
   if (!login) return { ok: false, error: "no_identity" };
   try {
     const [row] = await db`
@@ -129,11 +136,15 @@ export type ClientLoginRow = {
 };
 
 export async function findClientByLogin(login: string): Promise<ClientLoginRow | null> {
+  const aliases = loginAliases(login);
+  if (aliases.length === 0) return null;
   const db = sql();
   const [row] = await db`
     SELECT id::text AS id, password_hash, active, activated_at, password_changed_at
     FROM avila.client_account
-    WHERE login = ${login}
+    WHERE login = ANY(${aliases})
+    ORDER BY CASE WHEN login = ${login} THEN 0 ELSE 1 END
+    LIMIT 1
   `;
   if (!row) return null;
   return {

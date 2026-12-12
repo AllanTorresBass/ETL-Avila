@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { findClientByLogin, getClientCredentials, setClientPassword } from "@/lib/client-data";
-import { PASSWORD_MESSAGES, normalizeLogin, passwordAttempts, passwordIssue } from "@/lib/client-rules";
+import { PASSWORD_MESSAGES, canonicalLogin, normalizeLogin, passwordAttempts, passwordIssue } from "@/lib/client-rules";
 import { createClientSession, destroyClientSession, getCurrentClient } from "@/lib/client-session";
 import { clearLoginAttempts, registerLoginAttempt } from "@/lib/login-throttle";
 import { LOGIN_WINDOW_MINUTES, clientIp } from "@/lib/login-throttle-rules";
@@ -26,7 +26,7 @@ async function passwordMatches(password: string, hash: string, passwordChanged: 
 export type PortalFormState = { error: string; attempt: number } | null;
 
 export async function clientSignIn(prev: PortalFormState, formData: FormData): Promise<NonNullable<PortalFormState>> {
-  const login = normalizeLogin(String(formData.get("login") || ""));
+  const login = canonicalLogin(normalizeLogin(String(formData.get("login") || "")));
   const password = String(formData.get("password") || "");
   const attempt = (prev?.attempt ?? 0) + 1;
   const failed = { error: "La cédula o la contraseña no coinciden. Revísalas e intenta de nuevo.", attempt };
