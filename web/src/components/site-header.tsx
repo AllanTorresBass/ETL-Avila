@@ -78,7 +78,7 @@ function DesktopNav({ user }: { user: SessionUser }) {
       {entries.map((entry) => {
         const active = entryIsActive(entry, activeHref);
         const triggerClass = cn(
-          "relative inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring xl:px-4",
+          "relative inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-sm @[1040px]:px-3 font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
           active ? "bg-brand/10 text-brand" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
         );
 
@@ -153,10 +153,11 @@ function NewAppointmentButton({ user }: { user: SessionUser }) {
   return (
     <Link
       href={NUEVA_CITA.href}
-      className="hidden min-h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium whitespace-nowrap text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring xl:inline-flex"
+      title={NUEVA_CITA.label}
+      className="hidden size-11 items-center justify-center rounded-full bg-primary text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex"
     >
-      <CalendarPlus className="size-4" aria-hidden="true" />
-      Nueva cita
+      <CalendarPlus className="size-5" aria-hidden="true" />
+      <span className="sr-only">{NUEVA_CITA.label}</span>
     </Link>
   );
 }
@@ -240,17 +241,18 @@ export function SiteHeader({ user }: SiteHeaderProps) {
   return (
     <>
       <header className="site-header sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+        <div className="@container mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
           <Link
             href={user ? "/" : "/sign-in"}
-            className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-full pr-2 text-base font-semibold tracking-tight whitespace-nowrap text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="mr-1 flex min-h-11 shrink-0 items-center gap-2.5 rounded-full pr-2 text-base font-semibold tracking-tight whitespace-nowrap text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span aria-hidden="true" className="size-3 rounded-full bg-primary" />
             Ávila GPS
           </Link>
           {user ? <DesktopNav user={user} /> : null}
-          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             {user ? <NewAppointmentButton user={user} /> : null}
+            {user ? <span aria-hidden="true" className="mx-1.5 hidden h-6 w-px bg-border @[1040px]:block" /> : null}
             {user ? <HelpToggle /> : null}
             {user ? <NotificationBell /> : null}
             <ThemeToggle />

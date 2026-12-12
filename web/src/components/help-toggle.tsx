@@ -44,7 +44,7 @@ export function HelpToggle() {
       type="button"
       variant="outline"
       size="icon"
-      className="rounded-full xl:w-auto xl:px-3"
+      className="size-11 rounded-full"
       aria-label={label}
       title={label}
       onClick={() => setHelpVisible(!visible)}
@@ -54,9 +54,6 @@ export function HelpToggle() {
       ) : (
         <LightbulbOff className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
       )}
-      <span aria-hidden="true" className="hidden text-sm xl:inline">
-        Ayuda
-      </span>
     </Button>
   );
 }
