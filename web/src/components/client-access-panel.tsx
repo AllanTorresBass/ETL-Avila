@@ -6,14 +6,13 @@ import { manageClientAccess } from "@/app/personas/[id]/client-access-actions";
 
 type Props = {
   personId: string;
+  /** The login the account will get, taken from the person's document number. Empty when it is not usable. */
   suggestedLogin: string;
   account: {
     login: string;
     active: boolean;
-    activated: boolean;
-    activatedAt: string | null;
+    passwordChanged: boolean;
     lastLoginAt: string | null;
-    pendingInviteUntil: string | null;
   } | null;
 };
 
@@ -30,13 +29,13 @@ export function ClientAccessPanel({ personId, suggestedLogin, account }: Props) 
       {account ? (
         <dl className="grid gap-3 text-sm sm:grid-cols-3">
           <div>
-            <dt className="text-muted-foreground">Usuario</dt>
+            <dt className="text-muted-foreground">Usuario (cédula)</dt>
             <dd className="font-medium">{account.login}</dd>
           </div>
           <div>
-            <dt className="text-muted-foreground">Estado</dt>
+            <dt className="text-muted-foreground">Contraseña</dt>
             <dd className="font-medium">
-              {!account.active ? "Desactivado" : account.activated ? "Activo" : "Esperando que cree su contraseña"}
+              {!account.active ? "Acceso desactivado" : account.passwordChanged ? "La cambió el cliente" : "Inicial: su cédula"}
             </dd>
           </div>
           <div>
@@ -44,43 +43,38 @@ export function ClientAccessPanel({ personId, suggestedLogin, account }: Props) 
             <dd className="font-medium">{account.lastLoginAt ? new Date(account.lastLoginAt).toLocaleString("es-VE") : "Nunca"}</dd>
           </div>
         </dl>
+      ) : suggestedLogin ? (
+        <p className="text-sm text-muted-foreground">
+          El cliente entrará con su cédula <strong className="text-foreground">{suggestedLogin}</strong> como usuario y como contraseña
+          inicial. Después puede cambiarla desde el portal.
+        </p>
       ) : (
-        <label htmlFor="client-login" className="block text-sm font-medium">
-          Usuario del cliente
-          <input
-            id="client-login"
-            name="login"
-            defaultValue={suggestedLogin}
-            required
-            minLength={4}
-            maxLength={24}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            aria-describedby="client-login-hint"
-            className="mt-1.5 block h-11 w-full max-w-xs rounded-xl border border-input bg-card px-4 text-base"
-          />
-          <span id="client-login-hint" className="mt-1 block text-xs font-normal text-muted-foreground">
-            Entre 4 y 20 letras o números. Se propone el número de documento.
-          </span>
-        </label>
+        <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
+          Esta persona no tiene una cédula válida (entre 4 y 20 letras o números). Corrígela en su ficha para crear el acceso.
+        </p>
       )}
 
       <div className="flex flex-wrap gap-2">
         {!account ? (
-          <button type="submit" name="intent" value="create" disabled={pending} className={`${buttonClass} btn-green-gradient border-transparent text-white`}>
+          <button
+            type="submit"
+            name="intent"
+            value="create"
+            disabled={pending || !suggestedLogin}
+            className={`${buttonClass} btn-green-gradient border-transparent text-white`}
+          >
             {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
-            Crear acceso y generar QR
+            Crear acceso y mostrar QR
           </button>
         ) : null}
-        {account?.active && !account.activated ? (
-          <button type="submit" name="intent" value="invite" disabled={pending} className={buttonClass}>
-            Generar enlace y QR nuevos
+        {account?.active ? (
+          <button type="submit" name="intent" value="qr" disabled={pending} className={buttonClass}>
+            Mostrar QR
           </button>
         ) : null}
-        {account?.active && account.activated ? (
+        {account?.active && account.passwordChanged ? (
           <button type="submit" name="intent" value="reset" disabled={pending} className={buttonClass}>
-            Olvidó su contraseña: generar QR nuevo
+            Olvidó su contraseña: volver a su cédula
           </button>
         ) : null}
         {account?.active ? (
@@ -101,16 +95,16 @@ export function ClientAccessPanel({ personId, suggestedLogin, account }: Props) 
             {state.error}
           </p>
         ) : null}
-        {state?.notice && !state.invite ? (
+        {state?.notice && !state.access ? (
           <p className="rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">{state.notice}</p>
         ) : null}
-        {state?.invite ? (
+        {state?.access ? (
           <div className="flex flex-col gap-4 rounded-2xl border border-border p-4 sm:flex-row sm:items-center">
             {/* A data URL, so next/image adds nothing here. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={state.invite.qr}
-              alt={`Código QR para que ${state.invite.login} cree su contraseña`}
+              src={state.access.qr}
+              alt="Código QR que abre el ingreso al portal del cliente"
               width={176}
               height={176}
               className="size-44 shrink-0 rounded-2xl border border-border"
@@ -121,15 +115,15 @@ export function ClientAccessPanel({ personId, suggestedLogin, account }: Props) 
                 {state.notice} Pídele que escanee el código con su teléfono.
               </p>
               <p className="text-muted-foreground">
-                Sirve una sola vez y vence en {state.invite.hours} horas. Al abrirlo, el cliente crea su contraseña. Su usuario es{" "}
-                <strong className="text-foreground">{state.invite.login}</strong>.
+                Entra con la cédula <strong className="text-foreground">{state.access.login}</strong> como usuario y como contraseña.
+                Después puede cambiarla desde el portal.
               </p>
-              <label htmlFor="invite-url" className="block text-xs text-muted-foreground">
+              <label htmlFor="portal-url" className="block text-xs text-muted-foreground">
                 Enlace (para enviarlo por mensaje)
                 <input
-                  id="invite-url"
+                  id="portal-url"
                   readOnly
-                  value={state.invite.url}
+                  value={state.access.url}
                   onFocus={(event) => event.currentTarget.select()}
                   className="mt-1 block h-10 w-full rounded-xl border border-input bg-card px-3 text-xs text-foreground"
                 />

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  INVITE_HOURS,
   PASSWORD_MAX,
   PASSWORD_MIN,
   isValidLogin,
   normalizeLogin,
+  passwordAttempts,
   passwordIssue,
   suggestLogin,
 } from "./client-rules.ts";
@@ -41,6 +41,9 @@ test("passwordIssue checks length, login reuse and confirmation in order", () =>
   assert.equal(passwordIssue("x".repeat(PASSWORD_MIN), "x".repeat(PASSWORD_MIN), "v12345678"), null);
 });
 
-test("invitations last 48 hours", () => {
-  assert.equal(INVITE_HOURS, 48);
+test("passwordAttempts accepts the document number in any format until the client changes it", () => {
+  assert.deepEqual(passwordAttempts("V-12.345.678", false), ["V-12.345.678", "v12345678"]);
+  assert.deepEqual(passwordAttempts("v12345678", false), ["v12345678"]);
+  assert.deepEqual(passwordAttempts("V-12.345.678", true), ["V-12.345.678"]);
+  assert.deepEqual(passwordAttempts("---", false), ["---"]);
 });

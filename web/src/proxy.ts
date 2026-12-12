@@ -15,11 +15,7 @@ function isApi(pathname: string) {
 }
 
 function isPortalPublic(pathname: string) {
-  return (
-    pathname === "/portal/entrar" ||
-    pathname === "/portal/activar" ||
-    pathname.startsWith("/portal/activar/")
-  );
+  return pathname === "/portal/entrar";
 }
 
 function isPortal(pathname: string) {

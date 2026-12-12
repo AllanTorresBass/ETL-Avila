@@ -5,11 +5,9 @@ import { can } from "@/lib/access";
 import {
   createClientAccount,
   getClientAccountForPerson,
-  issueClientInvite,
-  resetClientAccess,
+  resetClientPassword,
   setClientActive,
 } from "@/lib/client-data";
-import { INVITE_HOURS, isValidLogin, normalizeLogin } from "@/lib/client-rules";
 import { publicOrigin } from "@/lib/public-origin";
 import { qrDataUrl } from "@/lib/qr";
 import { getCurrentUser } from "@/lib/session";
@@ -17,10 +15,10 @@ import { getCurrentUser } from "@/lib/session";
 export type ClientAccessState = {
   error?: string;
   notice?: string;
-  invite?: { url: string; qr: string; login: string; hours: number };
+  access?: { url: string; qr: string; login: string };
 } | null;
 
-const INTENTS = ["create", "invite", "reset", "deactivate", "activate"] as const;
+const INTENTS = ["create", "qr", "reset", "deactivate", "activate"] as const;
 type Intent = (typeof INTENTS)[number];
 
 export async function manageClientAccess(_prev: ClientAccessState, formData: FormData): Promise<ClientAccessState> {
@@ -37,16 +35,14 @@ export async function manageClientAccess(_prev: ClientAccessState, formData: For
 
   if (intent === "create") {
     if (account) return { error: "Esta persona ya tiene acceso al portal." };
-    const login = normalizeLogin(String(formData.get("login") || ""));
-    if (!isValidLogin(login)) {
-      return { error: "El usuario debe tener entre 4 y 20 letras o números, sin espacios." };
-    }
-    const created = await createClientAccount({ personId, login, createdBy: user.id });
+    const created = await createClientAccount({ personId, createdBy: user.id });
     if (!created.ok) {
       const messages = {
-        login_taken: "Ese usuario ya lo usa otra persona. Prueba con otro.",
+        login_taken: "Ya existe otro acceso con esa cédula. Revisa que no haya una persona duplicada.",
         exists: "Esta persona ya tiene acceso al portal.",
         person: "No se encontró a la persona.",
+        no_identity:
+          "Esta persona no tiene una cédula válida (entre 4 y 20 letras o números). Corrígela en su ficha y vuelve a intentar.",
       } as const;
       return { error: messages[created.error] };
     }
@@ -61,14 +57,18 @@ export async function manageClientAccess(_prev: ClientAccessState, formData: For
     return { notice: intent === "activate" ? "Acceso reactivado." : "Acceso desactivado. Se cerraron sus sesiones." };
   }
 
-  if (intent === "reset") await resetClientAccess(account.id);
   if (!account.active) return { error: "El acceso está desactivado. Reactívalo primero." };
+  if (intent === "reset") await resetClientPassword(account.id);
 
-  const token = await issueClientInvite(account.id, user.id);
-  const url = `${await publicOrigin()}/portal/activar/${token}`;
+  const url = `${await publicOrigin()}/portal/entrar`;
   revalidatePath(`/personas/${personId}`);
   return {
-    notice: intent === "create" ? "Acceso creado." : "Enlace nuevo generado.",
-    invite: { url, qr: await qrDataUrl(url), login: account.login, hours: INVITE_HOURS },
+    notice:
+      intent === "create"
+        ? "Acceso creado."
+        : intent === "reset"
+          ? "La contraseña volvió a ser su cédula."
+          : "Código QR listo.",
+    access: { url, qr: await qrDataUrl(url), login: account.login },
   };
 }

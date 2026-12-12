@@ -29,10 +29,8 @@ export async function ClientAccessCard({
             ? {
                 login: account.login,
                 active: account.active,
-                activated: account.activatedAt != null,
-                activatedAt: account.activatedAt,
+                passwordChanged: account.passwordChanged,
                 lastLoginAt: account.lastLoginAt,
-                pendingInviteUntil: account.pendingInviteUntil,
               }
             : null
         }
