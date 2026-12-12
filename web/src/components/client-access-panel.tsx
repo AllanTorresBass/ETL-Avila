@@ -45,8 +45,9 @@ export function ClientAccessPanel({ personId, suggestedLogin, account }: Props) 
         </dl>
       ) : suggestedLogin ? (
         <p className="text-sm text-muted-foreground">
-          El cliente entrará con su cédula <strong className="text-foreground">{suggestedLogin}</strong> como usuario y como contraseña
-          inicial. Después puede cambiarla desde el portal.
+          El cliente ya puede entrar con su cédula <strong className="text-foreground">{suggestedLogin}</strong> como usuario y como
+          contraseña inicial, sin esperar este botón. Después puede cambiarla desde el portal. Crear acceso muestra el código QR, o deja
+          una cuenta que puedes desactivar antes de que entre.
         </p>
       ) : (
         <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">

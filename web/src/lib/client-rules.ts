@@ -33,6 +33,32 @@ export function loginAliases(login: string): string[] {
   return [login];
 }
 
+/** OCR sometimes stores a year-like number as a cédula. Those must not open a portal. */
+const DATE_SHAPED_CEDULA = /^20[2-3]\d{5}$/;
+
+/**
+ * Digits of a cédula that may open a portal account, or null.
+ * A passport, an E prefix, and a date-shaped number are rejected.
+ */
+export function portalCedulaDigits(login: string): string | null {
+  const normalized = canonicalLogin(normalizeLogin(login));
+  const digits = V_CEDULA.test(normalized) ? normalized.slice(1) : normalized;
+  if (!CEDULA_DIGITS.test(digits) || DATE_SHAPED_CEDULA.test(digits)) return null;
+  return digits;
+}
+
+/**
+ * True when this password is still the initial cédula.
+ * A password the client already chose is never treated as the initial one.
+ */
+export function passwordIsInitialCedula(password: string, login: string, passwordChanged = false): boolean {
+  if (passwordChanged) return false;
+  const digits = portalCedulaDigits(login);
+  if (!digits) return false;
+  const accepted = new Set(loginAliases(`v${digits}`));
+  return passwordAttempts(password, false).some((attempt) => accepted.has(attempt) || accepted.has(normalizeLogin(attempt)));
+}
+
 /** Portal form of a cédula: the V from the card plus the stored digits. */
 export function canonicalLogin(login: string): string {
   if (CEDULA_DIGITS.test(login)) {

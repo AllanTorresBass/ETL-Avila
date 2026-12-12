@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import { loginAliases, suggestLogin } from "@/lib/client-rules";
+import { loginAliases, portalCedulaDigits, suggestLogin } from "@/lib/client-rules";
 import { hashPassword } from "@/lib/password";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -65,10 +65,40 @@ export async function createClientAccount(input: {
     typeof person.identity_type === "string" ? person.identity_type : null,
   );
   if (!login) return { ok: false, error: "no_identity" };
+  return insertClientAccount(input.personId, login, input.createdBy);
+}
+
+/**
+ * Opens the portal account on the client's first successful cédula sign-in.
+ * Staff did not create it, so created_by stays empty.
+ */
+export async function openClientAccount(personId: string): Promise<CreateAccountResult> {
+  if (!isUuid(personId)) return { ok: false, error: "person" };
+  const db = sql();
+  const [person] = await db`
+    SELECT identity_type::text AS identity_type, identity_number
+    FROM avila.person
+    WHERE id = ${personId}::uuid
+  `;
+  if (!person) return { ok: false, error: "person" };
+  const login = suggestLogin(
+    typeof person.identity_number === "string" ? person.identity_number : null,
+    typeof person.identity_type === "string" ? person.identity_type : null,
+  );
+  if (!login || !portalCedulaDigits(login)) return { ok: false, error: "no_identity" };
+  return insertClientAccount(personId, login, null);
+}
+
+async function insertClientAccount(
+  personId: string,
+  login: string,
+  createdBy: string | null,
+): Promise<CreateAccountResult> {
+  const db = sql();
   try {
     const [row] = await db`
       INSERT INTO avila.client_account (person_id, login, password_hash, activated_at, created_by)
-      VALUES (${input.personId}::uuid, ${login}, ${await hashPassword(login)}, now(), ${input.createdBy}::uuid)
+      VALUES (${personId}::uuid, ${login}, ${await hashPassword(login)}, now(), ${createdBy}::uuid)
       RETURNING id::text AS id
     `;
     return { ok: true, clientId: String(row.id), login };
@@ -78,6 +108,25 @@ export async function createClientAccount(input: {
     if (message.includes("client_account_login_key")) return { ok: false, error: "login_taken" };
     throw error;
   }
+}
+
+/** The one person whose stored cédula is this login, or null when none or more than one match. */
+export async function findCedulaPersonForLogin(login: string): Promise<{ id: string } | null> {
+  const digits = portalCedulaDigits(login);
+  if (!digits) return null;
+  const db = sql();
+  const rows = await db`
+    SELECT id::text AS id
+    FROM avila.person
+    WHERE identity_type = 'cedula'
+      AND regexp_replace(coalesce(identity_number, ''), '[^0-9]', '', 'g') = ${digits}
+      AND regexp_replace(coalesce(identity_number, ''), '[^0-9]', '', 'g') !~ '^20[2-3][0-9]{5}$'
+    LIMIT 2
+  `;
+  if (rows.length !== 1) return null;
+  const id = rows[0]?.id;
+  if (typeof id !== "string" || !isUuid(id)) return null;
+  return { id };
 }
 
 export async function setClientActive(clientId: string, active: boolean): Promise<void> {
