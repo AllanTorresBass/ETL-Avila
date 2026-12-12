@@ -15,9 +15,11 @@ import {
 } from "lucide-react";
 import { CITA_PLACE_LABELS, CITA_STATUS_LABELS } from "@/lib/cita-data";
 import type { ClientPortal } from "@/lib/client-portal-data";
-import { formatAccount, formatDateEs, formatMoney } from "@/lib/format";
+import { DOCUMENT_TYPE_LABELS } from "@/lib/db";
+import { formatAccount, formatDateEs, formatInvoiceNumber, formatMoney } from "@/lib/format";
 import { PortalDocuments } from "@/components/portal-documents";
-import { GoToTab, PortalTabs, type PortalTabId, type PortalTabItem } from "@/components/portal-tabs";
+import { PortalInvoiceCard, type InvoiceDoc } from "@/components/portal-invoice-card";
+import { PortalTabs, type PortalTabId, type PortalTabItem } from "@/components/portal-tabs";
 
 const SECTION_LIMIT = 12;
 const DOCUMENT_LIMIT = 30;
@@ -214,11 +216,20 @@ export function PortalSections({ portal }: { portal: ClientPortal }) {
   const history = citas.filter((cita) => !upcoming.includes(cita));
   const nextCita = upcoming[0];
 
-  const documentsByInvoice = new Map<string, number>();
+  // Invoice titles are shown as "FACT 123" while documents carry the raw number, so both sides are normalized the same way.
+  const documentsByInvoice = new Map<string, InvoiceDoc[]>();
   for (const doc of documents) {
     if (!doc.invoiceNumber) continue;
-    const key = normalize(doc.invoiceNumber);
-    documentsByInvoice.set(key, (documentsByInvoice.get(key) ?? 0) + 1);
+    const key = normalize(formatInvoiceNumber(doc.invoiceNumber));
+    const list = documentsByInvoice.get(key) ?? [];
+    list.push({
+      id: doc.id,
+      type: doc.documentType,
+      label: DOCUMENT_TYPE_LABELS[doc.documentType] ?? doc.documentType,
+      uploaded: doc.uploaded,
+      pageIndex: doc.pageIndex,
+    });
+    documentsByInvoice.set(key, list);
   }
 
   const citasPanel = (
@@ -270,31 +281,16 @@ export function PortalSections({ portal }: { portal: ClientPortal }) {
       ) : (
         <ul className="grid gap-2.5 sm:grid-cols-2">
           {facturas.slice(0, SECTION_LIMIT).map((factura) => {
-            const docCount = documentsByInvoice.get(normalize(factura.title)) ?? 0;
             const meta = [factura.account ? formatAccount(factura.account) : null, factura.roles.join(", ")]
               .filter(Boolean)
               .join(" · ");
             return (
-              <li key={factura.id} className="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-background/40 p-4">
-                <div className="flex items-start gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-info">
-                    <Receipt className="size-5" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{factura.title}</p>
-                    {meta ? <p className="text-sm text-muted-foreground">{meta}</p> : null}
-                  </div>
-                </div>
-                {docCount > 0 ? (
-                  <GoToTab
-                    tab="documentos"
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border px-4 text-sm font-medium text-brand outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <FileText className="size-4" aria-hidden="true" />
-                    {docCount} {docCount === 1 ? "documento" : "documentos"}
-                  </GoToTab>
-                ) : null}
-              </li>
+              <PortalInvoiceCard
+                key={factura.id}
+                title={factura.title}
+                meta={meta}
+                docs={documentsByInvoice.get(normalize(factura.title)) ?? []}
+              />
             );
           })}
         </ul>
