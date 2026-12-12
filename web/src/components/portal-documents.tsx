@@ -1,30 +1,8 @@
-import {
-  BadgeCheck,
-  ChevronDown,
-  ExternalLink,
-  FileText,
-  FlaskConical,
-  IdCard,
-  Receipt,
-  ScanLine,
-  Stethoscope,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronDown, ExternalLink, Receipt } from "lucide-react";
+import { documentTypeIcon } from "@/components/document-type-icon";
 import type { PortalDocument } from "@/lib/client-portal-data";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/db";
 import { formatInvoiceNumber } from "@/lib/format";
-
-const TYPE_ICONS: Record<string, LucideIcon> = {
-  factura_fiscal: Receipt,
-  informe_medico: Stethoscope,
-  comprobante: BadgeCheck,
-  documentos_identificacion: IdCard,
-  cedula_identidad: IdCard,
-  pasaporte: IdCard,
-  carnet: IdCard,
-  laboratorio: FlaskConical,
-  imagenologia: ScanLine,
-};
 
 type Group = { key: string; title: string; docs: PortalDocument[] };
 
@@ -75,7 +53,7 @@ export function PortalDocuments({ documents }: { documents: PortalDocument[] }) 
           <ul className="divide-y divide-border border-t border-border">
             {group.docs.map((doc) => {
               const label = DOCUMENT_TYPE_LABELS[doc.documentType] ?? doc.documentType;
-              const Icon = TYPE_ICONS[doc.documentType] ?? FileText;
+              const Icon = documentTypeIcon(doc.documentType);
               return (
                 <li key={doc.id} className="flex items-center gap-3 px-4 py-2.5">
                   <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
