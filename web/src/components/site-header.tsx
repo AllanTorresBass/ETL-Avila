@@ -8,6 +8,7 @@ import { ACCESS_ROLE_HINTS } from "@/lib/access";
 import {
   ACCESO,
   NUEVA_CITA,
+  PERFIL,
   activeHrefFor,
   canSee,
   entryIsActive,
@@ -15,10 +16,12 @@ import {
   navFor,
   type Destination,
 } from "@/lib/navigation";
+import { UserAvatar } from "@/components/user-avatar";
 import type { SessionUser } from "@/lib/session-db";
 import { cn } from "@/lib/utils";
 import { HelpToggle } from "@/components/help-toggle";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
+import { NotificationBell } from "@/components/notification-bell";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { signOut } from "@/app/sign-in/actions";
 
@@ -162,6 +165,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
   const pathname = usePathname();
   const showAcceso = canSee(user.permissions, ACCESO);
   const accesoActive = isCurrent(pathname, ACCESO.href);
+  const perfilActive = isCurrent(pathname, PERFIL.href);
   const roleLabel = user.roleName;
   const roleHint = (ACCESS_ROLE_HINTS as Record<string, string | undefined>)[user.role];
 
@@ -171,12 +175,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
         type="button"
         className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-secondary"
       >
-        <span
-          aria-hidden="true"
-          className="grid size-9 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
-        >
-          {initials(user)}
-        </span>
+        <UserAvatar src={user.avatarUrl} initials={initials(user)} className="size-9 text-xs" />
         <span className="sr-only">Mi cuenta ({roleLabel})</span>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
@@ -190,6 +189,15 @@ function AccountMenu({ user }: { user: SessionUser }) {
             {roleHint ? <span className="mt-1 block text-xs text-muted-foreground">{roleHint}</span> : null}
           </DropdownMenu.Label>
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
+          <DropdownMenu.Item asChild>
+            <Link
+              href={PERFIL.href}
+              aria-current={perfilActive ? "page" : undefined}
+              className={cn(menuItemClass, perfilActive && "bg-brand/10")}
+            >
+              <DestinationRow item={PERFIL} active={perfilActive} />
+            </Link>
+          </DropdownMenu.Item>
           {showAcceso ? (
             <DropdownMenu.Item asChild>
               <Link
@@ -243,6 +251,7 @@ export function SiteHeader({ user }: SiteHeaderProps) {
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {user ? <NewAppointmentButton user={user} /> : null}
             {user ? <HelpToggle /> : null}
+            {user ? <NotificationBell /> : null}
             <ThemeToggle />
             {user ? (
               <AccountMenu user={user} />
