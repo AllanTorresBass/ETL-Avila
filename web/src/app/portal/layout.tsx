@@ -7,7 +7,7 @@ export default async function PortalLayout({ children }: { children: React.React
   const client = await getCurrentClient();
 
   return (
-    <div data-screen="portal" className="mx-auto w-full max-w-3xl">
+    <div data-screen="portal" className="mx-auto w-full max-w-4xl">
       <header className="mb-6 flex items-center gap-2">
         <p className="flex min-h-11 flex-1 items-center gap-2.5 text-base font-semibold tracking-tight text-foreground">
           <span aria-hidden="true" className="size-3 rounded-full bg-primary" />
