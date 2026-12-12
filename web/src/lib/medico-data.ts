@@ -276,11 +276,13 @@ export async function getClinicalSummary() {
 
 export type ClinicalSummary = Awaited<ReturnType<typeof getClinicalSummary>>;
 
-export async function getMedicoDetail(id: string) {
+export async function getMedicoDetail(id: string, options?: { includeAtenciones?: boolean }) {
   const db = sql();
+  const includeAtenciones = options?.includeAtenciones !== false;
   const [medico] = await db`
     SELECT id::text AS id, title, full_name, name_folded, degree, degree_university, mpps,
            colegio_number, rif, provisional_key, is_gps_staff, merged_into::text AS merged_into,
+           phone, consultorio_address, schedule_text, cedula,
            created_at, updated_at
     FROM avila.medico WHERE id = ${id}::uuid
   `;
@@ -318,7 +320,9 @@ export async function getMedicoDetail(id: string) {
     LIMIT ${MEDICO_PATIENT_LIMIT}
   `;
 
-  const atenciones = await queryAtenciones({ medicoId: id, personId: "", invoiceId: "" });
+  const atenciones = includeAtenciones
+    ? await queryAtenciones({ medicoId: id, personId: "", invoiceId: "" })
+    : [];
 
   const [mentions] = await db`
     SELECT count(*)::int AS n FROM avila.medico_mention WHERE medico_id = ${id}::uuid
@@ -383,6 +387,217 @@ export async function queryAtenciones(scope: {
     LIMIT ${MEDICO_ATENCION_LIMIT}
   `;
   return rows as AtencionRow[];
+}
+
+export type MedicoAtencionKind = "informe" | "other";
+
+/** Paged visits of one unmerged doctor. `informe` is report_kind informe; `other` is the rest. */
+export async function queryMedicoAtenciones(
+  medicoId: string,
+  kind: MedicoAtencionKind,
+  requestedPage: number,
+  pageSize: number,
+): Promise<{ total: number; page: number; rows: AtencionRow[] } | null> {
+  const db = sql();
+  const [countRow] = await db`
+    SELECT (
+      SELECT count(*)::int
+      FROM avila.atencion a
+      JOIN avila.medico m ON m.id = a.medico_id
+      WHERE a.link_status <> 'duplicate'
+        AND coalesce(m.merged_into, m.id) = doc.id
+        AND (
+          (${kind} = 'informe' AND a.report_kind = 'informe')
+          OR (${kind} = 'other' AND a.report_kind <> 'informe')
+        )
+    ) AS n
+    FROM avila.medico doc
+    WHERE doc.id = ${medicoId}::uuid AND doc.merged_into IS NULL
+  `;
+  if (!countRow) return null;
+
+  const total = countRow.n ?? 0;
+  const size = Math.max(1, pageSize);
+  const totalPages = Math.max(1, Math.ceil(total / size));
+  const page = Math.min(Math.max(1, requestedPage), totalPages);
+  const offset = (page - 1) * size;
+  if (total === 0) return { total, page, rows: [] };
+
+  const rows = await db`
+    SELECT a.id::text AS id, a.encounter_date, a.report_kind, a.link_status,
+           e.name_es AS especialidad, a.especialidad_source, pr.name_es AS procedimiento,
+           coalesce(m.merged_into, m.id)::text AS medico_id, m.full_name AS medico_name, m.title AS medico_title,
+           a.person_id::text AS person_id, p.full_name AS person_name,
+           a.invoice_id::text AS invoice_id, i.invoice_number,
+           a.primary_document_id::text AS primary_document_id, a.diagnosis_text
+    FROM avila.atencion a
+    JOIN avila.medico m ON m.id = a.medico_id
+    LEFT JOIN avila.especialidad e ON e.id = a.especialidad_id
+    LEFT JOIN avila.procedimiento pr ON pr.id = a.procedimiento_id
+    LEFT JOIN avila.person p ON p.id = a.person_id
+    LEFT JOIN avila.invoice i ON i.id = a.invoice_id
+    WHERE a.link_status <> 'duplicate'
+      AND coalesce(m.merged_into, m.id) = ${medicoId}::uuid
+      AND (
+        (${kind} = 'informe' AND a.report_kind = 'informe')
+        OR (${kind} = 'other' AND a.report_kind <> 'informe')
+      )
+    ORDER BY a.encounter_date DESC NULLS LAST, a.created_at DESC
+    LIMIT ${size} OFFSET ${offset}
+  `;
+  return { total, page, rows: rows as AtencionRow[] };
+}
+
+export type MedicoInformePreview = {
+  id: string;
+  upload_status: string;
+  upload_error: string | null;
+  blob_url: string | null;
+  blob_pathname: string | null;
+  page_index: number | null;
+};
+
+export type MedicoInforme = {
+  full_name: string;
+  title: string | null;
+  atencion: AtencionRow;
+  document_ids: string[];
+  hoja: number;
+  rank: number;
+  total: number;
+  prev_id: string | null;
+  next_id: string | null;
+  preview: MedicoInformePreview | null;
+};
+
+function documentIdList(value: unknown, fallback: string): string[] {
+  let raw = value;
+  if (typeof raw === "string") {
+    try {
+      raw = JSON.parse(raw) as unknown;
+    } catch {
+      raw = [];
+    }
+  }
+  const items = Array.isArray(raw) ? raw : [];
+  const ids = items.map((item) => String(item)).filter((item) => item.length > 0 && item !== "null");
+  return ids.length > 0 ? ids : [fallback];
+}
+
+/** One informe of this doctor, with its place in the ficha list and the neighboring informes. */
+export async function getMedicoInforme(
+  medicoId: string,
+  atencionId: string,
+  requestedHoja: number,
+): Promise<{ status: "missing" } | { status: "merged"; canonicalId: string } | { status: "ok"; informe: MedicoInforme }> {
+  const db = sql();
+  const [doctor] = await db`
+    SELECT full_name, title, merged_into::text AS merged_into
+    FROM avila.medico
+    WHERE id = ${medicoId}::uuid
+  `;
+  if (!doctor) return { status: "missing" };
+  if (doctor.merged_into) return { status: "merged", canonicalId: String(doctor.merged_into) };
+
+  const [row] = await db`
+    WITH ordered AS (
+      SELECT a.id,
+             row_number() OVER (
+               ORDER BY a.encounter_date DESC NULLS LAST, a.created_at DESC
+             ) AS n
+      FROM avila.atencion a
+      JOIN avila.medico m ON m.id = a.medico_id
+      WHERE a.link_status <> 'duplicate'
+        AND a.report_kind = 'informe'
+        AND coalesce(m.merged_into, m.id) = ${medicoId}::uuid
+    ),
+    hit AS (
+      SELECT n FROM ordered WHERE id = ${atencionId}::uuid
+    )
+    SELECT a.id::text AS id, a.encounter_date, a.report_kind, a.link_status,
+           e.name_es AS especialidad, a.especialidad_source, pr.name_es AS procedimiento,
+           coalesce(m.merged_into, m.id)::text AS medico_id, m.full_name AS medico_name, m.title AS medico_title,
+           a.person_id::text AS person_id, p.full_name AS person_name,
+           a.invoice_id::text AS invoice_id, i.invoice_number,
+           a.primary_document_id::text AS primary_document_id, a.diagnosis_text,
+           hit.n::int AS rank,
+           (SELECT count(*)::int FROM ordered) AS total,
+           (SELECT o.id::text FROM ordered o WHERE o.n = hit.n - 1) AS prev_id,
+           (SELECT o.id::text FROM ordered o WHERE o.n = hit.n + 1) AS next_id,
+           (
+             SELECT coalesce(json_agg(pages.doc_id::text ORDER BY pages.ord), '[]'::json)
+             FROM unnest(
+               CASE
+                 WHEN a.document_ids IS NULL OR cardinality(a.document_ids) = 0
+                 THEN ARRAY[a.primary_document_id]
+                 ELSE a.document_ids
+               END
+             ) WITH ORDINALITY AS pages(doc_id, ord)
+           ) AS document_ids
+    FROM hit
+    JOIN avila.atencion a ON a.id = ${atencionId}::uuid
+    LEFT JOIN avila.medico m ON m.id = a.medico_id
+    LEFT JOIN avila.especialidad e ON e.id = a.especialidad_id
+    LEFT JOIN avila.procedimiento pr ON pr.id = a.procedimiento_id
+    LEFT JOIN avila.person p ON p.id = a.person_id
+    LEFT JOIN avila.invoice i ON i.id = a.invoice_id
+  `;
+  if (!row) return { status: "missing" };
+
+  const documentIds = documentIdList(row.document_ids, String(row.primary_document_id));
+  const hoja = Math.min(Math.max(1, requestedHoja || 1), documentIds.length);
+  const documentId = documentIds[hoja - 1];
+  const [preview] = documentId
+    ? await db`
+        SELECT id::text AS id, upload_status::text AS upload_status, upload_error,
+               blob_url, blob_pathname, page_index
+        FROM avila.document
+        WHERE id = ${documentId}::uuid
+      `
+    : [];
+
+  const atencion: AtencionRow = {
+    id: String(row.id),
+    encounter_date: (row.encounter_date ?? null) as AtencionRow["encounter_date"],
+    report_kind: String(row.report_kind),
+    link_status: String(row.link_status),
+    especialidad: row.especialidad ? String(row.especialidad) : null,
+    especialidad_source: row.especialidad_source ? String(row.especialidad_source) : null,
+    procedimiento: row.procedimiento ? String(row.procedimiento) : null,
+    medico_id: row.medico_id ? String(row.medico_id) : null,
+    medico_name: row.medico_name ? String(row.medico_name) : null,
+    medico_title: row.medico_title ? String(row.medico_title) : null,
+    person_id: row.person_id ? String(row.person_id) : null,
+    person_name: row.person_name ? String(row.person_name) : null,
+    invoice_id: row.invoice_id ? String(row.invoice_id) : null,
+    invoice_number: row.invoice_number ? String(row.invoice_number) : null,
+    primary_document_id: String(row.primary_document_id),
+    diagnosis_text: row.diagnosis_text ? String(row.diagnosis_text) : null,
+  };
+  return {
+    status: "ok",
+    informe: {
+      full_name: String(doctor.full_name),
+      title: doctor.title ? String(doctor.title) : null,
+      atencion,
+      document_ids: documentIds,
+      hoja,
+      rank: Number(row.rank),
+      total: Number(row.total),
+      prev_id: row.prev_id ? String(row.prev_id) : null,
+      next_id: row.next_id ? String(row.next_id) : null,
+      preview: preview
+        ? {
+            id: String(preview.id),
+            upload_status: String(preview.upload_status),
+            upload_error: preview.upload_error ? String(preview.upload_error) : null,
+            blob_url: preview.blob_url ? String(preview.blob_url) : null,
+            blob_pathname: preview.blob_pathname ? String(preview.blob_pathname) : null,
+            page_index: preview.page_index == null ? null : Number(preview.page_index),
+          }
+        : null,
+    },
+  };
 }
 
 /** One row per médico the patient has seen, with especialidades and visit counts. */
