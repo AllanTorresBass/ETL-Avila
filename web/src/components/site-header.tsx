@@ -21,6 +21,7 @@ import type { SessionUser } from "@/lib/session-db";
 import { cn } from "@/lib/utils";
 import { HelpToggle } from "@/components/help-toggle";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
+import { NotificationBell } from "@/components/notification-bell";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { signOut } from "@/app/sign-in/actions";
 
@@ -250,6 +251,7 @@ export function SiteHeader({ user }: SiteHeaderProps) {
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {user ? <NewAppointmentButton user={user} /> : null}
             {user ? <HelpToggle /> : null}
+            {user ? <NotificationBell /> : null}
             <ThemeToggle />
             {user ? (
               <AccountMenu user={user} />
