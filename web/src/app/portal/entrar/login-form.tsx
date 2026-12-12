@@ -17,24 +17,29 @@ export function ClientLoginForm() {
         Consulta tus citas, facturas, autorizaciones y documentos. Si aún no tienes acceso, pídelo en la clínica.
       </p>
       <div className="mt-6 space-y-4">
-        <label htmlFor="login" className="block text-sm font-medium text-foreground">
-          Usuario
-          <input
-            id="login"
-            name="login"
-            required
-            autoFocus
-            autoComplete="username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="next"
-            disabled={pending}
-            aria-invalid={state?.error ? true : undefined}
-            aria-describedby={errorId}
-            className="mt-1.5 block h-12 w-full rounded-xl border border-input bg-card px-4 text-base text-foreground disabled:opacity-70"
-          />
-        </label>
+        <div>
+          <label htmlFor="login" className="block text-sm font-medium text-foreground">
+            Usuario
+          </label>
+          <div className="mt-1.5" suppressHydrationWarning>
+            <input
+              id="login"
+              name="login"
+              required
+              autoFocus
+              suppressHydrationWarning
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="next"
+              disabled={pending}
+              aria-invalid={state?.error ? true : undefined}
+              aria-describedby={errorId}
+              className="block h-12 w-full rounded-xl border border-input bg-card px-4 text-base text-foreground disabled:opacity-70"
+            />
+          </div>
+        </div>
         <div>
           <label htmlFor="password" className="block text-sm font-medium text-foreground">
             Contraseña

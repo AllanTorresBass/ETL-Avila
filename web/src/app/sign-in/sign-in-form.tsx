@@ -46,31 +46,35 @@ export function SignInForm({ nextPath, initialError }: SignInFormProps) {
       </p>
       <div className="mt-6 space-y-4">
         {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
-        <label htmlFor="email" className="block text-sm font-medium text-foreground" suppressHydrationWarning>
-          Correo
-          <input
-            ref={emailRef}
-            id="email"
-            name="email"
-            type="email"
-            required
-            suppressHydrationWarning
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            autoFocus={!initialError}
-            autoComplete="username"
-            data-lpignore="true"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            inputMode="email"
-            enterKeyHint="next"
-            disabled={pending}
-            aria-invalid={message ? true : undefined}
-            aria-describedby={errorId}
-            className="mt-1.5 block h-12 w-full rounded-xl border border-input bg-card px-4 text-sm text-foreground disabled:opacity-70"
-          />
-        </label>
+        <div>
+          <label htmlFor="email" className="block text-sm font-medium text-foreground">
+            Correo
+          </label>
+          <div className="mt-1.5" suppressHydrationWarning>
+            <input
+              ref={emailRef}
+              id="email"
+              name="email"
+              type="email"
+              required
+              suppressHydrationWarning
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoFocus={!initialError}
+              autoComplete="username"
+              data-lpignore="true"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              inputMode="email"
+              enterKeyHint="next"
+              disabled={pending}
+              aria-invalid={message ? true : undefined}
+              aria-describedby={errorId}
+              className="block h-12 w-full rounded-xl border border-input bg-card px-4 text-sm text-foreground disabled:opacity-70"
+            />
+          </div>
+        </div>
         <div>
           <label htmlFor="password" className="block text-sm font-medium text-foreground">
             Contraseña
