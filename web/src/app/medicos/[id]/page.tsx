@@ -15,6 +15,13 @@ export const dynamic = "force-dynamic";
 
 const n = (v: number) => v.toLocaleString("es-VE");
 
+function showCedula(value: string | null | undefined) {
+  if (!value) return "—";
+  const match = value.match(/^([ve])(\d{6,9})$/i);
+  if (!match) return value;
+  return `${match[1].toUpperCase()}-${match[2]}`;
+}
+
 const SOURCE_LABELS: Record<string, string> = {
   ocr_label: "Etiqueta",
   ocr_title: "Sello",
@@ -41,6 +48,10 @@ export default async function MedicoDetailPage({ params }: { params: Promise<{ i
     ["MPPS", medico.mpps || "Sin MPPS leído"],
     ["Colegio", medico.colegio_number || "—"],
     ["RIF", medico.rif || "—"],
+    ["Cédula", showCedula(medico.cedula)],
+    ["Teléfono", medico.phone || "—"],
+    ["Consultorio", medico.consultorio_address || "—"],
+    ["Horario", medico.schedule_text || "—"],
     ["Título", [medico.degree, medico.degree_university].filter(Boolean).join(" · ") || "—"],
     ["Primera atención", stats.firstSeen ? formatDate(stats.firstSeen) : "—"],
     ["Última atención", stats.lastSeen ? formatDate(stats.lastSeen) : "—"],
@@ -63,6 +74,7 @@ export default async function MedicoDetailPage({ params }: { params: Promise<{ i
           medico.mpps
             ? { label: `MPPS ${medico.mpps}` }
             : { label: "Sin MPPS · por nombre", className: "rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning" },
+          ...(medico.is_gps_staff ? [{ label: "Personal GPS" }] : []),
           ...(openReviews > 0
             ? [{ label: `${n(openReviews)} en revisión`, className: "rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning" }]
             : []),
@@ -77,7 +89,7 @@ export default async function MedicoDetailPage({ params }: { params: Promise<{ i
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <SectionCard title="Ficha" description="Datos leídos del sello y del membrete.">
+        <SectionCard title="Ficha" description="Datos leídos del sello, del membrete y del directorio de la clínica.">
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             {facts.map(([label, value]) => (
               <div key={label}>

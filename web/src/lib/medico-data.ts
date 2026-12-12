@@ -281,6 +281,7 @@ export async function getMedicoDetail(id: string) {
   const [medico] = await db`
     SELECT id::text AS id, title, full_name, name_folded, degree, degree_university, mpps,
            colegio_number, rif, provisional_key, is_gps_staff, merged_into::text AS merged_into,
+           phone, consultorio_address, schedule_text, cedula,
            created_at, updated_at
     FROM avila.medico WHERE id = ${id}::uuid
   `;
