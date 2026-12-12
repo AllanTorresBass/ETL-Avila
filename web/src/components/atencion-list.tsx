@@ -13,6 +13,9 @@ export interface AtencionListProps {
   rows: AtencionRow[];
   /** Hide the link that points back to the page already on screen. */
   hide?: "medico" | "persona" | "factura";
+  /** Where "Ver documento" goes. Defaults to the document screen. */
+  documentHref?: (row: AtencionRow) => string;
+  documentLabel?: string;
   emptyTitle: string;
   emptyHint: string;
   className?: string;
@@ -30,7 +33,15 @@ function doctorLabel(row: AtencionRow): string {
   return `${prefix} ${row.medico_name}`;
 }
 
-export function AtencionList({ rows, hide, emptyTitle, emptyHint, className }: AtencionListProps) {
+export function AtencionList({
+  rows,
+  hide,
+  documentHref,
+  documentLabel = "Ver documento",
+  emptyTitle,
+  emptyHint,
+  className,
+}: AtencionListProps) {
   if (rows.length === 0) return <EmptyState title={emptyTitle} hint={emptyHint} />;
 
   return (
@@ -87,8 +98,11 @@ export function AtencionList({ rows, hide, emptyTitle, emptyHint, className }: A
                 {formatInvoiceNumber(row.invoice_number)}
               </Link>
             ) : null}
-            <Link href={`/documentos/${row.primary_document_id}`} className="text-brand">
-              Ver documento
+            <Link
+              href={documentHref ? documentHref(row) : `/documentos/${row.primary_document_id}`}
+              className="text-brand"
+            >
+              {documentLabel}
             </Link>
           </div>
         </li>

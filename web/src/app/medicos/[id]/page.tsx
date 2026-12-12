@@ -6,10 +6,11 @@ import { EmptyState } from "@/components/empty-state";
 import { EntityRow } from "@/components/entity-row";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
+import { DEFAULT_PAGE_SIZE, Pagination, parsePage } from "@/components/pagination";
 import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
-import { MEDICO_ATENCION_LIMIT, getMedicoDetail, getMedicoPageTitle } from "@/lib/medico-data";
+import { getMedicoDetail, getMedicoPageTitle, queryMedicoAtenciones } from "@/lib/medico-data";
 
 export const dynamic = "force-dynamic";
 
@@ -34,14 +35,28 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: title ? `${title} · Médicos · Ávila GPS` : "Médico · Ávila GPS" };
 }
 
-export default async function MedicoDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function MedicoDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ informes?: string; otras?: string }>;
+}) {
   await requirePermission("medicos.read");
   const { id } = await params;
-  const detail = await getMedicoDetail(id);
+  const sp = await searchParams;
+  const detail = await getMedicoDetail(id, { includeAtenciones: false });
   if (!detail) notFound();
   if (detail.medico.merged_into) redirect(`/medicos/${detail.medico.merged_into}`);
 
-  const { medico, especialidades, stats, patients, atenciones, mentions, openReviews } = detail;
+  const [informes, otras] = await Promise.all([
+    queryMedicoAtenciones(id, "informe", parsePage(sp.informes), DEFAULT_PAGE_SIZE),
+    queryMedicoAtenciones(id, "other", parsePage(sp.otras), DEFAULT_PAGE_SIZE),
+  ]);
+  if (!informes || !otras) notFound();
+
+  const { medico, especialidades, stats, patients, mentions, openReviews } = detail;
+  const listParams = { informes: sp.informes, otras: sp.otras };
   const name = `${medico.title === "dra" ? "Dra." : "Dr."} ${medico.full_name}`;
   const primary = especialidades.find((e) => e.is_primary);
   const facts: [string, string][] = [
@@ -148,19 +163,53 @@ export default async function MedicoDetailPage({ params }: { params: Promise<{ i
       </SectionCard>
 
       <SectionCard
-        title="Atenciones"
-        description={
-          stats.atenciones > atenciones.length
-            ? `Las ${MEDICO_ATENCION_LIMIT} más recientes de ${n(stats.atenciones)}.`
-            : "Informes, órdenes y resultados firmados por este médico."
-        }
+        title="Informes médicos"
+        description="Informes firmados por este médico."
       >
-        <AtencionList
-          rows={atenciones}
-          hide="medico"
-          emptyTitle="Sin atenciones"
-          emptyHint="Este médico solo aparece mencionado, sin informe propio."
-        />
+        <div id="informes">
+          <AtencionList
+            rows={informes.rows}
+            hide="medico"
+            documentHref={(row) => `/medicos/${id}/informes/${row.id}`}
+            documentLabel="Ver informe"
+            emptyTitle="Sin atenciones"
+            emptyHint="Este médico solo aparece mencionado, sin informe propio."
+          />
+          <Pagination
+            page={informes.page}
+            pageSize={DEFAULT_PAGE_SIZE}
+            total={informes.total}
+            shown={informes.rows.length}
+            basePath={`/medicos/${id}`}
+            searchParams={listParams}
+            pageParam="informes"
+            hash="informes"
+          />
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        title="Otras atenciones"
+        description="Órdenes, laboratorios e imágenes de este médico."
+      >
+        <div id="otras">
+          <AtencionList
+            rows={otras.rows}
+            hide="medico"
+            emptyTitle="Sin otras atenciones"
+            emptyHint="Este médico no tiene órdenes, laboratorios ni imágenes vinculadas."
+          />
+          <Pagination
+            page={otras.page}
+            pageSize={DEFAULT_PAGE_SIZE}
+            total={otras.total}
+            shown={otras.rows.length}
+            basePath={`/medicos/${id}`}
+            searchParams={listParams}
+            pageParam="otras"
+            hash="otras"
+          />
+        </div>
       </SectionCard>
     </div>
   );
