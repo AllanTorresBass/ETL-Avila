@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { ClientAccessCard } from "@/components/client-access-card";
 import { PersonaDossierTabs, PersonaSummary } from "@/components/persona-dossier";
 import { can } from "@/lib/access";
 import { requirePermission } from "@/lib/auth";
@@ -54,6 +55,10 @@ export default async function PersonaDetailPage({
       />
 
       <PersonaSummary detail={detail} personId={id} />
+
+      {can(user.permissions, "users.manage") || can(user.permissions, "citas.manage") ? (
+        <ClientAccessCard personId={id} identityNumber={detail.person.identity_number} />
+      ) : null}
 
       <Suspense
         fallback={

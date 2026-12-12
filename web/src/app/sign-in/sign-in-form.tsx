@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useActionState } from "react";
-import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { AfterHydration } from "@/components/after-hydration";
 import { signIn } from "./actions";
 
 const FAILED = "El correo o la contraseña no coinciden. Revísalos e intenta de nuevo.";
@@ -46,36 +48,43 @@ export function SignInForm({ nextPath, initialError }: SignInFormProps) {
       </p>
       <div className="mt-6 space-y-4">
         {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
-        <label htmlFor="email" className="block text-sm font-medium text-foreground" suppressHydrationWarning>
-          Correo
-          <input
-            ref={emailRef}
-            id="email"
-            name="email"
-            type="email"
-            required
-            suppressHydrationWarning
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            autoFocus={!initialError}
-            autoComplete="username"
-            data-lpignore="true"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            inputMode="email"
-            enterKeyHint="next"
-            disabled={pending}
-            aria-invalid={message ? true : undefined}
-            aria-describedby={errorId}
-            className="mt-1.5 block h-12 w-full rounded-xl border border-input bg-card px-4 text-sm text-foreground disabled:opacity-70"
-          />
-        </label>
+        <div>
+          <label htmlFor="email" className="block text-sm font-medium text-foreground">
+            Correo
+          </label>
+          <div className="mt-1.5" suppressHydrationWarning>
+            <AfterHydration placeholderClassName="h-12 w-full rounded-xl border border-input bg-card">
+            <input
+              ref={emailRef}
+              id="email"
+              name="email"
+              type="email"
+              required
+              suppressHydrationWarning
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoFocus={!initialError}
+              autoComplete="username"
+              data-lpignore="true"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              inputMode="email"
+              enterKeyHint="next"
+              disabled={pending}
+              aria-invalid={message ? true : undefined}
+              aria-describedby={errorId}
+              className="block h-12 w-full rounded-xl border border-input bg-card px-4 text-sm text-foreground disabled:opacity-70"
+            />
+            </AfterHydration>
+          </div>
+        </div>
         <div>
           <label htmlFor="password" className="block text-sm font-medium text-foreground">
             Contraseña
           </label>
           <div className="relative mt-1.5" suppressHydrationWarning>
+            <AfterHydration placeholderClassName="h-12 w-full rounded-xl border border-input bg-card">
             <input
               ref={passwordRef}
               id="password"
@@ -94,6 +103,7 @@ export function SignInForm({ nextPath, initialError }: SignInFormProps) {
               onBlur={() => setCapsLock(false)}
               className="block h-12 w-full rounded-xl border border-input bg-card px-4 pr-12 text-sm text-foreground disabled:opacity-70"
             />
+            </AfterHydration>
             <button
               type="button"
               className="absolute inset-y-1 right-1 flex w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
@@ -129,6 +139,16 @@ export function SignInForm({ nextPath, initialError }: SignInFormProps) {
       <p className="mt-4 text-xs text-muted-foreground">
         Cuidamos la información de cada paciente. Si compartes este equipo, cierra sesión al terminar.
       </p>
+      <div className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3">
+        <p className="text-sm text-muted-foreground">¿Eres paciente?</p>
+        <Link
+          href="/portal/entrar"
+          className="inline-flex items-center gap-1.5 rounded-full text-sm font-medium text-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-info"
+        >
+          Ir al portal de clientes
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </div>
     </form>
   );
 }
