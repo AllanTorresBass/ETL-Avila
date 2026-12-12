@@ -7,6 +7,8 @@ import {
   canonicalLogin,
   loginAliases,
   normalizeLogin,
+  passwordIsInitialCedula,
+  portalCedulaDigits,
   passwordAttempts,
   passwordIssue,
   suggestLogin,
@@ -54,6 +56,23 @@ test("passwordIssue checks length, login reuse and confirmation in order", () =>
   assert.equal(passwordIssue("clave-segura-1", "clave-segura-2", "v12345678"), "mismatch");
   assert.equal(passwordIssue("clave-segura-1", "clave-segura-1", "v12345678"), null);
   assert.equal(passwordIssue("x".repeat(PASSWORD_MIN), "x".repeat(PASSWORD_MIN), "v12345678"), null);
+});
+
+test("only a real cédula password can open a portal account", () => {
+  assert.equal(portalCedulaDigits("12345678"), "12345678");
+  assert.equal(portalCedulaDigits("v12345678"), "12345678");
+  assert.equal(portalCedulaDigits("V-12.345.678"), "12345678");
+  assert.equal(passwordIsInitialCedula("12345678", "v12345678"), true);
+  assert.equal(passwordIsInitialCedula("v12345678", "12345678"), true);
+  assert.equal(passwordIsInitialCedula("V-12.345.678", "v12345678"), true);
+  assert.equal(passwordIsInitialCedula("otra-clave-1", "v12345678"), false);
+  assert.equal(passwordIsInitialCedula("v12345678", "v12345678", true), false);
+  assert.equal(portalCedulaDigits("ab123456"), null);
+  assert.equal(passwordIsInitialCedula("ab123456", "ab123456"), false);
+  assert.equal(portalCedulaDigits("20231234"), null);
+  assert.equal(passwordIsInitialCedula("20231234", "20231234"), false);
+  assert.equal(portalCedulaDigits("e12345678"), null);
+  assert.equal(passwordIsInitialCedula("e12345678", "e12345678"), false);
 });
 
 test("passwordAttempts accepts the document number in any format until the client changes it", () => {

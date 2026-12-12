@@ -2,8 +2,8 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { findClientByLogin, getClientCredentials, setClientPassword } from "@/lib/client-data";
-import { PASSWORD_MESSAGES, canonicalLogin, normalizeLogin, passwordAttempts, passwordIssue } from "@/lib/client-rules";
+import { findCedulaPersonForLogin, findClientByLogin, getClientCredentials, openClientAccount, setClientPassword } from "@/lib/client-data";
+import { PASSWORD_MESSAGES, canonicalLogin, normalizeLogin, passwordAttempts, passwordIsInitialCedula, passwordIssue } from "@/lib/client-rules";
 import { createClientSession, destroyClientSession, getCurrentClient } from "@/lib/client-session";
 import { clearLoginAttempts, registerLoginAttempt } from "@/lib/login-throttle";
 import { LOGIN_WINDOW_MINUTES, clientIp } from "@/lib/login-throttle-rules";
@@ -39,15 +39,41 @@ export async function clientSignIn(prev: PortalFormState, formData: FormData): P
   }
 
   const account = await findClientByLogin(login);
-  const valid = await passwordMatches(
-    password,
-    account?.passwordHash || (await rejectHash()),
-    account?.passwordChanged ?? true,
-  );
-  if (!account || !account.active || !account.activated || !valid) return failed;
+  if (account) {
+    const valid = await passwordMatches(password, account.passwordHash || (await rejectHash()), account.passwordChanged);
+    if (!account.active || !account.activated || !valid) return failed;
+    await clearLoginAttempts(throttleKey);
+    await createClientSession(account.id);
+    redirect("/portal");
+  }
+
+  // No staff account yet. A matching stored cédula opens one on this attempt.
+  if (!passwordIsInitialCedula(password, login)) {
+    await verifyPassword(password, await rejectHash());
+    return failed;
+  }
+  const person = await findCedulaPersonForLogin(login);
+  if (!person) {
+    await verifyPassword(password, await rejectHash());
+    return failed;
+  }
+
+  const opened = await openClientAccount(person.id);
+  if (!opened.ok) {
+    const raced = await findClientByLogin(login);
+    const racedOk =
+      raced != null &&
+      raced.active &&
+      raced.activated &&
+      (await passwordMatches(password, raced.passwordHash || (await rejectHash()), raced.passwordChanged));
+    if (!racedOk || !raced) return failed;
+    await clearLoginAttempts(throttleKey);
+    await createClientSession(raced.id);
+    redirect("/portal");
+  }
 
   await clearLoginAttempts(throttleKey);
-  await createClientSession(account.id);
+  await createClientSession(opened.clientId);
   redirect("/portal");
 }
 
