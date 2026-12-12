@@ -32,15 +32,26 @@ export default async function ClientPortalPage() {
   return (
     <div className="space-y-6">
       {usingInitialPassword ? (
-        <section aria-labelledby="initial-password-title" className="rounded-3xl border border-border bg-card p-5">
-          <h2 id="initial-password-title" className="flex items-center gap-2 text-base font-medium">
-            <KeyRound className="size-4 text-info" aria-hidden="true" />
-            Estás entrando con tu cédula como contraseña
-          </h2>
-          <p className="mt-1 mb-3 text-sm text-muted-foreground">
-            Si quieres, ponle una contraseña propia para que nadie más pueda entrar con tu número de cédula.
-          </p>
-          <Link href="/portal/contrasena" className={linkClass}>
+        <section
+          aria-labelledby="initial-password-title"
+          className="flex flex-col gap-3 rounded-2xl bg-warning-soft p-4 text-warning sm:flex-row sm:items-center sm:gap-4"
+        >
+          <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-background/60 sm:grid">
+            <KeyRound className="size-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 id="initial-password-title" className="flex items-center gap-2 text-sm font-semibold">
+              <KeyRound className="size-4 sm:hidden" aria-hidden="true" />
+              Estás entrando con tu cédula como contraseña
+            </h2>
+            <p className="mt-0.5 text-sm text-pretty">
+              Ponle una contraseña propia para que nadie más pueda entrar con tu número de cédula.
+            </p>
+          </div>
+          <Link
+            href="/portal/contrasena"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-background px-4 text-sm font-medium text-foreground outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+          >
             Cambiar contraseña
           </Link>
         </section>
