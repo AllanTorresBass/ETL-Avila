@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Montserrat } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
+import { StaffFooter } from "@/components/staff-footer";
 import { getCurrentUser } from "@/lib/session";
 import "./globals.css";
 
@@ -50,9 +51,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <main id="contenido" className="mx-auto max-w-6xl px-4 pt-8 pb-12 sm:px-6 lg:pt-10">
             {children}
           </main>
-          <footer className="mx-auto max-w-6xl px-4 pt-2 pb-28 text-center text-xs text-muted-foreground sm:px-6 lg:pb-10">
-            Ávila GPS · Uso interno del equipo. Por privacidad, no compartas rutas de archivos que incluyan nombres de pacientes.
-          </footer>
+          <StaffFooter />
         </body>
       </html>
   );

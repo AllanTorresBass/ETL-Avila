@@ -235,6 +235,7 @@ export interface SiteHeaderProps {
 export function SiteHeader({ user }: SiteHeaderProps) {
   const pathname = usePathname();
   const onSignIn = pathname === "/sign-in" || pathname.startsWith("/sign-in/");
+  if (pathname === "/portal" || pathname.startsWith("/portal/")) return null;
 
   return (
     <>
