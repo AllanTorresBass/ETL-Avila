@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { AfterHydration } from "@/components/after-hydration";
 import { clientSignIn } from "../actions";
 
 export function ClientLoginForm() {
@@ -22,6 +23,7 @@ export function ClientLoginForm() {
             Usuario
           </label>
           <div className="mt-1.5" suppressHydrationWarning>
+            <AfterHydration placeholderClassName="h-12 w-full rounded-xl border border-input bg-card">
             <input
               id="login"
               name="login"
@@ -38,6 +40,7 @@ export function ClientLoginForm() {
               aria-describedby={errorId}
               className="block h-12 w-full rounded-xl border border-input bg-card px-4 text-base text-foreground disabled:opacity-70"
             />
+            </AfterHydration>
           </div>
         </div>
         <div>
@@ -45,6 +48,7 @@ export function ClientLoginForm() {
             Contraseña
           </label>
           <div className="relative mt-1.5">
+            <AfterHydration placeholderClassName="h-12 w-full rounded-xl border border-input bg-card">
             <input
               id="password"
               name="password"
@@ -57,6 +61,7 @@ export function ClientLoginForm() {
               aria-describedby={errorId}
               className="block h-12 w-full rounded-xl border border-input bg-card px-4 pr-12 text-base text-foreground disabled:opacity-70"
             />
+            </AfterHydration>
             <button
               type="button"
               className="absolute inset-y-1 right-1 flex w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"

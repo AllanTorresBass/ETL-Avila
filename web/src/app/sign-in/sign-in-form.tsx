@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useActionState } from "react";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { AfterHydration } from "@/components/after-hydration";
 import { signIn } from "./actions";
 
 const FAILED = "El correo o la contraseña no coinciden. Revísalos e intenta de nuevo.";
@@ -51,6 +52,7 @@ export function SignInForm({ nextPath, initialError }: SignInFormProps) {
             Correo
           </label>
           <div className="mt-1.5" suppressHydrationWarning>
+            <AfterHydration placeholderClassName="h-12 w-full rounded-xl border border-input bg-card">
             <input
               ref={emailRef}
               id="email"
@@ -73,6 +75,7 @@ export function SignInForm({ nextPath, initialError }: SignInFormProps) {
               aria-describedby={errorId}
               className="block h-12 w-full rounded-xl border border-input bg-card px-4 text-sm text-foreground disabled:opacity-70"
             />
+            </AfterHydration>
           </div>
         </div>
         <div>
@@ -80,6 +83,7 @@ export function SignInForm({ nextPath, initialError }: SignInFormProps) {
             Contraseña
           </label>
           <div className="relative mt-1.5" suppressHydrationWarning>
+            <AfterHydration placeholderClassName="h-12 w-full rounded-xl border border-input bg-card">
             <input
               ref={passwordRef}
               id="password"
@@ -98,6 +102,7 @@ export function SignInForm({ nextPath, initialError }: SignInFormProps) {
               onBlur={() => setCapsLock(false)}
               className="block h-12 w-full rounded-xl border border-input bg-card px-4 pr-12 text-sm text-foreground disabled:opacity-70"
             />
+            </AfterHydration>
             <button
               type="button"
               className="absolute inset-y-1 right-1 flex w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50"
