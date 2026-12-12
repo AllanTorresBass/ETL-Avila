@@ -241,7 +241,7 @@ export function SiteHeader({ user }: SiteHeaderProps) {
   return (
     <>
       <header className="site-header sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
-        <div className="@container mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+        <div className="@container mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 max-[359px]:gap-2 max-[359px]:px-3 sm:px-6">
           <Link
             href={user ? "/" : "/sign-in"}
             className="mr-1 flex min-h-11 shrink-0 items-center gap-2.5 rounded-full pr-2 text-base font-semibold tracking-tight whitespace-nowrap text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -250,7 +250,7 @@ export function SiteHeader({ user }: SiteHeaderProps) {
             Ávila GPS
           </Link>
           {user ? <DesktopNav user={user} /> : null}
-          <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1 max-[359px]:gap-0">
             {user ? <NewAppointmentButton user={user} /> : null}
             {user ? <span aria-hidden="true" className="mx-1.5 hidden h-6 w-px bg-border @[1040px]:block" /> : null}
             {user ? <HelpToggle /> : null}
