@@ -30,12 +30,18 @@ export function DocumentPreview({
   src,
   alt,
   fill = false,
+  onError,
 }: {
   src: string;
   alt: string;
   fill?: boolean;
+  /** When set, a failed image is handed back instead of the built-in error message. */
+  onError?: () => void;
 }) {
   const frameRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
   const dragRef = useRef<{ px: number; py: number; ox: number; oy: number } | null>(null);
   const scaleRef = useRef(1);
   const offsetRef = useRef({ x: 0, y: 0 });
@@ -73,6 +79,11 @@ export function DocumentPreview({
     setOffset(nextOffset);
   }, []);
 
+  const reportFailure = useCallback(() => {
+    if (onErrorRef.current) onErrorRef.current();
+    else setFailed(true);
+  }, []);
+
   useEffect(() => {
     scaleRef.current = 1;
     offsetRef.current = { x: 0, y: 0 };
@@ -80,6 +91,11 @@ export function DocumentPreview({
     setScale(1);
     setOffset({ x: 0, y: 0 });
   }, [src]);
+
+  useEffect(() => {
+    const image = imageRef.current;
+    if (image?.complete && image.naturalWidth === 0) reportFailure();
+  }, [src, reportFailure]);
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -181,6 +197,7 @@ export function DocumentPreview({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
+          ref={imageRef}
           src={src}
           alt={alt}
           draggable={false}
@@ -193,7 +210,7 @@ export function DocumentPreview({
             transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`,
             transformOrigin: "center center",
           }}
-          onError={() => setFailed(true)}
+          onError={reportFailure}
         />
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">

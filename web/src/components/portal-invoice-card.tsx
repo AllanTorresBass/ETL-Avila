@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, ExternalLink, FileX2, Receipt } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, Receipt } from "lucide-react";
 import { documentTypeIcon } from "@/components/document-type-icon";
+import { portalDocumentUrl, PortalDocumentView } from "@/components/portal-document-view";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 export type InvoiceDoc = {
@@ -12,8 +13,6 @@ export type InvoiceDoc = {
   uploaded: boolean;
   pageIndex: number | null;
 };
-
-const documentUrl = (id: string) => `/api/portal/documento/${id}`;
 
 function Thumb({ doc, className }: { doc: InvoiceDoc; className: string }) {
   const [failed, setFailed] = useState(false);
@@ -32,7 +31,7 @@ function Thumb({ doc, className }: { doc: InvoiceDoc; className: string }) {
         // eslint-disable-next-line @next/next/no-img-element -- streamed from an authenticated route, not optimizable
         <img
           ref={imageRef}
-          src={documentUrl(doc.id)}
+          src={portalDocumentUrl(doc.id)}
           alt=""
           loading="lazy"
           decoding="async"
@@ -43,38 +42,6 @@ function Thumb({ doc, className }: { doc: InvoiceDoc; className: string }) {
         <Icon className="size-4" aria-hidden="true" />
       )}
     </span>
-  );
-}
-
-function Viewer({ doc }: { doc: InvoiceDoc }) {
-  const [asFrame, setAsFrame] = useState(false);
-
-  if (!doc.uploaded) {
-    return (
-      <div className="grid h-full place-items-center p-6 text-center">
-        <div className="max-w-xs space-y-2">
-          <FileX2 className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
-          <p className="font-medium">Documento no disponible</p>
-          <p className="text-sm text-muted-foreground text-pretty">
-            La clínica aún no ha cargado este archivo. Vuelve a revisar más tarde.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (asFrame) {
-    return <iframe src={documentUrl(doc.id)} title={doc.label} className="size-full border-0 bg-background" />;
-  }
-
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- streamed from an authenticated route, not optimizable
-    <img
-      src={documentUrl(doc.id)}
-      alt={`Vista previa: ${doc.label}`}
-      onError={() => setAsFrame(true)}
-      className="mx-auto h-full max-h-full w-auto max-w-full object-contain"
-    />
   );
 }
 
@@ -184,8 +151,10 @@ export function PortalInvoiceCard({
               })}
             </div>
 
-            <div className="min-h-0 flex-1 bg-muted/40 p-3 sm:p-5">
-              {current ? <Viewer key={current.id} doc={current} /> : null}
+            <div className="flex min-h-0 flex-1 flex-col bg-muted/40 p-3 sm:p-5">
+              <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-muted">
+                {current ? <PortalDocumentView key={current.id} doc={current} /> : null}
+              </div>
             </div>
 
             <div className="flex items-center justify-between gap-3 border-t border-border p-4">
@@ -214,7 +183,7 @@ export function PortalInvoiceCard({
               </div>
               {current?.uploaded ? (
                 <a
-                  href={documentUrl(current.id)}
+                  href={portalDocumentUrl(current.id)}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium text-brand outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
