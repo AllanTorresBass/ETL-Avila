@@ -15,20 +15,63 @@ export function isValidLogin(login: string): boolean {
   return LOGIN_PATTERN.test(login);
 }
 
-/** Suggests the identity number as the login when it fits the rules. */
-export function suggestLogin(identityNumber: string | null | undefined): string {
-  const login = normalizeLogin(identityNumber ?? "");
-  return isValidLogin(login) ? login : "";
+/** A cédula stored as digits only. The plastic card prints a V in front of these. */
+const CEDULA_DIGITS = /^\d{6,9}$/;
+const V_CEDULA = /^v\d{6,9}$/;
+
+/**
+ * The same cédula with and without the V the card prints.
+ * The corpus stores digits only (`12345678`); the portal login is `v12345678`.
+ */
+export function loginAliases(login: string): string[] {
+  if (!login) return [];
+  if (CEDULA_DIGITS.test(login)) {
+    const withV = `v${login}`;
+    return isValidLogin(withV) ? [login, withV] : [login];
+  }
+  if (V_CEDULA.test(login)) return [login, login.slice(1)];
+  return [login];
+}
+
+/** Portal form of a cédula: the V from the card plus the stored digits. */
+export function canonicalLogin(login: string): string {
+  if (CEDULA_DIGITS.test(login)) {
+    const withV = `v${login}`;
+    if (isValidLogin(withV)) return withV;
+  }
+  return login;
 }
 
 /**
- * Until the client picks their own password, the initial one is their document number, so it is also
- * accepted however it was typed ("V-12.345.678" and "v12345678"). A chosen password is compared exactly.
+ * Suggests the portal login when it fits the rules.
+ * A cédula stored as digits becomes `v` plus those digits. A passport stays as stored.
+ */
+export function suggestLogin(identityNumber: string | null | undefined, identityType?: string | null): string {
+  const normalized = normalizeLogin(identityNumber ?? "");
+  if (!normalized) return "";
+  const login = identityType === "cedula" ? canonicalLogin(normalized) : normalized;
+  return isValidLogin(login) ? login : "";
+}
+
+function sameDocument(left: string, right: string): boolean {
+  const forms = new Set(loginAliases(left));
+  return loginAliases(right).some((alias) => forms.has(alias));
+}
+
+/**
+ * Until the client picks their own password, the initial one is their cédula, so it is accepted
+ * with or without the V and however it was typed ("V-12.345.678", "v12345678", and "12345678").
+ * A chosen password is compared exactly.
  */
 export function passwordAttempts(password: string, passwordChanged: boolean): string[] {
+  if (passwordChanged) return [password];
   const normalized = normalizeLogin(password);
-  if (passwordChanged || !normalized || normalized === password) return [password];
-  return [password, normalized];
+  if (!normalized) return [password];
+  const attempts = [password];
+  for (const alias of loginAliases(normalized)) {
+    if (!attempts.includes(alias)) attempts.push(alias);
+  }
+  return attempts;
 }
 
 export type PasswordIssue = "short" | "long" | "same_as_login" | "mismatch";
@@ -43,7 +86,7 @@ export const PASSWORD_MESSAGES: Record<PasswordIssue, string> = {
 export function passwordIssue(password: string, confirm: string, login: string): PasswordIssue | null {
   if (password.length < PASSWORD_MIN) return "short";
   if (password.length > PASSWORD_MAX) return "long";
-  if (normalizeLogin(password) === login) return "same_as_login";
+  if (sameDocument(normalizeLogin(password), login)) return "same_as_login";
   if (password !== confirm) return "mismatch";
   return null;
 }

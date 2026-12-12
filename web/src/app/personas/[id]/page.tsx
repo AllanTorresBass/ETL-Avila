@@ -57,7 +57,11 @@ export default async function PersonaDetailPage({
       <PersonaSummary detail={detail} personId={id} />
 
       {can(user.permissions, "users.manage") || can(user.permissions, "citas.manage") ? (
-        <ClientAccessCard personId={id} identityNumber={detail.person.identity_number} />
+        <ClientAccessCard
+          personId={id}
+          identityNumber={detail.person.identity_number}
+          identityType={detail.person.identity_type}
+        />
       ) : null}
 
       <Suspense
