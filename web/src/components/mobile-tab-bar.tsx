@@ -84,7 +84,7 @@ export function MobileTabBar({ user }: { user: SessionUser }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active ? "text-brand" : "text-muted-foreground",
                 )}
               >
@@ -107,7 +107,7 @@ export function MobileTabBar({ user }: { user: SessionUser }) {
               <button
                 type="button"
                 className={cn(
-                  "flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex min-h-16 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   moreActive ? "text-brand" : "text-muted-foreground",
                 )}
               >
