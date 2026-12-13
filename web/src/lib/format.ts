@@ -1,24 +1,10 @@
 import { IDENTITY_TYPE_LABELS, ROLE_LABELS } from "./db";
+import { formatDate, formatInvoiceNumber } from "./format-shared";
 
-export function formatInvoiceNumber(invoiceNumber: string | null | undefined): string {
-  if (!invoiceNumber) return "—";
-  if (invoiceNumber.startsWith("range:")) {
-    return `Rango ${invoiceNumber.slice("range:".length).replace(/_/g, "–")}`;
-  }
-  if (invoiceNumber.startsWith("path:")) {
-    return `Sin FACT (${invoiceNumber.slice(5, 13)}…)`;
-  }
-  return `FACT ${invoiceNumber}`;
-}
+export { formatDate, formatInvoiceNumber };
 
 export function formatAccount(name: string | null | undefined): string {
   return name?.trim() ? name : "(sin cuenta)";
-}
-
-export function formatDate(value: string | Date | null | undefined): string {
-  if (!value) return "—";
-  const d = typeof value === "string" ? value.slice(0, 10) : value.toISOString().slice(0, 10);
-  return d;
 }
 
 const MONTHS_ES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"] as const;
