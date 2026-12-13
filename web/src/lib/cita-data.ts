@@ -3,28 +3,23 @@ import {
   canMoveCitaStatus,
   type CitaStatus,
 } from "@/lib/access";
+import {
+  CITA_PLACE_LABELS,
+  CITA_STATUS_LABELS,
+  type CitaPlace,
+} from "@/lib/cita-labels";
+import { parseCitaDateWindow, parseCitaDay, todayInCaracas, type CitaDateWindow } from "@/lib/cita-day";
 import { sql } from "@/lib/db";
+
+export { parseCitaDateWindow, parseCitaDay, todayInCaracas, type CitaDateWindow };
 import { likePiece, personSearchPlan } from "@/lib/person-fold";
+
+export { CITA_PLACE_LABELS, CITA_STATUS_LABELS, type CitaPlace };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const CLOCK = /^\d{2}:\d{2}$/;
 const CODE = /^[a-z][a-z0-9_]{0,63}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export const CITA_STATUS_LABELS: Record<CitaStatus, string> = {
-  solicitada: "Solicitada",
-  confirmada: "Confirmada",
-  realizada: "Realizada",
-  cancelada: "Cancelada",
-  no_asistio: "No asistió",
-};
-
-export const CITA_PLACE_LABELS = {
-  hogar: "En el Hogar",
-  consultorio: "En Consultorio",
-} as const;
-
-export type CitaPlace = keyof typeof CITA_PLACE_LABELS;
 
 export type CitaWriteError = "nombre" | "horario" | "asignacion" | "solape" | "persona" | "estado" | "enlace" | "datos";
 
@@ -108,20 +103,6 @@ function isRealDay(value: string): boolean {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
-export function todayInCaracas(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Caracas",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-}
-
-export function parseCitaDay(value: string | undefined): string {
-  const day = value?.trim() ?? "";
-  return isRealDay(day) ? day : todayInCaracas();
-}
-
 function text(value: unknown): string | null {
   if (typeof value === "string") return value;
   if (value instanceof Date) return value.toISOString();
@@ -187,23 +168,7 @@ const CITA_SELECT = `
   c.exam_label
 `;
 
-export async function listCitasForDay(day: string): Promise<{ rows: CitaRow[]; counts: DayCounts }> {
-  const db = sql();
-  const rows = await db.query(
-    `SELECT ${CITA_SELECT}
-     FROM avila.cita c
-     JOIN avila.person p ON p.id = c.person_id
-     LEFT JOIN avila.medico m ON m.id = c.medico_id
-     LEFT JOIN avila.estudio_tipo t ON t.code = c.estudio_tipo_code
-     WHERE c.starts_at >= ($1::date::timestamp AT TIME ZONE 'America/Caracas')
-       AND c.starts_at < (($1::date + 1)::timestamp AT TIME ZONE 'America/Caracas')
-     ORDER BY c.starts_at, p.full_name`,
-    [day],
-  );
-  const mapped = rows.flatMap((row) => {
-    const cita = mapRow(row);
-    return cita ? [cita] : [];
-  });
+function summarizeCitaRows(mapped: CitaRow[]): { rows: CitaRow[]; counts: DayCounts } {
   const counted = mapped.filter((row) => row.status !== "cancelada");
   return {
     rows: mapped,
@@ -213,6 +178,67 @@ export async function listCitasForDay(day: string): Promise<{ rows: CitaRow[]; c
       solicitadas: counted.filter((row) => row.status === "solicitada").length,
     },
   };
+}
+
+export async function listCitasForWindow(
+  desde: string,
+  hasta: string,
+): Promise<{ rows: CitaRow[]; counts: DayCounts }> {
+  if (!isRealDay(desde) || !isRealDay(hasta) || hasta < desde) return summarizeCitaRows([]);
+  const db = sql();
+  const rows = await db.query(
+    `SELECT ${CITA_SELECT}
+     FROM avila.cita c
+     JOIN avila.person p ON p.id = c.person_id
+     LEFT JOIN avila.medico m ON m.id = c.medico_id
+     LEFT JOIN avila.estudio_tipo t ON t.code = c.estudio_tipo_code
+     WHERE c.starts_at >= ($1::date::timestamp AT TIME ZONE 'America/Caracas')
+       AND c.starts_at < (($2::date + 1)::timestamp AT TIME ZONE 'America/Caracas')
+     ORDER BY c.starts_at, p.full_name`,
+    [desde, hasta],
+  );
+  const mapped = rows.flatMap((row) => {
+    const cita = mapRow(row);
+    return cita ? [cita] : [];
+  });
+  return summarizeCitaRows(mapped);
+}
+
+export async function listCitasForDay(day: string): Promise<{ rows: CitaRow[]; counts: DayCounts }> {
+  if (!isRealDay(day)) return summarizeCitaRows([]);
+  return listCitasForWindow(day, day);
+}
+
+/** Citas assigned to one doctor in a Caracas calendar window (inclusive). */
+export async function listCitasForMedicoWindow(
+  medicoId: string,
+  desde: string,
+  hasta: string,
+): Promise<{ rows: CitaRow[]; counts: DayCounts }> {
+  if (!UUID.test(medicoId) || !isRealDay(desde) || !isRealDay(hasta) || hasta < desde) return summarizeCitaRows([]);
+  const db = sql();
+  const rows = await db.query(
+    `SELECT ${CITA_SELECT}
+     FROM avila.cita c
+     JOIN avila.person p ON p.id = c.person_id
+     LEFT JOIN avila.medico m ON m.id = c.medico_id
+     LEFT JOIN avila.estudio_tipo t ON t.code = c.estudio_tipo_code
+     WHERE c.medico_id = $3::uuid
+       AND c.starts_at >= ($1::date::timestamp AT TIME ZONE 'America/Caracas')
+       AND c.starts_at < (($2::date + 1)::timestamp AT TIME ZONE 'America/Caracas')
+     ORDER BY c.starts_at, p.full_name`,
+    [desde, hasta, medicoId],
+  );
+  const mapped = rows.flatMap((row) => {
+    const cita = mapRow(row);
+    return cita ? [cita] : [];
+  });
+  return summarizeCitaRows(mapped);
+}
+
+export async function listCitasForMedicoDay(medicoId: string, day: string): Promise<{ rows: CitaRow[]; counts: DayCounts }> {
+  if (!UUID.test(medicoId) || !isRealDay(day)) return summarizeCitaRows([]);
+  return listCitasForMedicoWindow(medicoId, day, day);
 }
 
 export async function listCitasForPerson(personId: string): Promise<CitaRow[]> {
