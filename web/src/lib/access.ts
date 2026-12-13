@@ -12,6 +12,7 @@ export const PERMISSIONS = [
   "citas.manage",
   "users.manage",
   "roles.manage",
+  "users.impersonate",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -135,7 +136,7 @@ export function roleCodeFromName(name: string): string {
 }
 
 export function lockedRolePermissions(roleCode: string): Permission[] {
-  if (roleCode === "super_admin") return ["users.manage", "roles.manage"];
+  if (roleCode === "super_admin") return ["users.manage", "roles.manage", "users.impersonate"];
   return [];
 }
 

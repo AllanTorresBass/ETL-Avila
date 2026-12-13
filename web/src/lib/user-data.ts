@@ -1,6 +1,7 @@
 import type { Permission } from "@/lib/access";
 import { isPermission } from "@/lib/access";
 import { sql } from "@/lib/db";
+import { clearImpersonationsOf } from "@/lib/impersonation-data";
 import { hashPassword } from "@/lib/password";
 import { permissionsForRole, roleIsActive } from "@/lib/role-data";
 
@@ -207,5 +208,6 @@ export async function updateStaffAccount(
     passwordHash: input.password ? await hashPassword(input.password) : undefined,
   });
   if (input.password || !input.active) await deleteStaffSessions(input.id);
+  if (!input.active) await clearImpersonationsOf(input.id);
   return { error: null, rotateSession: Boolean(input.password) && actorId === input.id };
 }

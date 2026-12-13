@@ -81,13 +81,13 @@ Seeded in `sql/018_access_roles.sql`. Labels and hints live in `web/src/lib/acce
 
 | Role | Label | Hint | Extra beyond the shared read set |
 | --- | --- | --- | --- |
-| `super_admin` | Super admin | Lectura, revisión, citas y cuentas | `revision.review`, `citas.manage`, `users.manage`, `roles.manage` |
+| `super_admin` | Super admin | Lectura, revisión, citas y cuentas | `revision.review`, `citas.manage`, `users.manage`, `roles.manage`, `users.impersonate` |
 | `revisor` | Revisor | Lectura, revisión y citas | `revision.review`, `citas.manage` |
 | `lector` | Lector | Solo lectura | `citas.read` only. No Revisión, no crear o mover citas, no Acceso |
 
 The shared read set on all three roles is `personas.read`, `facturas.read`, `autorizaciones.read`, `documentos.read`, `medicos.read`, `estudios.read`, `especialidades.read`, `paneles.read`, and `citas.read`.
 
-`users.manage` opens `/usuarios`. `roles.manage` is required to create, activate, or delete a role and to edit the permission matrix. A super admin always keeps `users.manage` and `roles.manage`; the matrix cannot turn those off. System roles cannot be deactivated or deleted. The last active super admin cannot be deactivated or moved off that role. A person cannot deactivate their own account.
+`users.manage` opens `/usuarios`. `users.impersonate` lets a super admin open the reader as another active staff account and return from the banner. `roles.manage` is required to create, activate, or delete a role and to edit the permission matrix. A super admin always keeps `users.manage`, `roles.manage`, and `users.impersonate`; the matrix cannot turn those off. System roles cannot be deactivated or deleted. The last active super admin cannot be deactivated or moved off that role. A person cannot deactivate their own account.
 
 Route gates, first match wins:
 
@@ -437,7 +437,7 @@ Permission `users.manage`. Eyebrow “Personal”. Title “Acceso”. Descripti
 
 Role cards filter `?rol=`. “Todas” clears it. A non-system role can be activated or deactivated when the actor has `roles.manage`. Borrar appears only when that role has zero accounts.
 
-Accounts are `<details>` rows: name or email, role, active flag, and “Esta sesión” on the current account. The editor changes name, role, an optional new password (“Sin cambio”), and active. Email is read-only. The current account and the last active super admin stay active; the last super admin also stays on that role.
+Accounts are `<details>` rows: name or email, role, active flag, and “Esta sesión” on the current account. The editor changes name, role, an optional new password (“Sin cambio”), and active. Email is read-only. The current account and the last active super admin stay active; the last super admin also stays on that role. With `users.impersonate`, an active account that is not the signed-in person shows “Entrar como esta cuenta”. The banner “Estás viendo la cuenta de {nombre}.” offers “Volver a mi cuenta”. Perfil writes are refused while that banner is up.
 
 On Cuentas, the create-account form sits above the list. On Roles y permisos, the role cards and the create-role form sit above the permission matrix. The matrix is editable with `roles.manage`.
 
@@ -454,6 +454,10 @@ Banners:
 | `sistema` | Ese rol del sistema no se puede borrar ni desactivar. |
 | `en_uso` | Ese rol todavía tiene cuentas. Desactívalo en lugar de borrarlo. |
 | `permiso` | Super admin conserva la gestión de cuentas y de roles. |
+| `impersonar` | No puedes entrar como otra cuenta. |
+| `yo` | No puedes entrar como tu propia cuenta. |
+| `inactiva` | Esa cuenta no está activa. |
+| `ya` | Ya estás viendo otra cuenta. |
 
 Success: “Cuenta creada.”, “Rol actualizado.”, “Permisos guardados.”, or “Cuenta actualizada.” Empty role filter: “Nadie tiene este rol.”
 

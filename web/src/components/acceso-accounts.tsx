@@ -4,6 +4,7 @@ import type { RoleRow } from "@/lib/role-data";
 import type { StaffUserRow } from "@/lib/user-data";
 import { cn } from "@/lib/utils";
 import { createUser, updateUser } from "@/app/usuarios/actions";
+import { startImpersonation } from "@/app/impersonation-actions";
 
 export const fieldClass =
   "mt-1.5 block min-h-11 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm text-foreground";
@@ -108,12 +109,14 @@ export function AccountList({
   roles,
   actorId,
   activeSuperAdmins,
+  canImpersonate = false,
   query = "",
 }: {
   users: StaffUserRow[];
   roles: RoleRow[];
   actorId: string | number;
   activeSuperAdmins: number;
+  canImpersonate?: boolean;
   query?: string;
 }) {
   if (users.length === 0) {
@@ -234,6 +237,17 @@ export function AccountList({
                   </p>
                 ) : null}
               </form>
+              {canImpersonate && user.active && !self ? (
+                <form action={startImpersonation} className="border-t border-border bg-muted/30 px-5 py-4">
+                  <input type="hidden" name="id" value={user.id} />
+                  <button
+                    type="submit"
+                    className="inline-flex min-h-11 items-center rounded-full border border-border px-5 text-sm font-medium hover:bg-secondary"
+                  >
+                    Entrar como esta cuenta
+                  </button>
+                </form>
+              ) : null}
             </details>
           </li>
         );

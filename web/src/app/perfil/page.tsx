@@ -30,6 +30,7 @@ const ERRORS: Record<string, string> = {
   "foto-peso": "La foto pesa más de 2 MB. Elige una más liviana.",
   "foto-tipo": "Usa una imagen JPG, PNG o WebP.",
   "foto-fallo": "No pudimos guardar la foto. Inténtalo de nuevo.",
+  vista: "Mientras ves otra cuenta no puedes cambiar su perfil.",
 };
 
 const OK: Record<string, string> = {
