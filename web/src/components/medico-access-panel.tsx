@@ -53,6 +53,8 @@ export function MedicoAccessPanel({ medicoId, doctorName, suggestedLogin, canImp
     window.open(whatsAppHref(message), "_blank", "noopener,noreferrer");
   }, [state?.access, doctorName]);
 
+  const canSend = account?.active && !account.passwordChanged;
+
   return (
     <div className="space-y-4">
       <form action={formAction} aria-busy={pending} className="space-y-4">
@@ -83,35 +85,22 @@ export function MedicoAccessPanel({ medicoId, doctorName, suggestedLogin, canImp
           </dl>
         ) : suggestedLogin ? (
           <p className="text-sm text-muted-foreground">
-            Se creará el usuario <strong className="text-foreground">{suggestedLogin}</strong> (u otro con sufijo si ya
-            existe). La contraseña inicial es la temporal configurada en el servidor. Al crear o restablecer se abre
-            WhatsApp para que elijas el chat en tu teléfono.
+            Este médico recibirá el usuario <strong className="text-foreground">{suggestedLogin}</strong> cuando corras el
+            seed de cuentas del portal (<code className="text-xs">node scripts/seed_medico_accounts.mjs --apply</code>).
+            Aquí solo envías el mensaje por WhatsApp; no se crea el usuario desde esta pantalla.
           </p>
         ) : (
           <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
-            El nombre de este médico no alcanza para crear un usuario. Corrige el nombre en la ficha.
+            El nombre de este médico no alcanza para un usuario automático. Corrige el nombre en la ficha antes del seed.
           </p>
         )}
 
         <div className="flex flex-wrap gap-2">
-          {!account ? (
+          {canSend ? (
             <button
               type="submit"
               name="intent"
-              value="create"
-              disabled={pending || !suggestedLogin}
-              className={`${buttonClass} btn-green-gradient border-transparent text-white`}
-            >
-              {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
-              <MessageCircle className="size-4" aria-hidden="true" />
-              Crear acceso y enviar por WhatsApp
-            </button>
-          ) : null}
-          {account?.active && !account.passwordChanged ? (
-            <button
-              type="submit"
-              name="intent"
-              value="reveal"
+              value="send"
               disabled={pending}
               className={`${buttonClass} btn-green-gradient border-transparent text-white`}
             >
@@ -121,16 +110,8 @@ export function MedicoAccessPanel({ medicoId, doctorName, suggestedLogin, canImp
             </button>
           ) : null}
           {account?.active && account.passwordChanged ? (
-            <button
-              type="submit"
-              name="intent"
-              value="reset"
-              disabled={pending}
-              className={`${buttonClass} btn-green-gradient border-transparent text-white`}
-            >
-              {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
-              <MessageCircle className="size-4" aria-hidden="true" />
-              Restablecer y enviar por WhatsApp
+            <button type="submit" name="intent" value="reset" disabled={pending} className={buttonClass}>
+              Restablecer contraseña
             </button>
           ) : null}
           {account?.active ? (

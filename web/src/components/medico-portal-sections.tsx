@@ -4,6 +4,7 @@ import { AtencionList } from "@/components/atencion-list";
 import { EmptyState } from "@/components/empty-state";
 import { EntityTabs, type EntityTabPanel } from "@/components/entity-tabs";
 import { KpiCard } from "@/components/kpi-card";
+import { MedicoCitasDayPanel } from "@/components/medico-citas-day-panel";
 import { MedicoPortalInformeList } from "@/components/medico-portal-informe-list";
 import { Pagination, DEFAULT_PAGE_SIZE } from "@/components/pagination";
 import { SectionCard } from "@/components/section-card";
@@ -18,10 +19,16 @@ const SOURCE_LABELS: Record<string, string> = {
   review: "Revisión",
 };
 
-type TabId = "perfil" | "pacientes" | "informes" | "otras";
+type TabId = "perfil" | "citas" | "pacientes" | "informes" | "otras";
 
 function isTabId(value: string | undefined): value is TabId {
-  return value === "perfil" || value === "pacientes" || value === "informes" || value === "otras";
+  return (
+    value === "perfil" ||
+    value === "citas" ||
+    value === "pacientes" ||
+    value === "informes" ||
+    value === "otras"
+  );
 }
 
 export function MedicoPortalSections({
@@ -34,7 +41,7 @@ export function MedicoPortalSections({
   listParams: { tab: string; informes?: string; otras?: string };
 }) {
   const active = isTabId(tab) ? tab : "perfil";
-  const { medico, especialidades, stats, patients, informes, otras } = portal;
+  const { medico, especialidades, stats, patients, informes, otras, citas, citasHoy } = portal;
   const name = `${medico.title === "dra" ? "Dra." : "Dr."} ${medico.fullName}`;
   const primary = especialidades.find((e) => e.is_primary);
 
@@ -96,6 +103,23 @@ export function MedicoPortalSections({
             )}
           </SectionCard>
         </div>
+      ),
+    },
+    {
+      id: "citas",
+      label: "Citas",
+      count: citasHoy > 0 ? n(citasHoy) : undefined,
+      title: "Citas",
+      body: (
+        <MedicoCitasDayPanel
+          window={citas.window}
+          rows={citas.rows}
+          counts={citas.counts}
+          basePath="/medico"
+          tabId="citas"
+          preserveParams={listParams}
+          emptyHint="Cuando recepción te asigne una cita aparecerá aquí."
+        />
       ),
     },
     {

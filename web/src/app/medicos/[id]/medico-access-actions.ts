@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { can } from "@/lib/access";
 import {
-  createMedicoAccount,
   getMedicoAccountForMedico,
   resetMedicoPassword,
   revealMedicoInitialPassword,
@@ -25,7 +24,7 @@ export type MedicoAccessState = {
   };
 } | null;
 
-const INTENTS = ["create", "reveal", "reset", "deactivate", "activate"] as const;
+const INTENTS = ["send", "reset", "deactivate", "activate"] as const;
 type Intent = (typeof INTENTS)[number];
 
 export async function manageMedicoAccess(_prev: MedicoAccessState, formData: FormData): Promise<MedicoAccessState> {
@@ -38,29 +37,15 @@ export async function manageMedicoAccess(_prev: MedicoAccessState, formData: For
   const intent = String(formData.get("intent") || "") as Intent;
   if (!INTENTS.includes(intent)) return { error: "Acción no válida." };
 
-  let account = await getMedicoAccountForMedico(medicoId);
+  const account = await getMedicoAccountForMedico(medicoId);
   let initialPassword: string | undefined;
 
-  if (intent === "create") {
-    if (account) return { error: "Este médico ya tiene acceso al portal." };
-    const created = await createMedicoAccount({ medicoId, createdBy: user.id });
-    if (!created.ok) {
-      const messages = {
-        login_taken: "No se pudo asignar un usuario único a partir del nombre. Revisa la ficha.",
-        exists: "Este médico ya tiene acceso al portal.",
-        medico: "No se encontró al médico.",
-        merged: "Este registro está fusionado. Abre la ficha canónica.",
-        no_name: "El nombre del médico no alcanza para crear un usuario. Corrige el nombre en la ficha.",
-        no_default_password:
-          "Falta configurar MEDICO_DEFAULT_PASSWORD en el entorno (mínimo 8 caracteres).",
-      } as const;
-      return { error: messages[created.error] };
-    }
-    account = await getMedicoAccountForMedico(medicoId);
-    initialPassword = created.initialPassword;
+  if (!account) {
+    return {
+      error:
+        "Este médico todavía no tiene usuario en el portal. Ejecuta el seed de cuentas médicas (node scripts/seed_medico_accounts.mjs --apply) o espera a que se asigne en lote.",
+    };
   }
-
-  if (!account) return { error: "Este médico todavía no tiene acceso al portal." };
 
   if (intent === "deactivate" || intent === "activate") {
     await setMedicoAccountActive(account.id, intent === "activate");
@@ -80,33 +65,26 @@ export async function manageMedicoAccess(_prev: MedicoAccessState, formData: For
             : "No se pudo restablecer la contraseña.",
       };
     }
-    account = { ...account, passwordChanged: false, login: reset.login };
-    initialPassword = reset.initialPassword;
+    revalidatePath(`/medicos/${medicoId}`);
+    return {
+      notice: "Contraseña restablecida a la temporal. Ahora puedes usar «Enviar por WhatsApp».",
+    };
   }
 
-  if (intent === "reveal") {
+  if (intent === "send") {
     const revealed = revealMedicoInitialPassword(account.passwordChanged);
     if (!revealed) {
       return {
-        error: "El médico ya cambió su contraseña. Usa «Restablecer y enviar» para volver a la temporal.",
+        error: "El médico ya cambió su contraseña. Restablece la contraseña y luego envía por WhatsApp.",
       };
     }
     initialPassword = revealed;
   }
 
-  if (!initialPassword && !account.passwordChanged) {
-    initialPassword = revealMedicoInitialPassword(false) ?? undefined;
-  }
-
   const url = `${await publicOrigin()}/medico/entrar`;
   revalidatePath(`/medicos/${medicoId}`);
   return {
-    notice:
-      intent === "create"
-        ? "Acceso creado."
-        : intent === "reset"
-          ? "Contraseña restablecida a la temporal."
-          : "Listo para enviar por WhatsApp.",
+    notice: "Listo para enviar por WhatsApp.",
     access: {
       url,
       qr: await qrDataUrl(url),

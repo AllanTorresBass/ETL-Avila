@@ -1,4 +1,13 @@
 import { isUuid } from "@/lib/client-data";
+import {
+  listCitasForMedicoDay,
+  listCitasForMedicoWindow,
+  parseCitaDateWindow,
+  todayInCaracas,
+  type CitaDateWindow,
+  type CitaRow,
+  type DayCounts,
+} from "@/lib/cita-data";
 import type { UploadedBlobRow } from "@/lib/document-blob-data";
 import { sql } from "@/lib/db";
 import {
@@ -42,23 +51,44 @@ export type MedicoPortal = {
   patients: MedicoPortalPatient[];
   informes: { rows: AtencionRow[]; page: number; total: number };
   otras: { rows: AtencionRow[]; page: number; total: number };
+  citas: { window: CitaDateWindow; rows: CitaRow[]; counts: DayCounts };
+  citasHoy: number;
 };
 
 /** Portal payload for the signed-in doctor. Id comes from the session only. */
 export async function getMedicoPortal(
   medicoId: string,
-  options?: { informesPage?: number; otrasPage?: number; pageSize?: number },
+  options?: {
+    informesPage?: number;
+    otrasPage?: number;
+    pageSize?: number;
+    citaDia?: string;
+    citaDesde?: string;
+    citaHasta?: string;
+  },
 ): Promise<MedicoPortal | null> {
   if (!isUuid(medicoId)) return null;
   const pageSize = options?.pageSize ?? 20;
+  const citaWindow = parseCitaDateWindow({
+    dia: options?.citaDia,
+    desde: options?.citaDesde,
+    hasta: options?.citaHasta,
+  });
+  const today = todayInCaracas();
   const detail = await getMedicoDetail(medicoId, { includeAtenciones: false });
   if (!detail || detail.medico.merged_into) return null;
 
-  const [informes, otras] = await Promise.all([
+  const [informes, otras, citas, citasToday] = await Promise.all([
     queryMedicoAtenciones(medicoId, "informe", options?.informesPage ?? 1, pageSize),
     queryMedicoAtenciones(medicoId, "other", options?.otrasPage ?? 1, pageSize),
+    listCitasForMedicoWindow(medicoId, citaWindow.desde, citaWindow.hasta),
+    citaWindow.desde === today && citaWindow.hasta === today
+      ? null
+      : listCitasForMedicoDay(medicoId, today),
   ]);
   if (!informes || !otras) return null;
+  const hoyCounts =
+    citaWindow.desde === today && citaWindow.hasta === today ? citas.counts : citasToday?.counts;
 
   const m = detail.medico;
   return {
@@ -86,6 +116,8 @@ export async function getMedicoPortal(
     })),
     informes,
     otras,
+    citas: { window: citaWindow, rows: citas.rows, counts: citas.counts },
+    citasHoy: hoyCounts?.active ?? 0,
   };
 }
 

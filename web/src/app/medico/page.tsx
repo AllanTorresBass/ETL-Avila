@@ -18,10 +18,16 @@ export const dynamic = "force-dynamic";
 const linkClass =
   "inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium text-foreground outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring";
 
-type MedicoTabId = "perfil" | "pacientes" | "informes" | "otras";
+type MedicoTabId = "perfil" | "citas" | "pacientes" | "informes" | "otras";
 
 function isMedicoTabId(value: string | undefined): value is MedicoTabId {
-  return value === "perfil" || value === "pacientes" || value === "informes" || value === "otras";
+  return (
+    value === "perfil" ||
+    value === "citas" ||
+    value === "pacientes" ||
+    value === "informes" ||
+    value === "otras"
+  );
 }
 
 function resolveTab(sp: { tab?: string; informes?: string; otras?: string }): MedicoTabId {
@@ -34,7 +40,7 @@ function resolveTab(sp: { tab?: string; informes?: string; otras?: string }): Me
 export default async function MedicoPortalPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; informes?: string; otras?: string }>;
+  searchParams: Promise<{ tab?: string; informes?: string; otras?: string; dia?: string; desde?: string; hasta?: string }>;
 }) {
   const medico = await getCurrentMedico();
   if (!medico) redirect("/medico/entrar");
@@ -46,6 +52,9 @@ export default async function MedicoPortalPage({
       informesPage: parsePage(sp.informes),
       otrasPage: parsePage(sp.otras),
       pageSize: DEFAULT_PAGE_SIZE,
+      citaDia: sp.dia,
+      citaDesde: sp.desde,
+      citaHasta: sp.hasta,
     }),
     getMedicoCredentials(medico.accountId),
   ]);
@@ -53,7 +62,7 @@ export default async function MedicoPortalPage({
 
   const impersonating = Boolean(medico.actor);
   const usingInitialPassword = !impersonating && credentials?.passwordChanged === false;
-  const listParams = { tab, informes: sp.informes, otras: sp.otras };
+  const listParams = { tab, informes: sp.informes, otras: sp.otras, dia: sp.dia, desde: sp.desde, hasta: sp.hasta };
 
   return (
     <div className="space-y-6">

@@ -11,8 +11,18 @@ import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { DEFAULT_PAGE_SIZE, Pagination, parsePage } from "@/components/pagination";
 import { SectionCard } from "@/components/section-card";
+import { MedicoCitasDayPanel } from "@/components/medico-citas-day-panel";
 import { can } from "@/lib/access";
 import { requirePermission } from "@/lib/auth";
+import {
+  listCitasForMedicoDay,
+  listCitasForMedicoWindow,
+  parseCitaDateWindow,
+  todayInCaracas,
+  type CitaDateWindow,
+  type CitaRow,
+  type DayCounts,
+} from "@/lib/cita-data";
 import { formatDate } from "@/lib/format";
 import {
   getMedicoDetail,
@@ -40,10 +50,16 @@ const SOURCE_LABELS: Record<string, string> = {
   review: "Revisión",
 };
 
-type MedicoTabId = "perfil" | "pacientes" | "informes" | "otras";
+type MedicoTabId = "perfil" | "citas" | "pacientes" | "informes" | "otras";
 
 function isMedicoTabId(value: string | undefined): value is MedicoTabId {
-  return value === "perfil" || value === "pacientes" || value === "informes" || value === "otras";
+  return (
+    value === "perfil" ||
+    value === "citas" ||
+    value === "pacientes" ||
+    value === "informes" ||
+    value === "otras"
+  );
 }
 
 /** Explicit `?tab=` wins. A paged list deep link opens that list. */
@@ -65,7 +81,15 @@ export default async function MedicoDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string; informes?: string; otras?: string; error?: string }>;
+  searchParams: Promise<{
+    tab?: string;
+    informes?: string;
+    otras?: string;
+    dia?: string;
+    desde?: string;
+    hasta?: string;
+    error?: string;
+  }>;
 }) {
   const user = await requirePermission("medicos.read");
   const { id } = await params;
@@ -80,15 +104,28 @@ export default async function MedicoDetailPage({
   if (!detail) notFound();
   if (detail.medico.merged_into) redirect(`/medicos/${detail.medico.merged_into}`);
 
-  const [informes, otras] = await Promise.all([
+  const tab = resolveMedicoTab(sp);
+  const citaWindow = parseCitaDateWindow({ dia: sp.dia, desde: sp.desde, hasta: sp.hasta });
+  const today = todayInCaracas();
+  const [informes, otras, citas, citasHoy] = await Promise.all([
     queryMedicoAtenciones(id, "informe", parsePage(sp.informes), DEFAULT_PAGE_SIZE),
     queryMedicoAtenciones(id, "other", parsePage(sp.otras), DEFAULT_PAGE_SIZE),
+    tab === "citas"
+      ? listCitasForMedicoWindow(id, citaWindow.desde, citaWindow.hasta)
+      : Promise.resolve(null),
+    listCitasForMedicoDay(id, today).then((bundle) => bundle.counts.active),
   ]);
   if (!informes || !otras) notFound();
 
   const { medico, especialidades, stats, patients, mentions, openReviews } = detail;
-  const tab = resolveMedicoTab(sp);
-  const listParams = { tab, informes: sp.informes, otras: sp.otras };
+  const listParams = {
+    tab,
+    informes: sp.informes,
+    otras: sp.otras,
+    dia: sp.dia,
+    desde: sp.desde,
+    hasta: sp.hasta,
+  };
   const name = `${medico.title === "dra" ? "Dra." : "Dr."} ${medico.full_name}`;
   const primary = especialidades.find((e) => e.is_primary);
   const showAccess = can(user.permissions, "users.manage");
@@ -154,6 +191,9 @@ export default async function MedicoDetailPage({
           patientCount: stats.pacientes,
           informes,
           otras,
+          citas,
+          citaWindow,
+          citasHoy,
           id,
           listParams,
         })}
@@ -169,6 +209,9 @@ function medicoPanels({
   patientCount,
   informes,
   otras,
+  citas,
+  citaWindow,
+  citasHoy,
   id,
   listParams,
 }: {
@@ -178,8 +221,11 @@ function medicoPanels({
   patientCount: number;
   informes: { rows: AtencionRow[]; page: number; total: number };
   otras: { rows: AtencionRow[]; page: number; total: number };
+  citas: { rows: CitaRow[]; counts: DayCounts } | null;
+  citaWindow: CitaDateWindow;
+  citasHoy: number;
   id: string;
-  listParams: { tab: string; informes?: string; otras?: string };
+  listParams: { tab: string; informes?: string; otras?: string; dia?: string; desde?: string; hasta?: string };
 }): EntityTabPanel[] {
   return [
     {
@@ -227,6 +273,27 @@ function medicoPanels({
             )}
           </SectionCard>
         </div>
+      ),
+    },
+    {
+      id: "citas",
+      label: "Citas",
+      count: citasHoy > 0 ? n(citasHoy) : undefined,
+      title: "Citas",
+      body: citas ? (
+        <MedicoCitasDayPanel
+          window={citaWindow}
+          rows={citas.rows}
+          counts={citas.counts}
+          basePath={`/medicos/${id}`}
+          tabId="citas"
+          preserveParams={listParams}
+          rowHref={(citaId) => `/citas/${citaId}`}
+          agendaMedicoId={id}
+          emptyHint="Agenda una cita con este médico desde Citas → Nueva cita."
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground">Abre esta pestaña para ver el día.</p>
       ),
     },
     {

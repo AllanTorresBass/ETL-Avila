@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
+import { CitaDayFilter } from "@/components/cita-day-filter";
 import { EmptyState } from "@/components/empty-state";
 import { EntityRow } from "@/components/entity-row";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { can } from "@/lib/access";
 import { requirePermission } from "@/lib/auth";
+import { buildListHref } from "@/lib/list-params";
 import {
   CITA_PLACE_LABELS,
   CITA_STATUS_LABELS,
-  listCitasForDay,
-  parseCitaDay,
+  listCitasForWindow,
+  parseCitaDateWindow,
   type CitaRow,
 } from "@/lib/cita-data";
 
@@ -26,21 +28,39 @@ function first(value: string | string[] | undefined): string {
   return Array.isArray(value) ? value[0] || "" : value || "";
 }
 
-function meta(row: CitaRow): string {
+function meta(row: CitaRow, showDay: boolean): string {
   const place = CITA_PLACE_LABELS[row.place];
-  return row.exam_label ? `${row.exam_label} · ${place}` : place;
+  const detail = row.exam_label ? `${row.exam_label} · ${place}` : place;
+  return showDay ? `${row.day_label} · ${detail}` : detail;
+}
+
+function citasHrefParams(window: ReturnType<typeof parseCitaDateWindow>, quien?: string) {
+  const dateParams = window.isRange
+    ? { desde: window.desde, hasta: window.hasta }
+    : { dia: window.desde };
+  return quien ? { ...dateParams, quien } : dateParams;
 }
 
 export default async function CitasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ dia?: string | string[]; quien?: string | string[]; ok?: string | string[] }>;
+  searchParams: Promise<{
+    dia?: string | string[];
+    desde?: string | string[];
+    hasta?: string | string[];
+    quien?: string | string[];
+    ok?: string | string[];
+  }>;
 }) {
   const actor = await requirePermission("citas.read");
   const sp = await searchParams;
-  const day = parseCitaDay(first(sp.dia));
+  const window = parseCitaDateWindow({
+    dia: first(sp.dia),
+    desde: first(sp.desde),
+    hasta: first(sp.hasta),
+  });
   const quien = first(sp.quien);
-  const { rows: allRows, counts } = await listCitasForDay(day);
+  const { rows: allRows, counts } = await listCitasForWindow(window.desde, window.hasta);
   const canManage = can(actor.permissions, "citas.manage");
   const assignees = [...new Map(allRows.map((row) => [row.assignee_key, row.assignee_label])).entries()];
   const rows = quien ? allRows.filter((row) => row.assignee_key === quien) : allRows;
@@ -81,23 +101,22 @@ export default async function CitasPage({
           Cita guardada.
         </p>
       ) : null}
-      <form className="flex flex-wrap items-end gap-3" action="/citas">
-        <label className="text-xs font-medium text-muted-foreground">
-          Día
-          <input
-            type="date"
-            name="dia"
-            defaultValue={day}
-            className="mt-1 block rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground"
-          />
-        </label>
-        <button type="submit" className="rounded-full border border-border px-5 py-2.5 text-xs font-medium text-brand">
-          Ver día
-        </button>
-      </form>
+      <CitaDayFilter
+        window={window}
+        basePath="/citas"
+        carry={
+          quien
+            ? window.isRange
+              ? { quien, desde: window.desde, hasta: window.hasta }
+              : { quien, dia: window.desde }
+            : window.isRange
+              ? { desde: window.desde, hasta: window.hasta }
+              : {}
+        }
+      />
       <div className="flex flex-wrap gap-2">
         <Link
-          href={`/citas?dia=${day}`}
+          href={buildListHref("/citas", citasHrefParams(window))}
           className={`rounded-full px-4 py-2 text-xs font-medium ${quien ? "border border-border text-brand" : "bg-brand/10 text-brand"}`}
         >
           Todos
@@ -105,7 +124,7 @@ export default async function CitasPage({
         {assignees.map(([key, label]) => (
           <Link
             key={key}
-            href={`/citas?dia=${day}&quien=${encodeURIComponent(key)}`}
+            href={buildListHref("/citas", citasHrefParams(window, key))}
             className={`rounded-full px-4 py-2 text-xs font-medium ${quien === key ? "bg-brand/10 text-brand" : "border border-border text-brand"}`}
           >
             {label}
@@ -113,13 +132,18 @@ export default async function CitasPage({
         ))}
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
-        <KpiCard featured label="Citas del día" value={String(counts.active)} icon={<CalendarDays className="size-4" />} />
+        <KpiCard
+          featured
+          label={window.isRange ? "Citas en el rango" : "Citas del día"}
+          value={String(counts.active)}
+          icon={<CalendarDays className="size-4" />}
+        />
         <KpiCard label="Confirmadas" value={String(counts.confirmadas)} />
         <KpiCard label="Solicitadas" value={String(counts.solicitadas)} />
       </div>
       {orderedGroups.length === 0 ? (
         <EmptyState
-          title={quien ? "Nada con ese filtro" : "No hay citas este día"}
+          title={quien ? "Nada con ese filtro" : window.isRange ? "No hay citas en este rango" : "No hay citas este día"}
           hint="Crea la primera cita con Nueva cita."
           action={{ href: "/citas/nueva", label: "Nueva cita" }}
         />
@@ -134,7 +158,7 @@ export default async function CitasPage({
                     key={row.id}
                     href={`/citas/${row.id}`}
                     title={`${row.time_label}–${row.end_label} ${row.person_name}`}
-                    meta={meta(row)}
+                    meta={meta(row, window.isRange)}
                     badges={[CITA_STATUS_LABELS[row.status]]}
                   />
                 ))}
