@@ -1,9 +1,15 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { can } from "@/lib/access";
 import { beginImpersonation, endImpersonation } from "@/lib/impersonation-data";
 import { getCurrentSessionHash, getCurrentUser } from "@/lib/session";
+
+/** The cookie stays the same, so the root layout keeps the previous account until it is revalidated. */
+function revealAccountChange() {
+  revalidatePath("/", "layout");
+}
 
 export async function startImpersonation(formData: FormData) {
   const user = await getCurrentUser();
@@ -16,6 +22,7 @@ export async function startImpersonation(formData: FormData) {
     subjectId: String(formData.get("id") || ""),
   });
   if (result.error) redirect(`/usuarios?error=${result.error}`);
+  revealAccountChange();
   redirect(result.path);
 }
 
@@ -29,6 +36,7 @@ export async function stopImpersonation() {
       actorId: user.actor.id,
       subjectId: user.id,
     });
+    revealAccountChange();
   }
   redirect("/usuarios");
 }
