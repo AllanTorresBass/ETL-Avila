@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut, MoreHorizontal, X } from "lucide-react";
+import { StopImpersonationForm } from "@/components/impersonation-banner";
 import {
   ACCESO,
   activeHrefFor,
@@ -156,6 +157,9 @@ export function MobileTabBar({ user }: { user: SessionUser }) {
                   </section>
                 ))}
                 <section aria-label="Mi cuenta" className="border-t border-border pt-3">
+                  {user.actor ? (
+                    <StopImpersonationForm className="min-h-14 rounded-2xl px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-secondary" />
+                  ) : null}
                   <DrawerLink item={PERFIL} active={isCurrent(pathname, PERFIL.href)} onNavigate={close} />
                   {showAcceso ? (
                     <DrawerLink item={ACCESO} active={isCurrent(pathname, ACCESO.href)} onNavigate={close} />

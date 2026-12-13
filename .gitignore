@@ -18,6 +18,7 @@ marketing/node_modules/
 marketing/dist/
 # Source backups & OCR cache (never commit PHI / scans)
 Avila-backup/
+backup-*/
 output/invoices/ocr/
 output/invoices/*.log
 output/invoices/*.pid

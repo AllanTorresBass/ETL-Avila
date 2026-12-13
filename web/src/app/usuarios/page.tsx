@@ -29,6 +29,7 @@ const ERRORS: Record<string, string> = {
   yo: "No puedes entrar como tu propia cuenta.",
   inactiva: "Esa cuenta no está activa.",
   ya: "Ya estás viendo otra cuenta.",
+  vista: "Mientras ves otra cuenta no puedes cambiar el acceso.",
 };
 
 function first(value: string | string[] | undefined): string {
