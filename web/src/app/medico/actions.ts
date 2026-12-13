@@ -64,6 +64,9 @@ export async function changeMedicoPassword(
 ): Promise<NonNullable<MedicoChangePasswordState>> {
   const medico = await getCurrentMedico();
   if (!medico) redirect("/medico/entrar");
+  if (medico.actor) {
+    return { error: "No puedes cambiar la contraseña mientras ves la cuenta de un médico.", attempt: (prev?.attempt ?? 0) + 1 };
+  }
 
   const current = String(formData.get("current") || "");
   const password = String(formData.get("password") || "");
@@ -91,6 +94,7 @@ export async function changeMedicoPassword(
 }
 
 export async function medicoSignOut() {
-  await destroyMedicoSession();
+  const { wasImpersonating, medicoId } = await destroyMedicoSession();
+  if (wasImpersonating) redirect(medicoId ? `/medicos/${medicoId}` : "/medicos");
   redirect("/medico/entrar");
 }

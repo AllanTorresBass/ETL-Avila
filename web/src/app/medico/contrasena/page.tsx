@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function MedicoChangePasswordPage() {
   const medico = await getCurrentMedico();
   if (!medico) redirect("/medico/entrar");
+  if (medico.actor) redirect("/medico");
 
   return (
     <main id="main" className="rounded-3xl border border-border bg-card p-5 sm:p-8">

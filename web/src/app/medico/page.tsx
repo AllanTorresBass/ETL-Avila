@@ -51,7 +51,8 @@ export default async function MedicoPortalPage({
   ]);
   if (!portal) redirect("/medico/entrar");
 
-  const usingInitialPassword = credentials?.passwordChanged === false;
+  const impersonating = Boolean(medico.actor);
+  const usingInitialPassword = !impersonating && credentials?.passwordChanged === false;
   const listParams = { tab, informes: sp.informes, otras: sp.otras };
 
   return (
@@ -84,7 +85,7 @@ export default async function MedicoPortalPage({
 
       <MedicoPortalSections portal={portal} tab={tab} listParams={listParams} />
 
-      {!usingInitialPassword ? (
+      {!impersonating && !usingInitialPassword ? (
         <div className="flex justify-center">
           <Link href="/medico/contrasena" className={linkClass}>
             <KeyRound className="size-4" aria-hidden="true" />
