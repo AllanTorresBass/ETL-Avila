@@ -7,7 +7,7 @@ import { KpiCard } from "@/components/kpi-card";
 import { MedicoPortalInformeList } from "@/components/medico-portal-informe-list";
 import { Pagination, DEFAULT_PAGE_SIZE } from "@/components/pagination";
 import { SectionCard } from "@/components/section-card";
-import { formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format-shared";
 import type { MedicoPortal } from "@/lib/medico-portal-data";
 
 const n = (v: number) => v.toLocaleString("es-VE");
