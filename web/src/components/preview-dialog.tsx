@@ -5,12 +5,18 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 import { DocumentPreview } from "@/components/document-preview";
+import { EmptyState } from "@/components/empty-state";
 
 export type PreviewItem = {
   id: string;
   title: string;
   meta?: string;
   canPreview: boolean;
+  /** Defaults to the document ficha. */
+  openHref?: string;
+  openLabel?: string;
+  emptyTitle?: string;
+  emptyHint?: string;
 };
 
 export function PreviewDialog({
@@ -66,10 +72,10 @@ export function PreviewDialog({
                   </Dialog.Description>
                 </div>
                 <Link
-                  href={`/documentos/${item.id}`}
+                  href={item.openHref ?? `/documentos/${item.id}`}
                   className="shrink-0 rounded-full border border-white/30 px-4 py-2 text-xs font-medium text-white"
                 >
-                  Abrir ficha
+                  {item.openLabel ?? "Abrir ficha"}
                 </Link>
                 <Dialog.Close className="rounded-full bg-card px-4 py-2 text-xs font-medium text-foreground">
                   <span className="inline-flex items-center gap-1">
@@ -82,8 +88,16 @@ export function PreviewDialog({
                 {item.canPreview ? (
                   <DocumentPreview src={`/api/blob/${item.id}`} alt={item.title} fill />
                 ) : (
-                  <div className="flex h-full items-center justify-center px-6 text-center text-sm text-white/80">
-                    Vista no disponible
+                  <div className="w-full max-w-lg px-4">
+                    <EmptyState
+                      title={item.emptyTitle ?? "Vista no disponible"}
+                      hint={item.emptyHint ?? "No hay una página escaneada para mostrar aquí."}
+                      action={
+                        item.openHref
+                          ? { href: item.openHref, label: item.openLabel ?? "Abrir ficha" }
+                          : undefined
+                      }
+                    />
                   </div>
                 )}
                 {index != null && index > 0 ? (

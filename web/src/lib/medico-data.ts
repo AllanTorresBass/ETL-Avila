@@ -1,35 +1,18 @@
 import { cache } from "react";
+import type { AtencionRow } from "@/lib/atencion-types";
 import { sql } from "@/lib/db";
+
+export type { AtencionRow };
 
 export const MEDICO_ATENCION_LIMIT = 50;
 export const MEDICO_PATIENT_LIMIT = 50;
 export const ESPECIALIDAD_BACKLOG_LIMIT = 50;
 
-export const REPORT_KIND_LABELS: Record<string, string> = {
-  informe: "Informe médico",
-  orden: "Orden",
-  laboratorio: "Laboratorio",
-  imagen: "Imagenología",
-};
-
-export const LINK_STATUS_LABELS: Record<string, string> = {
-  complete: "Completa",
-  partial: "Parcial",
-  review: "En revisión",
-  unmatched: "Sin vínculo",
-  duplicate: "Duplicada",
-};
-
-export const ESPECIALIDAD_SOURCE_LABELS: Record<string, string> = {
-  label: "Etiqueta del informe",
-  doctor_title: "Sello del médico",
-  report_title: "Título del informe",
-  fiscal_line: "Línea de la factura",
-  auth_line: "Autorización",
-  medico_primary: "Especialidad del médico",
-  procedure: "Procedimiento",
-  review: "Revisión",
-};
+export {
+  ESPECIALIDAD_SOURCE_LABELS,
+  LINK_STATUS_LABELS,
+  REPORT_KIND_LABELS,
+} from "@/lib/atencion-labels";
 
 export type MedicoListRow = {
   id: string;
@@ -61,25 +44,6 @@ export type EspecialidadOption = {
   parent_code: string | null;
   area_code: string;
   area_name: string;
-};
-
-export type AtencionRow = {
-  id: string;
-  encounter_date: string | Date | null;
-  report_kind: string;
-  link_status: string;
-  especialidad: string | null;
-  especialidad_source: string | null;
-  procedimiento: string | null;
-  medico_id: string | null;
-  medico_name: string | null;
-  medico_title: string | null;
-  person_id: string | null;
-  person_name: string | null;
-  invoice_id: string | null;
-  invoice_number: string | null;
-  primary_document_id: string;
-  diagnosis_text: string | null;
 };
 
 export type MedicoEspecialidadRow = {
@@ -429,13 +393,56 @@ export async function queryMedicoAtenciones(
            coalesce(m.merged_into, m.id)::text AS medico_id, m.full_name AS medico_name, m.title AS medico_title,
            a.person_id::text AS person_id, p.full_name AS person_name,
            a.invoice_id::text AS invoice_id, i.invoice_number,
-           a.primary_document_id::text AS primary_document_id, a.diagnosis_text
+           a.primary_document_id::text AS primary_document_id, a.diagnosis_text,
+           doc.upload_status::text AS upload_status,
+           (doc.blob_url IS NOT NULL OR nullif(btrim(doc.blob_pathname), '') IS NOT NULL) AS has_blob,
+           fiscal.invoice_document_id, fiscal.invoice_upload_status, fiscal.invoice_has_blob,
+           ident.person_document_id, ident.person_upload_status, ident.person_has_blob
     FROM avila.atencion a
     JOIN avila.medico m ON m.id = a.medico_id
     LEFT JOIN avila.especialidad e ON e.id = a.especialidad_id
     LEFT JOIN avila.procedimiento pr ON pr.id = a.procedimiento_id
     LEFT JOIN avila.person p ON p.id = a.person_id
     LEFT JOIN avila.invoice i ON i.id = a.invoice_id
+    LEFT JOIN avila.document doc ON doc.id = a.primary_document_id
+    LEFT JOIN LATERAL (
+      SELECT d.id::text AS invoice_document_id,
+             d.upload_status::text AS invoice_upload_status,
+             (d.blob_url IS NOT NULL OR nullif(btrim(d.blob_pathname), '') IS NOT NULL) AS invoice_has_blob
+      FROM avila.document d
+      WHERE d.invoice_id = a.invoice_id
+        AND d.document_type = 'factura_fiscal'
+      ORDER BY d.page_index NULLS LAST
+      LIMIT 1
+    ) fiscal ON true
+    LEFT JOIN LATERAL (
+      SELECT d.id::text AS person_document_id,
+             d.upload_status::text AS person_upload_status,
+             (d.blob_url IS NOT NULL OR nullif(btrim(d.blob_pathname), '') IS NOT NULL) AS person_has_blob
+      FROM avila.document d
+      WHERE d.document_type::text IN (
+          'cedula_identidad', 'pasaporte', 'carnet', 'documentos_identificacion', 'acta_nacimiento'
+        )
+        AND (
+          d.invoice_id = a.invoice_id
+          OR d.person_id = a.person_id
+          OR d.invoice_id IN (
+            SELECT ip.invoice_id FROM avila.invoice_person ip WHERE ip.person_id = a.person_id
+          )
+        )
+      ORDER BY
+        CASE WHEN d.invoice_id IS NOT DISTINCT FROM a.invoice_id THEN 0 ELSE 1 END,
+        CASE WHEN d.person_id IS NOT DISTINCT FROM a.person_id THEN 0 ELSE 1 END,
+        CASE d.document_type::text
+          WHEN 'cedula_identidad' THEN 0
+          WHEN 'pasaporte' THEN 1
+          WHEN 'carnet' THEN 2
+          WHEN 'documentos_identificacion' THEN 3
+          ELSE 4
+        END,
+        d.page_index NULLS LAST
+      LIMIT 1
+    ) ident ON true
     WHERE a.link_status <> 'duplicate'
       AND coalesce(m.merged_into, m.id) = ${medicoId}::uuid
       AND (

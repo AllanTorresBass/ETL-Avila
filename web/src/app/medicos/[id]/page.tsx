@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AtencionList } from "@/components/atencion-list";
+import { MedicoInformeList } from "@/components/medico-informe-list";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EmptyState } from "@/components/empty-state";
 import { EntityRow } from "@/components/entity-row";
@@ -245,14 +246,7 @@ function medicoPanels({
       body: (
         <SectionCard title="Informes médicos" description="Informes firmados por este médico.">
           <div id="informes">
-            <AtencionList
-              rows={informes.rows}
-              hide="medico"
-              documentHref={(row) => `/medicos/${id}/informes/${row.id}`}
-              documentLabel="Ver informe"
-              emptyTitle="Sin atenciones"
-              emptyHint="Este médico solo aparece mencionado, sin informe propio."
-            />
+            <MedicoInformeList rows={informes.rows} medicoId={id} />
             <Pagination
               page={informes.page}
               pageSize={DEFAULT_PAGE_SIZE}

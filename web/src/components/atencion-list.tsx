@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
-import { formatDate, formatInvoiceNumber } from "@/lib/format";
 import {
   ESPECIALIDAD_SOURCE_LABELS,
   LINK_STATUS_LABELS,
   REPORT_KIND_LABELS,
-  type AtencionRow,
-} from "@/lib/medico-data";
+} from "@/lib/atencion-labels";
+import { formatDate, formatInvoiceNumber } from "@/lib/format-shared";
+import type { AtencionRow } from "@/lib/atencion-types";
 import { cn } from "@/lib/utils";
 
 export interface AtencionListProps {
@@ -15,6 +15,12 @@ export interface AtencionListProps {
   hide?: "medico" | "persona" | "factura";
   /** Where "Ver documento" goes. Defaults to the document screen. */
   documentHref?: (row: AtencionRow) => string;
+  /** Opens the row in place instead of navigating. */
+  onDocument?: (row: AtencionRow) => void;
+  /** Opens the invoice scan in place when that page is known. */
+  onInvoice?: (row: AtencionRow) => void;
+  /** Opens the identity scan in place when that page is known. */
+  onPerson?: (row: AtencionRow) => void;
   documentLabel?: string;
   emptyTitle: string;
   emptyHint: string;
@@ -37,6 +43,9 @@ export function AtencionList({
   rows,
   hide,
   documentHref,
+  onDocument,
+  onInvoice,
+  onPerson,
   documentLabel = "Ver documento",
   emptyTitle,
   emptyHint,
@@ -89,21 +98,39 @@ export function AtencionList({
               </Link>
             ) : null}
             {hide !== "persona" && row.person_id ? (
-              <Link href={`/personas/${row.person_id}`} className="font-medium text-brand">
-                {row.person_name || "Paciente"}
-              </Link>
+              onPerson ? (
+                <button type="button" onClick={() => onPerson(row)} className="cursor-pointer font-medium text-brand">
+                  {row.person_name || "Paciente"}
+                </button>
+              ) : (
+                <Link href={`/personas/${row.person_id}`} className="font-medium text-brand">
+                  {row.person_name || "Paciente"}
+                </Link>
+              )
             ) : null}
             {hide !== "factura" && row.invoice_id ? (
-              <Link href={`/facturas/${row.invoice_id}`} className="text-brand">
-                {formatInvoiceNumber(row.invoice_number)}
-              </Link>
+              onInvoice ? (
+                <button type="button" onClick={() => onInvoice(row)} className="cursor-pointer text-brand">
+                  {formatInvoiceNumber(row.invoice_number)}
+                </button>
+              ) : (
+                <Link href={`/facturas/${row.invoice_id}`} className="text-brand">
+                  {formatInvoiceNumber(row.invoice_number)}
+                </Link>
+              )
             ) : null}
-            <Link
-              href={documentHref ? documentHref(row) : `/documentos/${row.primary_document_id}`}
-              className="text-brand"
-            >
-              {documentLabel}
-            </Link>
+            {onDocument ? (
+              <button type="button" onClick={() => onDocument(row)} className="cursor-pointer text-brand">
+                {documentLabel}
+              </button>
+            ) : (
+              <Link
+                href={documentHref ? documentHref(row) : `/documentos/${row.primary_document_id}`}
+                className="text-brand"
+              >
+                {documentLabel}
+              </Link>
+            )}
           </div>
         </li>
       ))}
