@@ -164,6 +164,18 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* Enabled controls use the hand. Disabled ones stay not-allowed. */
+  button:not(:disabled),
+  input:where([type="button"], [type="reset"], [type="submit"]):not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+  button:disabled,
+  input:where([type="button"], [type="reset"], [type="submit"]):disabled,
+  [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
