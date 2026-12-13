@@ -218,7 +218,15 @@ body:has([data-screen="sign-in"]) {
   flex-direction: column;
 }
 
-body:has([data-screen="sign-in"]) > main {
+body:has([data-screen="sign-in"]) > .staff-shell,
+body:has([data-screen="sign-in"]) .staff-content {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+body:has([data-screen="sign-in"]) main {
   display: flex;
   flex: 1;
   width: 100%;
@@ -226,8 +234,19 @@ body:has([data-screen="sign-in"]) > main {
   padding-bottom: 1.5rem;
 }
 
-body:has([data-screen="sign-in"]) > footer {
+body:has([data-screen="sign-in"]) footer {
   display: none;
+}
+
+/* Desktop sidebar width before hydration (matches SiteSidebar). */
+@media (min-width: 1024px) {
+  .site-sidebar {
+    width: 16rem;
+  }
+
+  html[data-sidebar="collapsed"] .site-sidebar {
+    width: 4.5rem;
+  }
 }
 
 [data-screen="sign-in"] input:-webkit-autofill,
@@ -253,6 +272,7 @@ body:has([data-screen="sign-in"]) > footer {
   }
 
   header.site-header,
+  .site-sidebar,
   .mobile-tab-bar,
   .informe-export-bar,
   .list-export-bar,
