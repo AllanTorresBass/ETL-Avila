@@ -40,7 +40,7 @@ test("landing avoids a forbidden home", () => {
 });
 
 test("super admin keeps account and role permissions", () => {
-  assert.deepEqual(lockedRolePermissions("super_admin"), ["users.manage", "roles.manage"]);
+  assert.deepEqual(lockedRolePermissions("super_admin"), ["users.manage", "roles.manage", "users.impersonate"]);
   assert.deepEqual(lockedRolePermissions("lector"), []);
 });
 

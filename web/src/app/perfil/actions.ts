@@ -25,6 +25,7 @@ async function requireSession() {
   const user = await getCurrentUser();
   const sessionHash = await getCurrentSessionHash();
   if (!user || !sessionHash) redirect("/sign-in");
+  if (user.actor) redirect("/perfil?error=vista");
   return { user, sessionHash };
 }
 

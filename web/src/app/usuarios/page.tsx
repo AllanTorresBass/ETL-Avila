@@ -25,6 +25,10 @@ const ERRORS: Record<string, string> = {
   sistema: "Ese rol del sistema no se puede borrar ni desactivar.",
   en_uso: "Ese rol todavía tiene cuentas. Desactívalo en lugar de borrarlo.",
   permiso: "Super admin conserva la gestión de cuentas y de roles.",
+  impersonar: "No puedes entrar como otra cuenta.",
+  yo: "No puedes entrar como tu propia cuenta.",
+  inactiva: "Esa cuenta no está activa.",
+  ya: "Ya estás viendo otra cuenta.",
 };
 
 function first(value: string | string[] | undefined): string {
@@ -135,6 +139,7 @@ export default async function UsuariosPage({
               roles={roles}
               actorId={actor.id}
               activeSuperAdmins={activeSuperAdmins}
+              canImpersonate={can(actor.permissions, "users.impersonate") && !actor.actor}
               query={query}
             />
           </section>

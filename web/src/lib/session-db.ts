@@ -1,5 +1,11 @@
 import { isPermission, type Permission } from "@/lib/access";
 
+export type SessionActor = {
+  id: string;
+  email: string;
+  fullName: string | null;
+};
+
 export type SessionUser = {
   id: string;
   email: string;
@@ -8,6 +14,8 @@ export type SessionUser = {
   role: string;
   roleName: string;
   permissions: Permission[];
+  /** The signed-in admin, set only while this session is viewing another staff account. */
+  actor: SessionActor | null;
 };
 
 /** The version in the query string changes with each upload, so browsers can cache the image. */
@@ -32,41 +40,91 @@ function permissionList(value: unknown): Permission[] {
   return raw.filter(isPermission);
 }
 
+function text(value: unknown): string | null {
+  return typeof value === "string" && value ? value : null;
+}
+
+function accountFrom(
+  row: Record<string, unknown>,
+  prefix: "principal" | "subject",
+): SessionUser | null {
+  const id = text(row[`${prefix}_id`]);
+  const email = text(row[`${prefix}_email`]);
+  const role = text(row[`${prefix}_role`]);
+  if (!id || !email || !role) return null;
+  const roleName = text(row[`${prefix}_role_name`]);
+  return {
+    id,
+    email,
+    fullName: text(row[`${prefix}_name`]),
+    avatarUrl: avatarUrlFor(id, row[`${prefix}_avatar_pathname`], row[`${prefix}_avatar_updated_at`]),
+    role,
+    roleName: roleName || role,
+    permissions: permissionList(row[`${prefix}_permissions`]),
+    actor: null,
+  };
+}
+
 export async function userFromTokenHash(db: SqlClient, tokenHash: string): Promise<SessionUser | null> {
   const rows = await db`
     SELECT
-      u.id::text AS id,
-      u.email,
-      u.full_name,
-      u.avatar_pathname,
-      u.avatar_updated_at,
-      u.role,
-      r.name_es AS role_name,
-      COALESCE(array_agg(p.permission_code) FILTER (WHERE p.permission_code IS NOT NULL), '{}') AS permissions
+      s.act_as_user_id::text AS act_as_id,
+      p.id::text AS principal_id,
+      p.email AS principal_email,
+      p.full_name AS principal_name,
+      p.avatar_pathname AS principal_avatar_pathname,
+      p.avatar_updated_at AS principal_avatar_updated_at,
+      p.role AS principal_role,
+      pr.name_es AS principal_role_name,
+      COALESCE((
+        SELECT array_agg(pp.permission_code)
+        FROM avila.app_role_permission pp
+        WHERE pp.role_code = p.role
+      ), '{}') AS principal_permissions,
+      su.id::text AS subject_id,
+      su.active AS subject_active,
+      su.email AS subject_email,
+      su.full_name AS subject_name,
+      su.avatar_pathname AS subject_avatar_pathname,
+      su.avatar_updated_at AS subject_avatar_updated_at,
+      su.role AS subject_role,
+      sr.name_es AS subject_role_name,
+      sr.active AS subject_role_active,
+      COALESCE((
+        SELECT array_agg(sp.permission_code)
+        FROM avila.app_role_permission sp
+        WHERE sp.role_code = su.role
+      ), '{}') AS subject_permissions
     FROM avila.app_session s
-    JOIN avila.app_user u ON u.id = s.user_id
-    JOIN avila.app_role r ON r.code = u.role AND r.active = true
-    LEFT JOIN avila.app_role_permission p ON p.role_code = r.code
+    JOIN avila.app_user p ON p.id = s.user_id
+    JOIN avila.app_role pr ON pr.code = p.role
+    LEFT JOIN avila.app_user su ON su.id = s.act_as_user_id
+    LEFT JOIN avila.app_role sr ON sr.code = su.role
     WHERE s.token_hash = ${tokenHash}
       AND s.expires_at > now()
-      AND u.active = true
-    GROUP BY u.id, u.email, u.full_name, u.avatar_pathname, u.avatar_updated_at, u.role, r.name_es
+      AND p.active = true
+      AND pr.active = true
     LIMIT 1
   `;
   const row = rows[0];
   if (!row) return null;
-  const id = row.id;
-  const email = row.email;
-  const role = row.role;
-  const roleName = row.role_name;
-  if (typeof id !== "string" || typeof email !== "string" || typeof role !== "string") return null;
+  const principal = accountFrom(row, "principal");
+  if (!principal) return null;
+
+  const actAs = text(row.act_as_id);
+  const subject = actAs ? accountFrom(row, "subject") : null;
+  const subjectUsable = Boolean(subject) && Boolean(row.subject_active) && Boolean(row.subject_role_active);
+  if (actAs && !subjectUsable) {
+    await db`
+      UPDATE avila.app_session
+      SET act_as_user_id = NULL
+      WHERE token_hash = ${tokenHash}
+        AND act_as_user_id IS NOT NULL
+    `;
+  }
+  if (!subject || !subjectUsable) return principal;
   return {
-    id,
-    email,
-    fullName: typeof row.full_name === "string" ? row.full_name : null,
-    avatarUrl: avatarUrlFor(id, row.avatar_pathname, row.avatar_updated_at),
-    role,
-    roleName: typeof roleName === "string" ? roleName : role,
-    permissions: permissionList(row.permissions),
+    ...subject,
+    actor: { id: principal.id, email: principal.email, fullName: principal.fullName },
   };
 }
