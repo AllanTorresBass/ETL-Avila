@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AtencionList } from "@/components/atencion-list";
+import { MedicoAccessCard } from "@/components/medico-access-card";
 import { MedicoInformeList } from "@/components/medico-informe-list";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EmptyState } from "@/components/empty-state";
@@ -10,6 +11,7 @@ import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { DEFAULT_PAGE_SIZE, Pagination, parsePage } from "@/components/pagination";
 import { SectionCard } from "@/components/section-card";
+import { can } from "@/lib/access";
 import { requirePermission } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import {
@@ -63,11 +65,17 @@ export default async function MedicoDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string; informes?: string; otras?: string }>;
+  searchParams: Promise<{ tab?: string; informes?: string; otras?: string; error?: string }>;
 }) {
-  await requirePermission("medicos.read");
+  const user = await requirePermission("medicos.read");
   const { id } = await params;
   const sp = await searchParams;
+  const impersonationErrors: Record<string, string> = {
+    impersonar: "No puedes entrar como este médico.",
+    sin_acceso: "Crea el acceso al portal antes de entrar como este médico.",
+    inactiva: "Reactiva el acceso antes de entrar como este médico.",
+  };
+  const impersonationError = sp.error ? impersonationErrors[sp.error] : null;
   const detail = await getMedicoDetail(id, { includeAtenciones: false });
   if (!detail) notFound();
   if (detail.medico.merged_into) redirect(`/medicos/${detail.medico.merged_into}`);
@@ -83,6 +91,7 @@ export default async function MedicoDetailPage({
   const listParams = { tab, informes: sp.informes, otras: sp.otras };
   const name = `${medico.title === "dra" ? "Dra." : "Dr."} ${medico.full_name}`;
   const primary = especialidades.find((e) => e.is_primary);
+  const showAccess = can(user.permissions, "users.manage");
   const facts: [string, string][] = [
     ["MPPS", medico.mpps || "Sin MPPS leído"],
     ["Colegio", medico.colegio_number || "—"],
@@ -126,6 +135,13 @@ export default async function MedicoDetailPage({
         <KpiCard label="Pacientes" value={n(stats.pacientes)} />
         <KpiCard label="Facturas" value={n(stats.facturas)} />
       </div>
+
+      {impersonationError ? (
+        <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
+          {impersonationError}
+        </p>
+      ) : null}
+      {showAccess ? <MedicoAccessCard medicoId={id} doctorName={name} /> : null}
 
       <EntityTabs
         ariaLabel="Secciones del médico"

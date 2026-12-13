@@ -3,6 +3,7 @@ import { neon } from "@neondatabase/serverless";
 import { canAccessPath } from "@/lib/access";
 import { CLIENT_SESSION_COOKIE, clientFromTokenHash } from "@/lib/client-session-db";
 import { ensureEnv } from "@/lib/env";
+import { MEDICO_SESSION_COOKIE, medicoFromTokenHash } from "@/lib/medico-session-db";
 import { userFromTokenHash } from "@/lib/session-db";
 import { hashSessionToken, SESSION_COOKIE } from "@/lib/session-token";
 
@@ -20,6 +21,14 @@ function isPortalPublic(pathname: string) {
 
 function isPortal(pathname: string) {
   return pathname === "/portal" || pathname.startsWith("/portal/") || pathname.startsWith("/api/portal/");
+}
+
+function isMedicoPublic(pathname: string) {
+  return pathname === "/medico/entrar";
+}
+
+function isMedicoPortal(pathname: string) {
+  return pathname === "/medico" || pathname.startsWith("/medico/") || pathname.startsWith("/api/medico/");
 }
 
 /** The client area uses its own cookie and tables. A staff session never opens it, and a client session never opens staff pages. */
@@ -43,6 +52,33 @@ async function gatePortal(request: NextRequest) {
   try {
     const client = await clientFromTokenHash(neon(dbUrl), await hashSessionToken(token));
     return client ? NextResponse.next() : toLogin();
+  } catch {
+    if (isApi(pathname)) return apiStatus(503);
+    return new NextResponse("No se pudo comprobar la sesión.", { status: 503 });
+  }
+}
+
+/** Doctor portal: own cookie and tables, separate from staff and patients. */
+async function gateMedico(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const toLogin = () => {
+    if (isApi(pathname)) return apiStatus(401);
+    const url = request.nextUrl.clone();
+    url.pathname = "/medico/entrar";
+    url.search = "";
+    return NextResponse.redirect(url);
+  };
+
+  const token = request.cookies.get(MEDICO_SESSION_COOKIE)?.value;
+  if (!token) return toLogin();
+
+  ensureEnv();
+  const dbUrl = process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED;
+  if (!dbUrl) return toLogin();
+
+  try {
+    const medico = await medicoFromTokenHash(neon(dbUrl), await hashSessionToken(token));
+    return medico ? NextResponse.next() : toLogin();
   } catch {
     if (isApi(pathname)) return apiStatus(503);
     return new NextResponse("No se pudo comprobar la sesión.", { status: 503 });
@@ -85,6 +121,8 @@ export default async function proxy(request: NextRequest) {
   if (isPublic(pathname)) return NextResponse.next();
   if (isPortalPublic(pathname)) return NextResponse.next();
   if (isPortal(pathname)) return gatePortal(request);
+  if (isMedicoPublic(pathname)) return NextResponse.next();
+  if (isMedicoPortal(pathname)) return gateMedico(request);
 
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   if (!token) return redirectToSignIn(request);

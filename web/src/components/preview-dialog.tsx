@@ -24,11 +24,14 @@ export function PreviewDialog({
   index,
   onIndex,
   onClose,
+  documentSrcPrefix = "/api/blob",
 }: {
   items: PreviewItem[];
   index: number | null;
   onIndex: (index: number) => void;
   onClose: () => void;
+  /** Blob route prefix for the in-dialog preview (staff `/api/blob`, doctor `/api/medico/documento`). */
+  documentSrcPrefix?: string;
 }) {
   const item = index != null ? items[index] : undefined;
   const open = item != null;
@@ -86,7 +89,7 @@ export function PreviewDialog({
               </div>
               <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-14">
                 {item.canPreview ? (
-                  <DocumentPreview src={`/api/blob/${item.id}`} alt={item.title} fill />
+                  <DocumentPreview src={`${documentSrcPrefix}/${item.id}`} alt={item.title} fill />
                 ) : (
                   <div className="w-full max-w-lg px-4">
                     <EmptyState
