@@ -4,13 +4,21 @@ import { AtencionList } from "@/components/atencion-list";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EmptyState } from "@/components/empty-state";
 import { EntityRow } from "@/components/entity-row";
+import { EntityTabs, type EntityTabPanel } from "@/components/entity-tabs";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { DEFAULT_PAGE_SIZE, Pagination, parsePage } from "@/components/pagination";
 import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
-import { getMedicoDetail, getMedicoPageTitle, queryMedicoAtenciones } from "@/lib/medico-data";
+import {
+  getMedicoDetail,
+  getMedicoPageTitle,
+  queryMedicoAtenciones,
+  type AtencionRow,
+  type MedicoEspecialidadRow,
+  type MedicoPatientRow,
+} from "@/lib/medico-data";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +37,20 @@ const SOURCE_LABELS: Record<string, string> = {
   review: "Revisión",
 };
 
+type MedicoTabId = "perfil" | "pacientes" | "informes" | "otras";
+
+function isMedicoTabId(value: string | undefined): value is MedicoTabId {
+  return value === "perfil" || value === "pacientes" || value === "informes" || value === "otras";
+}
+
+/** Explicit `?tab=` wins. A paged list deep link opens that list. */
+function resolveMedicoTab(sp: { tab?: string; informes?: string; otras?: string }): MedicoTabId {
+  if (isMedicoTabId(sp.tab)) return sp.tab;
+  if (parsePage(sp.informes) > 1) return "informes";
+  if (parsePage(sp.otras) > 1) return "otras";
+  return "perfil";
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const title = await getMedicoPageTitle(id);
@@ -40,7 +62,7 @@ export default async function MedicoDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ informes?: string; otras?: string }>;
+  searchParams: Promise<{ tab?: string; informes?: string; otras?: string }>;
 }) {
   await requirePermission("medicos.read");
   const { id } = await params;
@@ -56,7 +78,8 @@ export default async function MedicoDetailPage({
   if (!informes || !otras) notFound();
 
   const { medico, especialidades, stats, patients, mentions, openReviews } = detail;
-  const listParams = { informes: sp.informes, otras: sp.otras };
+  const tab = resolveMedicoTab(sp);
+  const listParams = { tab, informes: sp.informes, otras: sp.otras };
   const name = `${medico.title === "dra" ? "Dra." : "Dr."} ${medico.full_name}`;
   const primary = especialidades.find((e) => e.is_primary);
   const facts: [string, string][] = [
@@ -94,7 +117,7 @@ export default async function MedicoDetailPage({
             ? [{ label: `${n(openReviews)} en revisión`, className: "rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning" }]
             : []),
         ]}
-        help="esta es la ficha de un médico tal como aparece en los documentos escaneados. Las menciones son las veces que el sistema leyó su nombre. Si no tiene número MPPS, se reconoció solo por el nombre y conviene revisarlo."
+        help="esta es la ficha de un médico tal como aparece en los documentos escaneados. Las menciones son las veces que el sistema leyó su nombre. Si no tiene número MPPS, se reconoció solo por el nombre y conviene revisarlo. Las pestañas separan el perfil, los pacientes, los informes y las otras atenciones."
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -103,114 +126,174 @@ export default async function MedicoDetailPage({
         <KpiCard label="Facturas" value={n(stats.facturas)} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <SectionCard title="Ficha" description="Datos leídos del sello, del membrete y del directorio de la clínica.">
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            {facts.map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-xs tracking-wider text-muted-foreground uppercase">{label}</dt>
-                <dd className="break-words">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </SectionCard>
-        <SectionCard title="Especialidades" description="La principal tiene más evidencia; una subespecialidad gana a su especialidad madre.">
-          {especialidades.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Ningún sello de este médico nombra una especialidad.</p>
-          ) : (
-            <ul className="space-y-2">
-              {especialidades.map((e) => (
-                <li
-                  key={e.code}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-muted/60 px-4 py-2.5 text-sm"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-foreground">{e.name_es}</span>
-                    {e.is_primary ? (
-                      <span className="rounded-full bg-hero px-2 py-0.5 text-[11px] font-medium text-white">Principal</span>
-                    ) : null}
-                    <span className="text-xs text-muted-foreground">
-                      {e.parent_name ? `${e.parent_name} · ` : ""}
-                      {e.area_name}
-                    </span>
-                  </div>
-                  <span className="text-xs tabular-nums text-muted-foreground">
-                    {SOURCE_LABELS[e.source] || e.source} · {n(e.evidence_count)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </SectionCard>
-      </div>
-
-      <SectionCard title="Pacientes" description="Personas con al menos una atención de este médico.">
-        {patients.length === 0 ? (
-          <EmptyState title="Sin pacientes vinculados" hint="Las atenciones de este médico aún no tienen persona resuelta." />
-        ) : (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {patients.map((p) => (
-              <EntityRow
-                key={`${p.person_id}-${p.especialidad || ""}`}
-                href={`/personas/${p.person_id}`}
-                title={p.full_name || p.identity_number || "Sin nombre"}
-                meta={[p.especialidad, p.last_seen ? `Última ${formatDate(p.last_seen)}` : null].filter(Boolean).join(" · ")}
-                trailing={`${n(p.atenciones)}`}
-              />
-            ))}
-          </div>
-        )}
-      </SectionCard>
-
-      <SectionCard
-        title="Informes médicos"
-        description="Informes firmados por este médico."
-      >
-        <div id="informes">
-          <AtencionList
-            rows={informes.rows}
-            hide="medico"
-            documentHref={(row) => `/medicos/${id}/informes/${row.id}`}
-            documentLabel="Ver informe"
-            emptyTitle="Sin atenciones"
-            emptyHint="Este médico solo aparece mencionado, sin informe propio."
-          />
-          <Pagination
-            page={informes.page}
-            pageSize={DEFAULT_PAGE_SIZE}
-            total={informes.total}
-            shown={informes.rows.length}
-            basePath={`/medicos/${id}`}
-            searchParams={listParams}
-            pageParam="informes"
-            hash="informes"
-          />
-        </div>
-      </SectionCard>
-
-      <SectionCard
-        title="Otras atenciones"
-        description="Órdenes, laboratorios e imágenes de este médico."
-      >
-        <div id="otras">
-          <AtencionList
-            rows={otras.rows}
-            hide="medico"
-            emptyTitle="Sin otras atenciones"
-            emptyHint="Este médico no tiene órdenes, laboratorios ni imágenes vinculadas."
-          />
-          <Pagination
-            page={otras.page}
-            pageSize={DEFAULT_PAGE_SIZE}
-            total={otras.total}
-            shown={otras.rows.length}
-            basePath={`/medicos/${id}`}
-            searchParams={listParams}
-            pageParam="otras"
-            hash="otras"
-          />
-        </div>
-      </SectionCard>
+      <EntityTabs
+        ariaLabel="Secciones del médico"
+        defaultValue={tab}
+        variant="line"
+        panels={medicoPanels({
+          facts,
+          especialidades,
+          patients,
+          patientCount: stats.pacientes,
+          informes,
+          otras,
+          id,
+          listParams,
+        })}
+      />
     </div>
   );
+}
+
+function medicoPanels({
+  facts,
+  especialidades,
+  patients,
+  patientCount,
+  informes,
+  otras,
+  id,
+  listParams,
+}: {
+  facts: [string, string][];
+  especialidades: MedicoEspecialidadRow[];
+  patients: MedicoPatientRow[];
+  patientCount: number;
+  informes: { rows: AtencionRow[]; page: number; total: number };
+  otras: { rows: AtencionRow[]; page: number; total: number };
+  id: string;
+  listParams: { tab: string; informes?: string; otras?: string };
+}): EntityTabPanel[] {
+  return [
+    {
+      id: "perfil",
+      label: "Perfil",
+      title: "Perfil",
+      body: (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <SectionCard title="Ficha" description="Datos leídos del sello, del membrete y del directorio de la clínica.">
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              {facts.map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-xs tracking-wider text-muted-foreground uppercase">{label}</dt>
+                  <dd className="break-words">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </SectionCard>
+          <SectionCard title="Especialidades" description="La principal tiene más evidencia; una subespecialidad gana a su especialidad madre.">
+            {especialidades.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Ningún sello de este médico nombra una especialidad.</p>
+            ) : (
+              <ul className="space-y-2">
+                {especialidades.map((e) => (
+                  <li
+                    key={e.code}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-muted/60 px-4 py-2.5 text-sm"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-foreground">{e.name_es}</span>
+                      {e.is_primary ? (
+                        <span className="rounded-full bg-hero px-2 py-0.5 text-[11px] font-medium text-white">Principal</span>
+                      ) : null}
+                      <span className="text-xs text-muted-foreground">
+                        {e.parent_name ? `${e.parent_name} · ` : ""}
+                        {e.area_name}
+                      </span>
+                    </div>
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      {SOURCE_LABELS[e.source] || e.source} · {n(e.evidence_count)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SectionCard>
+        </div>
+      ),
+    },
+    {
+      id: "pacientes",
+      label: "Pacientes",
+      count: n(patientCount),
+      title: "Pacientes",
+      body: (
+        <SectionCard title="Pacientes" description="Personas con al menos una atención de este médico.">
+          {patients.length === 0 ? (
+            <EmptyState title="Sin pacientes vinculados" hint="Las atenciones de este médico aún no tienen persona resuelta." />
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {patients.map((p) => (
+                <EntityRow
+                  key={`${p.person_id}-${p.especialidad || ""}`}
+                  href={`/personas/${p.person_id}`}
+                  title={p.full_name || p.identity_number || "Sin nombre"}
+                  meta={[p.especialidad, p.last_seen ? `Última ${formatDate(p.last_seen)}` : null].filter(Boolean).join(" · ")}
+                  trailing={`${n(p.atenciones)}`}
+                />
+              ))}
+            </div>
+          )}
+        </SectionCard>
+      ),
+    },
+    {
+      id: "informes",
+      label: "Informes",
+      count: n(informes.total),
+      title: "Informes médicos",
+      body: (
+        <SectionCard title="Informes médicos" description="Informes firmados por este médico.">
+          <div id="informes">
+            <AtencionList
+              rows={informes.rows}
+              hide="medico"
+              documentHref={(row) => `/medicos/${id}/informes/${row.id}`}
+              documentLabel="Ver informe"
+              emptyTitle="Sin atenciones"
+              emptyHint="Este médico solo aparece mencionado, sin informe propio."
+            />
+            <Pagination
+              page={informes.page}
+              pageSize={DEFAULT_PAGE_SIZE}
+              total={informes.total}
+              shown={informes.rows.length}
+              basePath={`/medicos/${id}`}
+              searchParams={listParams}
+              pageParam="informes"
+              hash="informes"
+            />
+          </div>
+        </SectionCard>
+      ),
+    },
+    {
+      id: "otras",
+      label: "Otras",
+      count: n(otras.total),
+      title: "Otras atenciones",
+      body: (
+        <SectionCard title="Otras atenciones" description="Órdenes, laboratorios e imágenes de este médico.">
+          <div id="otras">
+            <AtencionList
+              rows={otras.rows}
+              hide="medico"
+              emptyTitle="Sin otras atenciones"
+              emptyHint="Este médico no tiene órdenes, laboratorios ni imágenes vinculadas."
+            />
+            <Pagination
+              page={otras.page}
+              pageSize={DEFAULT_PAGE_SIZE}
+              total={otras.total}
+              shown={otras.rows.length}
+              basePath={`/medicos/${id}`}
+              searchParams={listParams}
+              pageParam="otras"
+              hash="otras"
+            />
+          </div>
+        </SectionCard>
+      ),
+    },
+  ];
 }
