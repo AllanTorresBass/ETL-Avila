@@ -141,13 +141,6 @@ export default async function UsuariosPage({
         </div>
       ) : (
         <div className="space-y-8">
-          <AccesoMatrix
-            roles={roles.map((role) => ({ code: role.code, name_es: role.name_es }))}
-            catalog={catalog}
-            grants={grants}
-            actorRole={actor.role}
-            lockOwnRolesManage={canManageRoles}
-          />
           <section aria-labelledby="roles-title" className="space-y-3">
             <h2 id="roles-title" className="text-lg font-semibold">
               Administrar roles
@@ -155,6 +148,13 @@ export default async function UsuariosPage({
             <RoleCards roles={roles} />
             <NewRoleForm open={error === "rol"} />
           </section>
+          <AccesoMatrix
+            roles={roles.map((role) => ({ code: role.code, name_es: role.name_es }))}
+            catalog={catalog}
+            grants={grants}
+            actorRole={actor.role}
+            lockOwnRolesManage={canManageRoles}
+          />
         </div>
       )}
     </div>
