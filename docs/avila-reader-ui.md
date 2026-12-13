@@ -14,66 +14,68 @@ A session cookie gates every route except `/sign-in`. `web/src/proxy.ts` sends a
 
 `/` is the Inicio page (section 6.1): a person search, what needs attention today, and three shortcuts. A successful sign-in with no `next` lands on `/`. A signed-in visit to `/sign-in` and “Volver al inicio” on `/forbidden` also open `/`. `landingPath()` in `web/src/lib/access.ts` is not called by these entry points.
 
-Navigation is defined once in `web/src/lib/navigation.ts` and feeds both the desktop header and the phone tab bar. Five primary destinations are always one tap away. Everything else sits behind “Más”.
+Navigation is defined once in `web/src/lib/navigation.ts` and feeds the desktop left sidebar and the phone tab bar. Destinations are grouped by intent (Agenda, Facturación, Reportes). On a phone, up to four primary tabs stay one tap away; everything else sits behind “Más”.
 
 ```mermaid
 flowchart TD
   signIn["/sign-in"] --> home["/ Inicio"]
-  home --> primary["Primary: Inicio, Personas, Facturas, Documentos, Por confirmar"]
-  home --> mas["Más: Autorizaciones, Médicos, Estudios, Especialidades, Resumen del negocio, Informe, Estado de los datos"]
+  home --> sidebar["Desktop sidebar: Inicio, Personas, Agenda, Facturación, Por confirmar, Reportes"]
+  home --> tabs["Phone tabs: Inicio, Personas, Citas, Facturas plus Más"]
   account["Account menu"] --> acceso["/usuarios Cuentas del equipo"]
-  primary --> persona["/personas/id dossier"]
-  primary --> factura["/facturas/id sections"]
+  sidebar --> persona["/personas/id dossier"]
+  sidebar --> factura["/facturas/id sections"]
 ```
 
 ## 2. Chrome
 
-Shared chrome is `web/src/app/layout.tsx`, `web/src/components/site-header.tsx`, `web/src/components/mobile-tab-bar.tsx`, and the destination list in `web/src/lib/navigation.ts`.
+Shared chrome is `web/src/app/layout.tsx`, `web/src/components/site-sidebar.tsx`, `web/src/components/site-header.tsx`, `web/src/components/mobile-tab-bar.tsx`, shared rows in `web/src/components/nav-destination.tsx`, and the destination list in `web/src/lib/navigation.ts`.
 
-**What.** A skip link “Saltar al contenido”, a sticky top bar, the page, a bottom tab bar on phones, and a navy footer: “Ávila GPS · Lector interno. No compartir rutas de respaldo con nombres de pacientes.”
+**What.** A skip link “Saltar al contenido”, a signed-in desktop left sidebar, a slim sticky top bar (utilities), the page, a bottom tab bar on phones, and a footer: “Ávila GPS · Uso interno del equipo…”.
 
-**Where.** Every route, including sign-in. Content sits in `max-w-6xl` with `px-4 pt-8 pb-16 sm:px-6`. The top bar is `sticky top-0`, `z-40`, 64px high, with a bottom border, `bg-background/85`, and blur.
+**Where.** Every route except `/portal*`. The shell is a flex row: optional sidebar + content column (header, `main#contenido`, footer). Content sits in `max-w-6xl` with `px-4 pt-8 pb-12 sm:px-6 lg:pt-10`. The top bar is `sticky top-0`, `z-40`, 64px high, with a bottom border, `bg-background/85`, and blur. The sidebar is `sticky`, full viewport height, `z-30`, with `--sidebar*` surface tokens.
 
 **When.** The reader is open.
 
-**Why.** Plain Spanish labels with a one-line hint ask the reader to recognize a place, not to learn the system’s vocabulary. The footer states the privacy rule for backup paths.
+**Why.** Plain Spanish labels with a one-line hint ask the reader to recognize a place, not to learn the system’s vocabulary. The sidebar keeps wayfinding visible on desktop; the footer states the privacy rule for backup paths.
 
-The wordmark is a green dot plus “Ávila GPS”. Signed in, it links to `/`. Signed out, it links to `/sign-in`. On `/sign-in` the bar shows the theme control and no “Entrar” pill. Elsewhere, a signed-out visitor sees “Entrar”.
+The wordmark is a green dot plus “Ávila GPS”. Signed in on desktop, it lives in the sidebar and links to `/`. Below `lg` (and when signed out), it lives in the header. Signed out, it links to `/sign-in`. On `/sign-in` the bar shows the theme control and no “Entrar” pill. Elsewhere, a signed-out visitor sees “Entrar”.
 
 ### 2.1 Destinations
 
-`navigation.ts` holds one `Destination` per place: `href`, `label`, a short `hint`, the `permission` that gates it, and an icon. Both navs read the same list and filter it with `can(role, permission)`, so a role never sees a link it cannot open.
+`navigation.ts` holds one `Destination` per place: `href`, `label`, a short `hint`, the `permission` that gates it, and an icon. Both navs read `navFor(permissions)` (and the phone drawer uses `drawerSectionsFor`), so a role never sees a link it cannot open. Empty menus disappear; a menu left with one destination becomes a plain link.
 
 | Placement | Label | Route | Permission |
 | --- | --- | --- | --- |
-| Primary | Inicio | `/` | `read` |
-| Primary | Personas | `/personas` | `read` |
-| Primary | Facturas | `/facturas` | `read` |
-| Primary | Documentos | `/documentos` | `read` |
-| Primary | Por confirmar | `/revision` | `review` |
-| Más · Seguros y clínica | Autorizaciones, Médicos, Estudios, Especialidades | `/autorizaciones`, `/medicos`, `/estudios`, `/especialidades` | `read` |
-| Más · Resúmenes | Resumen del negocio, Informe, Estado de los datos | `/bi`, `/informe`, `/etl` | `read` |
-| Account menu | Cuentas del equipo | `/usuarios` | `manage_users` |
+| Top-level | Inicio | `/` | signed-in |
+| Top-level | Personas | `/personas` | `personas.read` |
+| Agenda | Citas, Nueva cita | `/citas`, `/citas/nueva` | `citas.read` |
+| Agenda · Médicos y servicios | Médicos, Especialidades, Estudios | `/medicos`, `/especialidades`, `/estudios` | matching `*.read` |
+| Facturación | Facturas, Autorizaciones, Documentos | `/facturas`, `/autorizaciones`, `/documentos` | matching `*.read` |
+| Top-level | Por confirmar | `/revision` | `revision.review` |
+| Reportes | Resumen del negocio, Informe, Estado de los datos | `/bi`, `/informe`, `/etl` | `paneles.read` |
+| Account menu | Cuentas del equipo | `/usuarios` | `users.manage` |
 
-`read`, `review`, and `manage_users` are the simplified permission names in `navigation.ts`. The route gates in section 3 are unchanged. `isCurrent` marks the active destination; `/` matches only itself.
+Route gates in section 3 are unchanged. `activeHrefFor` picks the longest matching href so `/citas/nueva` lights Nueva cita, not Citas. `/` matches only itself.
 
 ### 2.2 Desktop and phone navigation
 
-**Desktop (`lg` and up).** The primary destinations are pills in the top bar. “Más” opens a menu with the two groups above, each item showing icon, label, and hint. The current item is highlighted and the “Más” trigger takes the active style when the current page lives inside it. A role with no permitted “Más” items does not see the trigger.
+**Desktop (`lg` and up).** `SiteSidebar` is the primary nav (`aria-label="Navegación principal"`). Top-level links and named menus (Agenda, Facturación, Reportes) expand in place with group labels and icon + label rows. The active item uses `bg-brand/10 text-brand`. A footer control contracts the rail to icons only; preference is `localStorage` key `sidebar` (`collapsed` / `expanded`), with `data-sidebar` on `<html>` before paint (same resilience pattern as theme/help). Account stays in the header only.
 
-**Phone (below `lg`).** `MobileTabBar` is a fixed bottom bar with `aria-label="Navegación principal"`. It holds up to four primary tabs plus “Más”. A fifth primary destination (Por confirmar for a revisor or super admin) moves into the drawer under “También a mano”. “Más” opens a bottom sheet titled “Más opciones” with the remaining groups and a “Mi cuenta” section. Targets are at least 44px.
+**Phone (below `lg`).** The sidebar is hidden. `MobileTabBar` is a fixed bottom bar with `aria-label="Navegación principal"`. It holds up to four permitted tabs from `[Inicio, Personas, Citas, Facturas, Por confirmar, Documentos]` plus “Más”. “Más” opens a bottom sheet titled “Todo el menú” with `drawerSectionsFor` groups and a “Mi cuenta” section. Targets are at least 44px. Footer padding `pb-28` clears the tab bar (`lg:pb-10`).
 
-**Account.** On desktop the account control is an initials avatar; the role name is read by screen readers (“Mi cuenta (Rol)”). The menu shows the display name, email, role, and the role hint, then Cuentas del equipo (super admin only) and “Cerrar sesión”, which posts the sign-out action. On a phone the same entries sit in the “Más” sheet.
+**Account.** On desktop the account control is an initials avatar; the role name is read by screen readers (“Mi cuenta (Rol)”). The menu shows the display name, email, role, and the role hint, then Mi perfil, Cuentas del equipo (when `users.manage`), and “Cerrar sesión”. On a phone the same entries sit in the “Más” sheet.
 
 Initials come from the display name, or from the email when the name is empty: first letters of the first two words, or the first two characters.
 
-### 2.3 Theme and help toggles
+### 2.3 Theme, help, and sidebar toggles
 
-Two round buttons sit at the right of the top bar. The help button shows only when signed in.
+Round utility buttons sit at the right of the top bar. Help and notifications show only when signed in. Nueva cita is an icon pill on desktop when permitted and not already on that route.
 
 **Theme.** The header script reads `localStorage` key `theme`. `dark` forces dark. `light` forces light. An absent key follows `prefers-color-scheme`. The sun/moon control writes the same key. If storage is blocked, the choice lasts for the visit. Reduced motion collapses animation and transition duration.
 
 **Help notes.** The lightbulb button (`HelpToggle`) is labelled “Ocultar notas de ayuda” or “Mostrar notas de ayuda”. It sets `data-help="off"` on `<html>` and writes `localStorage` key `help` (`on` or `off`). A CSS rule in `globals.css` hides every `[data-help-note]` element while it is off. The inline script in `layout.tsx` applies the saved value before first paint, so a hidden state does not flash. The default is on. Blocked storage makes the choice last for the visit.
+
+**Sidebar density.** `localStorage` key `sidebar` is `collapsed` or `expanded` (default expanded). Print hides `.site-sidebar` with the header and tab bar.
 
 ## 3. Roles and gates
 
@@ -229,7 +231,7 @@ A submitted action shows a `role="status"` or `role="alert"` banner, or redirect
 
 **When.** The screen is a panel, not a record list.
 
-**Why.** The three panels share one archive. The switcher is the short hop. The search is the hop into a person. The header menus reach the same three panels again.
+**Why.** The three panels share one archive. The switcher is the short hop. The search is the hop into a person. The sidebar Reportes group reaches the same three panels again.
 
 Panels then use `DashboardTabs`: one visible panel, a count on the tab, a title, and a description. `DashboardNotice` lists pipeline failures when the data function returns them.
 
@@ -301,7 +303,7 @@ Inventario links Personas, Facturas, and Documentos. Archivos fuente has no link
 
 **What.** Range pills: 6 meses, 12 meses, 24 meses, Todo (`?rango=`, default 12 meses). Tabs: Indicadores, Evolución, Cuentas, Embudo, Composición. Money totals count only facturas with a USD amount. Under 90% coverage, a status line says so. Undated facturas are excluded from period totals and called out when any exist.
 
-**Where.** Header menu Paneles, and the ETL footer link.
+**Where.** Sidebar Reportes, and the ETL footer link.
 
 **When.** The question is amount, account, and trend.
 
@@ -313,7 +315,7 @@ Inventario links Personas, Facturas, and Documentos. Archivos fuente has no link
 
 **What.** Same range pills. Tabs: Resumen, Evolución, Cuentas, Calidad, Atención, Clínica, Clientes, Facturas, Brechas, Casos. Sample tables can export CSV. Client rows open `/personas/{id}?tab=facturas`. Invoice rows open `/facturas/{id}`.
 
-**Where.** Header menu Paneles.
+**Where.** Sidebar Reportes.
 
 **When.** One briefing should cover money, link quality, and the open queue.
 
@@ -547,7 +549,7 @@ Fields: patient search, day (today in Caracas), start `09:00`, end `09:30`, plac
 
 ### 7.3 Work a revisión case
 
-1. The role needs `revision.review`. A lector does not see Revisión in the header.
+1. The role needs `revision.review`. A lector does not see Por confirmar in the sidebar or phone tabs.
 2. Enter from Trabajo, from an ETL/Informe attention card, from “Revisión abierta” on Facturas, or from “Casos clínicos abiertos” on Médicos (`?tipo=medico`).
 3. Filter by type and leave estado on Abiertos.
 4. Read the effect sentence, the linked person, factura, or autorización, and the preview.
@@ -564,7 +566,7 @@ Fields: patient search, day (today in Caracas), start `09:00`, end `09:30`, plac
 
 ### 7.5 Grant or change a role
 
-1. Acceso is visible only with `users.manage`. On desktop it is inside the account menu, not in the four section menus. On a narrow screen it is in the sheet footer.
+1. Acceso is visible only with `users.manage`. On desktop it is inside the account menu, not in the sidebar. On a narrow screen it is in the Más sheet footer.
 2. Filter by role card or leave Todas.
 3. Create an account (email, role, password of 8–200 characters) or open an account and change name, role, password, or active.
 4. Editing the matrix, or creating and retiring a custom role, also needs `roles.manage`. The three system roles stay. Super admin keeps account and role management even if the matrix is edited.
@@ -575,8 +577,8 @@ Fields: patient search, day (today in Caracas), start `09:00`, end `09:30`, plac
 These are what the source does today. They are not a redesign.
 
 - The logo, `/`, a signed-in visit to `/sign-in`, and “Volver al lector” all open `/etl`. `landingPath()` is unused by those entry points. The three seeded roles all have `paneles.read`, so they can open `/etl`. A future role without that permission would bounce from those links to `/forbidden`.
-- Acceso sits outside the four menus. On desktop it is only in the account menu. On a phone it is only in the sheet footer.
-- ETL, Negocio, and Informe are in the header and again in the dashboard switcher.
+- Acceso sits outside the sidebar groups. On desktop it is only in the account menu. On a phone it is only in the Más sheet footer.
+- ETL, Negocio, and Informe are in the sidebar Reportes group and again in the dashboard switcher.
 - A search shorter than two characters is ignored. The field still accepts the character. The server query becomes empty.
 - A lector opens Citas and does not see Nueva cita or the status and reassign cards.
 - Informe’s “Facturas sin titular” opens `/facturas` with no titular filter. The ETL card for the same sentence opens `/facturas?has_titular=0`. Informe’s “Personas con contacto incompleto” opens `/personas` with no contact filter. The Personas screen can express that filter as `has_contact_gap=1`.

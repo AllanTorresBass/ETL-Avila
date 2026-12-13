@@ -2,20 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarPlus, ChevronDown, LogOut } from "lucide-react";
+import { CalendarPlus, LogOut } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { ACCESS_ROLE_HINTS } from "@/lib/access";
 import {
   ACCESO,
   NUEVA_CITA,
   PERFIL,
-  activeHrefFor,
   canSee,
-  entryIsActive,
   isCurrent,
-  navFor,
-  type Destination,
 } from "@/lib/navigation";
+import { DestinationRow } from "@/components/nav-destination";
 import { ImpersonationBanner, StopImpersonationButton } from "@/components/impersonation-banner";
 import { stopImpersonation } from "@/app/impersonation-actions";
 import { UserAvatar } from "@/components/user-avatar";
@@ -40,113 +37,6 @@ function initials(user: SessionUser) {
   const second = parts[1];
   if (second) return `${first.charAt(0)}${second.charAt(0)}`.toUpperCase();
   return first.slice(0, 2).toUpperCase();
-}
-
-function IconTile({ item, active }: { item: Destination; active?: boolean }) {
-  const Icon = item.icon;
-  return (
-    <span
-      className={cn(
-        "grid size-9 shrink-0 place-items-center rounded-xl",
-        active ? "bg-brand/15 text-brand" : "bg-secondary text-brand",
-      )}
-    >
-      <Icon className="size-4" aria-hidden="true" />
-    </span>
-  );
-}
-
-function DestinationRow({ item, active }: { item: Destination; active: boolean }) {
-  return (
-    <>
-      <IconTile item={item} active={active} />
-      <span className="min-w-0 flex-1">
-        <span className={cn("block text-sm font-medium", active ? "text-brand" : "text-foreground")}>
-          {item.label}
-        </span>
-        <span className="block text-xs text-muted-foreground">{item.hint}</span>
-      </span>
-    </>
-  );
-}
-
-function DesktopNav({ user }: { user: SessionUser }) {
-  const pathname = usePathname();
-  const entries = navFor(user.permissions);
-  const activeHref = activeHrefFor(pathname, entries);
-
-  return (
-    <nav className="hidden min-w-0 flex-1 items-center gap-0.5 lg:flex" aria-label="Principal">
-      {entries.map((entry) => {
-        const active = entryIsActive(entry, activeHref);
-        const triggerClass = cn(
-          "relative inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-sm @[1040px]:px-3 font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          active ? "bg-brand/10 text-brand" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-        );
-
-        if (entry.kind === "link") {
-          return (
-            <Link
-              key={entry.item.href}
-              href={entry.item.href}
-              aria-current={active ? "page" : undefined}
-              className={triggerClass}
-            >
-              {entry.item.label}
-            </Link>
-          );
-        }
-
-        const MenuIcon = entry.icon;
-        return (
-          <DropdownMenu.Root key={entry.id}>
-            <DropdownMenu.Trigger
-              type="button"
-              className={cn(triggerClass, "group cursor-pointer data-[state=open]:bg-secondary data-[state=open]:text-foreground")}
-            >
-              {entry.label}
-              <ChevronDown
-                className="size-3.5 opacity-70 transition-transform group-data-[state=open]:rotate-180"
-                aria-hidden="true"
-              />
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content align="start" sideOffset={8} className={menuContentClass}>
-                <div className="flex items-center gap-2 px-3 pt-2 pb-1 text-sm font-semibold text-foreground">
-                  <MenuIcon className="size-4 text-brand" aria-hidden="true" />
-                  {entry.label}
-                </div>
-                {entry.groups.map((group, index) => (
-                  <div key={group.label ?? index}>
-                    {index > 0 ? <DropdownMenu.Separator className="mx-2 my-1 h-px bg-border" /> : null}
-                    {group.label ? (
-                      <DropdownMenu.Label className="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground">
-                        {group.label}
-                      </DropdownMenu.Label>
-                    ) : null}
-                    {group.items.map((item) => {
-                      const itemActive = item.href === activeHref;
-                      return (
-                        <DropdownMenu.Item key={item.href} asChild>
-                          <Link
-                            href={item.href}
-                            aria-current={itemActive ? "page" : undefined}
-                            className={cn(menuItemClass, itemActive && "bg-brand/10")}
-                          >
-                            <DestinationRow item={item} active={itemActive} />
-                          </Link>
-                        </DropdownMenu.Item>
-                      );
-                    })}
-                  </div>
-                ))}
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
-        );
-      })}
-    </nav>
-  );
 }
 
 function NewAppointmentButton({ user }: { user: SessionUser }) {
@@ -250,18 +140,20 @@ export function SiteHeader({ user }: SiteHeaderProps) {
   return (
     <>
       <header className="site-header sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
-        <div className="@container mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 max-[359px]:gap-2 max-[359px]:px-3 sm:px-6">
+        <div className="@container flex h-16 items-center gap-3 px-4 max-[359px]:gap-2 max-[359px]:px-3 sm:px-6">
           <Link
             href={user ? "/" : "/sign-in"}
-            className="mr-1 flex min-h-11 shrink-0 items-center gap-2.5 rounded-full pr-2 text-base font-semibold tracking-tight whitespace-nowrap text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(
+              "mr-1 flex min-h-11 shrink-0 items-center gap-2.5 rounded-full pr-2 text-base font-semibold tracking-tight whitespace-nowrap text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              user && "lg:hidden",
+            )}
           >
             <span aria-hidden="true" className="size-3 rounded-full bg-primary" />
             Ávila GPS
           </Link>
-          {user ? <DesktopNav user={user} /> : null}
           <div className="ml-auto flex shrink-0 items-center gap-1 max-[359px]:gap-0">
             {user ? <NewAppointmentButton user={user} /> : null}
-            {user ? <span aria-hidden="true" className="mx-1.5 hidden h-6 w-px bg-border @[1040px]:block" /> : null}
+            {user ? <span aria-hidden="true" className="mx-1.5 hidden h-6 w-px bg-border sm:block" /> : null}
             {user ? <HelpToggle /> : null}
             {user ? <NotificationBell /> : null}
             <ThemeToggle />
