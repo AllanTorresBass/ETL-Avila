@@ -227,7 +227,14 @@ export function SiteSidebar({ user }: SiteSidebarProps) {
     applyCollapsedDom(collapsed);
   }, [collapsed]);
 
-  if (pathname === "/portal" || pathname.startsWith("/portal/")) return null;
+  if (
+    pathname === "/portal" ||
+    pathname.startsWith("/portal/") ||
+    pathname === "/medico" ||
+    pathname.startsWith("/medico/")
+  ) {
+    return null;
+  }
 
   return (
     <aside

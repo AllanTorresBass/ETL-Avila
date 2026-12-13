@@ -1,0 +1,96 @@
+"use server";
+
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import {
+  findMedicoByLogin,
+  getMedicoCredentials,
+  setMedicoPassword,
+} from "@/lib/medico-account-data";
+import {
+  MEDICO_PASSWORD_MESSAGES,
+  isValidMedicoLogin,
+  medicoDefaultPassword,
+  medicoPasswordIssue,
+} from "@/lib/medico-rules";
+import { createMedicoSession, destroyMedicoSession, getCurrentMedico } from "@/lib/medico-session";
+import { clearLoginAttempts, registerLoginAttempt } from "@/lib/login-throttle";
+import { LOGIN_WINDOW_MINUTES, clientIp } from "@/lib/login-throttle-rules";
+import { hashPassword, verifyPassword } from "@/lib/password";
+
+let dummyHash: string | null = null;
+
+async function rejectHash(): Promise<string> {
+  if (!dummyHash) dummyHash = await hashPassword("not-a-real-password");
+  return dummyHash;
+}
+
+export type MedicoFormState = { error: string; attempt: number } | null;
+
+export async function medicoSignIn(prev: MedicoFormState, formData: FormData): Promise<NonNullable<MedicoFormState>> {
+  const login = String(formData.get("login") || "")
+    .trim()
+    .toLowerCase();
+  const password = String(formData.get("password") || "");
+  const attempt = (prev?.attempt ?? 0) + 1;
+  const failed = { error: "El usuario o la contraseña no coinciden. Revísalos e intenta de nuevo.", attempt };
+
+  const throttleKey = `m:${login || "empty"}`;
+  const { blocked } = await registerLoginAttempt(throttleKey, clientIp(await headers()));
+  if (blocked) {
+    return { error: `Demasiados intentos. Espera ${LOGIN_WINDOW_MINUTES} minutos e intenta de nuevo.`, attempt };
+  }
+
+  if (!isValidMedicoLogin(login)) {
+    await verifyPassword(password, await rejectHash());
+    return failed;
+  }
+
+  const account = await findMedicoByLogin(login);
+  const hash = account?.passwordHash || (await rejectHash());
+  const valid = await verifyPassword(password, hash);
+  if (!account || !account.active || account.merged || !valid) return failed;
+
+  await clearLoginAttempts(throttleKey);
+  await createMedicoSession(account.id);
+  redirect("/medico");
+}
+
+export type MedicoChangePasswordState = { error?: string; done?: boolean; attempt: number } | null;
+
+export async function changeMedicoPassword(
+  prev: MedicoChangePasswordState,
+  formData: FormData,
+): Promise<NonNullable<MedicoChangePasswordState>> {
+  const medico = await getCurrentMedico();
+  if (!medico) redirect("/medico/entrar");
+
+  const current = String(formData.get("current") || "");
+  const password = String(formData.get("password") || "");
+  const confirm = String(formData.get("confirm") || "");
+  const attempt = (prev?.attempt ?? 0) + 1;
+
+  const throttleKey = `mp:${medico.accountId}`;
+  const { blocked } = await registerLoginAttempt(throttleKey, clientIp(await headers()));
+  if (blocked) {
+    return { error: `Demasiados intentos. Espera ${LOGIN_WINDOW_MINUTES} minutos e intenta de nuevo.`, attempt };
+  }
+
+  const credentials = await getMedicoCredentials(medico.accountId);
+  const currentOk =
+    credentials != null && (await verifyPassword(current, credentials.passwordHash));
+  if (!currentOk) return { error: "La contraseña actual no es correcta.", attempt };
+  await clearLoginAttempts(throttleKey);
+
+  const issue = medicoPasswordIssue(password, confirm, medico.login, medicoDefaultPassword());
+  if (issue) return { error: MEDICO_PASSWORD_MESSAGES[issue], attempt };
+
+  await setMedicoPassword(medico.accountId, await hashPassword(password));
+  await createMedicoSession(medico.accountId);
+  return { done: true, attempt };
+}
+
+export async function medicoSignOut() {
+  await destroyMedicoSession();
+  redirect("/medico/entrar");
+}

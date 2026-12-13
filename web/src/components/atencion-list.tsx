@@ -9,10 +9,12 @@ import { formatDate, formatInvoiceNumber } from "@/lib/format-shared";
 import type { AtencionRow } from "@/lib/atencion-types";
 import { cn } from "@/lib/utils";
 
+type AtencionHide = "medico" | "persona" | "factura";
+
 export interface AtencionListProps {
   rows: AtencionRow[];
-  /** Hide the link that points back to the page already on screen. */
-  hide?: "medico" | "persona" | "factura";
+  /** Hide the link that points back to the page already on screen (or several on the doctor portal). */
+  hide?: AtencionHide | AtencionHide[];
   /** Where "Ver documento" goes. Defaults to the document screen. */
   documentHref?: (row: AtencionRow) => string;
   /** Opens the row in place instead of navigating. */
@@ -25,6 +27,11 @@ export interface AtencionListProps {
   emptyTitle: string;
   emptyHint: string;
   className?: string;
+}
+
+function hides(hide: AtencionListProps["hide"], key: AtencionHide): boolean {
+  if (!hide) return false;
+  return Array.isArray(hide) ? hide.includes(key) : hide === key;
 }
 
 const STATUS_TONE: Record<string, string> = {
@@ -92,12 +99,12 @@ export function AtencionList({
             <p className="mt-1.5 line-clamp-2 text-muted-foreground">{row.diagnosis_text}</p>
           ) : null}
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-            {hide !== "medico" && row.medico_id && row.medico_name ? (
+            {!hides(hide, "medico") && row.medico_id && row.medico_name ? (
               <Link href={`/medicos/${row.medico_id}`} className="font-medium text-brand">
                 {doctorLabel(row)}
               </Link>
             ) : null}
-            {hide !== "persona" && row.person_id ? (
+            {!hides(hide, "persona") && row.person_id ? (
               onPerson ? (
                 <button type="button" onClick={() => onPerson(row)} className="cursor-pointer font-medium text-brand">
                   {row.person_name || "Paciente"}
@@ -107,8 +114,10 @@ export function AtencionList({
                   {row.person_name || "Paciente"}
                 </Link>
               )
+            ) : hides(hide, "persona") && row.person_name ? (
+              <span className="font-medium text-foreground">{row.person_name}</span>
             ) : null}
-            {hide !== "factura" && row.invoice_id ? (
+            {!hides(hide, "factura") && row.invoice_id ? (
               onInvoice ? (
                 <button type="button" onClick={() => onInvoice(row)} className="cursor-pointer text-brand">
                   {formatInvoiceNumber(row.invoice_number)}

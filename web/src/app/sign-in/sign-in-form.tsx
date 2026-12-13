@@ -139,15 +139,27 @@ export function SignInForm({ nextPath, initialError }: SignInFormProps) {
       <p className="mt-4 text-xs text-muted-foreground">
         Cuidamos la información de cada paciente. Si compartes este equipo, cierra sesión al terminar.
       </p>
-      <div className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3">
-        <p className="text-sm text-muted-foreground">¿Eres paciente?</p>
-        <Link
-          href="/portal/entrar"
-          className="inline-flex items-center gap-1.5 rounded-full text-sm font-medium text-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-info"
-        >
-          Ir al portal de clientes
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
+      <div className="mt-6 space-y-2">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3">
+          <p className="text-sm text-muted-foreground">¿Eres paciente?</p>
+          <Link
+            href="/portal/entrar"
+            className="inline-flex items-center gap-1.5 rounded-full text-sm font-medium text-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-info"
+          >
+            Ir al portal de clientes
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3">
+          <p className="text-sm text-muted-foreground">¿Eres médico?</p>
+          <Link
+            href="/medico/entrar"
+            className="inline-flex items-center gap-1.5 rounded-full text-sm font-medium text-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-info"
+          >
+            Ir al portal de médicos
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     </form>
   );
