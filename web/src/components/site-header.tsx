@@ -16,6 +16,8 @@ import {
   navFor,
   type Destination,
 } from "@/lib/navigation";
+import { ImpersonationBanner, StopImpersonationButton } from "@/components/impersonation-banner";
+import { stopImpersonation } from "@/app/impersonation-actions";
 import { UserAvatar } from "@/components/user-avatar";
 import type { SessionUser } from "@/lib/session-db";
 import { cn } from "@/lib/utils";
@@ -190,6 +192,13 @@ function AccountMenu({ user }: { user: SessionUser }) {
             {roleHint ? <span className="mt-1 block text-xs text-muted-foreground">{roleHint}</span> : null}
           </DropdownMenu.Label>
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
+          {user.actor ? (
+            <form action={stopImpersonation}>
+              <DropdownMenu.Item asChild>
+                <StopImpersonationButton className={menuItemClass} />
+              </DropdownMenu.Item>
+            </form>
+          ) : null}
           <DropdownMenu.Item asChild>
             <Link
               href={PERFIL.href}
@@ -268,6 +277,9 @@ export function SiteHeader({ user }: SiteHeaderProps) {
             )}
           </div>
         </div>
+        {user?.actor ? (
+          <ImpersonationBanner name={user.fullName?.trim() || user.email} />
+        ) : null}
       </header>
       {user ? <MobileTabBar user={user} /> : null}
     </>

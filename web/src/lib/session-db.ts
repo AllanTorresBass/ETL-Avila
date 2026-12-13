@@ -116,10 +116,22 @@ export async function userFromTokenHash(db: SqlClient, tokenHash: string): Promi
   const subjectUsable = Boolean(subject) && Boolean(row.subject_active) && Boolean(row.subject_role_active);
   if (actAs && !subjectUsable) {
     await db`
-      UPDATE avila.app_session
-      SET act_as_user_id = NULL
-      WHERE token_hash = ${tokenHash}
-        AND act_as_user_id IS NOT NULL
+      WITH switched AS (
+        UPDATE avila.app_session AS s
+        SET act_as_user_id = NULL
+        FROM (
+          SELECT user_id, act_as_user_id
+          FROM avila.app_session
+          WHERE token_hash = ${tokenHash}
+            AND act_as_user_id IS NOT NULL
+        ) AS prev
+        WHERE s.token_hash = ${tokenHash}
+          AND s.act_as_user_id = prev.act_as_user_id
+        RETURNING s.user_id AS actor_id, prev.act_as_user_id AS subject_id
+      )
+      INSERT INTO avila.app_impersonation_event (actor_id, subject_id, action)
+      SELECT actor_id, subject_id, 'stop'
+      FROM switched
     `;
   }
   if (!subject || !subjectUsable) return principal;

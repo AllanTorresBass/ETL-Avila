@@ -103,8 +103,14 @@ export async function clearImpersonationsOf(userId: string): Promise<void> {
   if (!isUuid(userId)) return;
   const db = sql();
   await db`
-    UPDATE avila.app_session
-    SET act_as_user_id = NULL
-    WHERE act_as_user_id = ${userId}::uuid
+    WITH switched AS (
+      UPDATE avila.app_session
+      SET act_as_user_id = NULL
+      WHERE act_as_user_id = ${userId}::uuid
+      RETURNING user_id
+    )
+    INSERT INTO avila.app_impersonation_event (actor_id, subject_id, action)
+    SELECT user_id, ${userId}::uuid, 'stop'
+    FROM switched
   `;
 }

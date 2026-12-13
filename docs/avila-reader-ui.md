@@ -437,7 +437,7 @@ Permission `users.manage`. Eyebrow “Personal”. Title “Acceso”. Descripti
 
 Role cards filter `?rol=`. “Todas” clears it. A non-system role can be activated or deactivated when the actor has `roles.manage`. Borrar appears only when that role has zero accounts.
 
-Accounts are `<details>` rows: name or email, role, active flag, and “Esta sesión” on the current account. The editor changes name, role, an optional new password (“Sin cambio”), and active. Email is read-only. The current account and the last active super admin stay active; the last super admin also stays on that role. With `users.impersonate`, an active account that is not the signed-in person shows “Entrar como esta cuenta”. The banner “Estás viendo la cuenta de {nombre}.” offers “Volver a mi cuenta”. Perfil writes are refused while that banner is up.
+Accounts are `<details>` rows: name or email, role, active flag, and “Esta sesión” on the current account. The editor changes name, role, an optional new password (“Sin cambio”), and active. Email is read-only. The current account and the last active super admin stay active; the last super admin also stays on that role. With `users.impersonate`, an active account that is not the signed-in person shows “Entrar como esta cuenta”. While that view is open, the header stays pinned and shows “Estás viendo la cuenta de {nombre}.” with “Volver a mi cuenta”. The same action is the first item in the account menu and in Más. Perfil and Acceso writes are refused while that banner is up, so a password save cannot replace the admin session.
 
 On Cuentas, the create-account form sits above the list. On Roles y permisos, the role cards and the create-role form sit above the permission matrix. The matrix is editable with `roles.manage`.
 
@@ -458,6 +458,7 @@ Banners:
 | `yo` | No puedes entrar como tu propia cuenta. |
 | `inactiva` | Esa cuenta no está activa. |
 | `ya` | Ya estás viendo otra cuenta. |
+| `vista` | Mientras ves otra cuenta no puedes cambiar el acceso. |
 
 Success: “Cuenta creada.”, “Rol actualizado.”, “Permisos guardados.”, or “Cuenta actualizada.” Empty role filter: “Nadie tiene este rol.”
 
