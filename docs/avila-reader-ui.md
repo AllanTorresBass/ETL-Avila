@@ -439,7 +439,7 @@ Role cards filter `?rol=`. “Todas” clears it. A non-system role can be activ
 
 Accounts are `<details>` rows: name or email, role, active flag, and “Esta sesión” on the current account. The editor changes name, role, an optional new password (“Sin cambio”), and active. Email is read-only. The current account and the last active super admin stay active; the last super admin also stays on that role.
 
-Create-account and create-role forms, and the permission matrix, sit below the list. The matrix is editable with `roles.manage`.
+On Cuentas, the create-account form sits above the list. On Roles y permisos, the role cards and the create-role form sit above the permission matrix. The matrix is editable with `roles.manage`.
 
 Banners:
 
