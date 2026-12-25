@@ -20,6 +20,7 @@ Public doctor names, clinic names, partner names, and the published contact reco
 | [08-visitor-data.md](08-visitor-data.md) | Appointment and contact fields, WhatsApp templates, storage |
 | [09-gaps-and-drift.md](09-gaps-and-drift.md) | Production vs November standards vs local `marketing/` |
 | [10-findings-and-next-steps.md](10-findings-and-next-steps.md) | Prioritized issues and the order of later work |
+| [11-ui-ux-spec.md](11-ui-ux-spec.md) | Implementation-ready UI/UX spec for every public view |
 
 ## Sources used on 25 December 2026
 
