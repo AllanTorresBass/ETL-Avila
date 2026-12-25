@@ -3,17 +3,24 @@
 import confetti from "canvas-confetti";
 import { ChevronDown } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { CONTACT, CONTACT_REQUIREMENTS, DOCUMENT_GROUPS, PARTNERS, WA_URL } from "@/lib/public-content";
+import { WA_URL } from "@/lib/public-content";
+import { visibleRows } from "@/lib/public-site";
 import { contactMessage, openWhatsApp, whatsAppHref } from "@/lib/public-whatsapp";
+import { useAppointment } from "@/components/public/appointment-provider";
 
 export function ContactForm() {
+  const { site } = useAppointment();
+  const contact = site.contact;
+  const requirements = visibleRows(site.contactRequirements);
+  const documents = visibleRows(site.documentGroups);
+  const partners = visibleRows(site.partners);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [type, setType] = useState("Consulta General");
+  const [type, setType] = useState(requirements[0]?.value ?? "Consulta General");
   const [message, setMessage] = useState("");
   const [done, setDone] = useState(false);
-  const [openGroup, setOpenGroup] = useState<string>("titular");
+  const [openGroup, setOpenGroup] = useState<string>(documents[0]?.id ?? "titular");
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,7 +60,7 @@ export function ContactForm() {
       <section className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
           <div className="rounded-3xl border border-white bg-white/90 p-8 shadow-xl backdrop-blur-md lg:col-span-7">
-            <h3 className="mb-6 text-2xl font-light text-[#0A2A6B]">Envíanos tu requerimiento</h3>
+            <h3 className="mb-6 text-2xl font-light text-[#0A2A6B]">{site.copy.contactoFormTitle}</h3>
             {done ? (
               <div className="space-y-4 py-12 text-center">
                 <p className="text-lg font-light text-[#0A2A6B]">¡Mensaje Enviado con Éxito!</p>
@@ -68,14 +75,10 @@ export function ContactForm() {
                   rel="noopener noreferrer"
                   className="inline-flex rounded-full border border-[#033CA0]/30 px-4 py-2 text-xs text-[#033CA0]"
                 >
-                  Abrir WhatsApp (0412-1716058)
+                  Abrir WhatsApp ({contact.phone1})
                 </a>
                 <div>
-                  <button
-                    type="button"
-                    onClick={() => setDone(false)}
-                    className="text-xs text-slate-500 underline"
-                  >
+                  <button type="button" onClick={() => setDone(false)} className="text-xs text-slate-500 underline">
                     Enviar Otro Mensaje
                   </button>
                 </div>
@@ -123,7 +126,7 @@ export function ContactForm() {
                       onChange={(event) => setType(event.target.value)}
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs outline-none focus:ring-2 focus:ring-[#6CC24A]"
                     >
-                      {CONTACT_REQUIREMENTS.map((item) => (
+                      {requirements.map((item) => (
                         <option key={item.value} value={item.value}>
                           {item.label}
                         </option>
@@ -150,23 +153,23 @@ export function ContactForm() {
           </div>
           <div className="space-y-6 lg:col-span-5">
             <div className="space-y-5 rounded-3xl border border-white bg-white/90 p-6 shadow-xl backdrop-blur-md">
-              <h3 className="text-xl font-light text-[#0A2A6B]">Información Directa</h3>
+              <h3 className="text-xl font-light text-[#0A2A6B]">{site.copy.contactoInfoTitle}</h3>
               <div className="space-y-4 text-xs font-light text-slate-700">
                 <p>
                   <span className="block font-medium text-[#0A2A6B]">Sede Principal</span>
-                  {CONTACT.address}
+                  {contact.address}
                 </p>
                 <p>
                   <span className="block font-medium text-[#0A2A6B]">Horario de Atención</span>
-                  {CONTACT.hours}
+                  {contact.hours}
                 </p>
                 <p>
                   <span className="block font-medium text-[#0A2A6B]">Teléfonos Directos</span>
-                  {CONTACT.phone1} / {CONTACT.phone2}
+                  {contact.phone1} / {contact.phone2}
                 </p>
                 <p>
-                  <a href={`mailto:${CONTACT.email}`} className="text-[#033CA0]">
-                    {CONTACT.email}
+                  <a href={`mailto:${contact.email}`} className="text-[#033CA0]">
+                    {contact.email}
                   </a>
                 </p>
                 <a href={WA_URL} target="_blank" rel="noopener noreferrer" className="text-[#033CA0]">
@@ -175,19 +178,12 @@ export function ContactForm() {
               </div>
             </div>
             <div className="h-64 overflow-hidden rounded-3xl border border-white bg-white/90 p-2 shadow-xl backdrop-blur-md">
-              <iframe
-                title="Google Maps Ávila GPS"
-                src={CONTACT.mapsEmbed}
-                className="h-full w-full rounded-2xl border-0"
-                loading="lazy"
-              />
+              <iframe title="Google Maps Ávila GPS" src={contact.mapsEmbed} className="h-full w-full rounded-2xl border-0" loading="lazy" />
             </div>
             <div className="space-y-3 rounded-3xl border border-white bg-white/90 p-6 shadow-xl">
-              <h3 className="text-xl font-light text-[#0A2A6B]">Recaudos para la atención del paciente</h3>
-              <p className="text-xs font-light text-slate-500">
-                Documentación requerida para procesar la cobertura de asegurados y afiliados en consultas o ingresos.
-              </p>
-              {DOCUMENT_GROUPS.map((group) => (
+              <h3 className="text-xl font-light text-[#0A2A6B]">{site.copy.contactoDocsTitle}</h3>
+              <p className="text-xs font-light text-slate-500">{site.copy.contactoDocsBody}</p>
+              {documents.map((group) => (
                 <div key={group.id} className="rounded-2xl border border-slate-100">
                   <button
                     type="button"
@@ -211,9 +207,9 @@ export function ContactForm() {
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-4 sm:px-6">
-        <h2 className="mb-4 text-2xl font-light text-[#0A2A6B]">Nuestra Red de Clientes y Aseguradoras</h2>
+        <h2 className="mb-4 text-2xl font-light text-[#0A2A6B]">{site.copy.contactoPartnersTitle}</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {PARTNERS.map((item) => (
+          {partners.map((item) => (
             <div key={item.name} className="rounded-xl border border-slate-100 bg-white p-3 text-center shadow-sm">
               <h5 className="truncate text-xs font-normal text-[#0A2A6B]">{item.name}</h5>
               <span className="block text-[10px] font-light text-slate-400">{item.sector}</span>

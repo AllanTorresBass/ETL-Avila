@@ -1,4 +1,4 @@
-/** Compile-time public catalogs copied from the 25 December 2026 gpsavila.com inventory. */
+/** Seed catalogs copied from the 25 December 2026 gpsavila.com inventory. Live pages read the published Neon snapshot, and fall back here when that row is missing. */
 
 export const WA_NUMBER = "584121716058";
 export const WA_URL = `https://wa.me/${WA_NUMBER}`;

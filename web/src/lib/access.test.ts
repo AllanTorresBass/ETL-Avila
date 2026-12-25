@@ -29,6 +29,13 @@ test("staff home is /inicio and / is not a reader path", () => {
   assert.equal(canAccessPath(["personas.read"], "/"), false);
 });
 
+test("contenido stays behind contenido.manage", () => {
+  assert.equal(canAccessPath(["contenido.manage"], "/contenido"), true);
+  assert.equal(canAccessPath(["contenido.manage"], "/contenido/equipo"), true);
+  assert.equal(canAccessPath(["personas.read"], "/contenido"), false);
+  assert.equal(canAccessPath(["medicos.read"], "/contenido/vista-previa"), false);
+});
+
 test("cuentas answers for facturas or paneles", () => {
   assert.equal(canAccessPath(["facturas.read"], "/api/v1/cuentas"), true);
   assert.equal(canAccessPath(["paneles.read"], "/api/v1/cuentas"), true);

@@ -8,6 +8,7 @@ import {
   FileStack,
   FileText,
   FlaskConical,
+  Globe,
   Home,
   Layers,
   Receipt,
@@ -128,6 +129,14 @@ export const ESTADO_DATOS: Destination = {
   permission: "paneles.read",
   icon: Activity,
 };
+export const CONTENIDO: Destination = {
+  href: "/contenido",
+  label: "Sitio público",
+  hint: "Textos y catálogos que ve el visitante",
+  permission: "contenido.manage",
+  icon: Globe,
+};
+
 export const ACCESO: Destination = {
   href: "/usuarios",
   label: "Cuentas del equipo",
@@ -184,6 +193,7 @@ export const NAV: NavEntry[] = [
     groups: [{ items: [FACTURAS, AUTORIZACIONES, DOCUMENTOS] }],
   },
   { kind: "link", item: POR_CONFIRMAR },
+  { kind: "link", item: CONTENIDO },
   {
     kind: "menu",
     id: "reportes",

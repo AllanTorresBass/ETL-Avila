@@ -26,6 +26,7 @@ const STAFF_PREFIXES = [
   "/revision",
   "/usuarios",
   "/citas",
+  "/contenido",
   "/sign-up",
 ];
 

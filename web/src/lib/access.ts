@@ -13,6 +13,7 @@ export const PERMISSIONS = [
   "users.manage",
   "roles.manage",
   "users.impersonate",
+  "contenido.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -60,6 +61,7 @@ const READER_GATES = [
   { prefix: "/api/v1/etl", gate: "paneles.read" },
   { prefix: "/etl", gate: "paneles.read" },
   { prefix: "/api/v1/cuentas", gate: "cuentas" },
+  { prefix: "/contenido", gate: "contenido.manage" },
 ] as const;
 
 type PathGate = Permission | "cuentas" | "session";
@@ -88,6 +90,15 @@ export const READER_ENTRY_PATHS = [
   "/documentos/00000000-0000-0000-0000-000000000000",
   "/revision",
   "/usuarios",
+  "/contenido",
+  "/contenido/vista-previa",
+  "/contenido/contacto",
+  "/contenido/inicio",
+  "/contenido/nosotros",
+  "/contenido/servicios",
+  "/contenido/equipo",
+  "/contenido/aliados",
+  "/contenido/formularios",
   "/citas",
   "/citas/nueva",
   "/citas/00000000-0000-0000-0000-000000000000",

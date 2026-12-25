@@ -1,8 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import type { PublicSiteDocument } from "@/lib/public-site";
 
 type AppointmentState = {
+  site: PublicSiteDocument;
   open: boolean;
   service?: string;
   specialist?: string;
@@ -12,7 +14,7 @@ type AppointmentState = {
 
 const AppointmentContext = createContext<AppointmentState | null>(null);
 
-export function AppointmentProvider({ children }: { children: ReactNode }) {
+export function AppointmentProvider({ site, children }: { site: PublicSiteDocument; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [service, setService] = useState<string | undefined>();
   const [specialist, setSpecialist] = useState<string | undefined>();
@@ -28,8 +30,8 @@ export function AppointmentProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ open, service, specialist, openModal, closeModal }),
-    [open, service, specialist, openModal, closeModal],
+    () => ({ site, open, service, specialist, openModal, closeModal }),
+    [site, open, service, specialist, openModal, closeModal],
   );
 
   return <AppointmentContext.Provider value={value}>{children}</AppointmentContext.Provider>;

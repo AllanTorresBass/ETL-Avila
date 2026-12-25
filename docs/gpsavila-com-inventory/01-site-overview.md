@@ -8,7 +8,7 @@ Observed on [https://gpsavila.com/](https://gpsavila.com/) on 25 December 2026.
 
 The page is a client-rendered React single-page app. Content is compiled into the JavaScript bundle. There is no database read, no `localStorage`, and no `sessionStorage`. A live check of both stores after load returned an empty key list.
 
-The site does not share a login with the staff reader, the patient portal, or the doctor portal. Those surfaces live in [`web/`](../../web/) and are indexed in [../avila-ui.md](../avila-ui.md). Marketing never writes to Neon or Blob. A public appointment does not create an `avila.cita`.
+The site does not share a login with the staff reader, the patient portal, or the doctor portal. Those surfaces live in [`web/`](../../web/) and are indexed in [../avila-ui.md](../avila-ui.md). Visitor forms never write to Neon or Blob. Staff CMS writes public marketing content only. A public appointment does not create an `avila.cita`.
 
 ```mermaid
 flowchart LR

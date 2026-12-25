@@ -1,30 +1,30 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { DOCTORS, DOCTOR_CATEGORIES, isDoctorCategory, unsplashPhoto, type DoctorCategory } from "@/lib/public-content";
+import { unsplashPhoto } from "@/lib/public-content";
+import { directoryHelperText, visibleRows } from "@/lib/public-site";
 import { useAppointment } from "@/components/public/appointment-provider";
 
 export function DoctorDirectory({ initialCategory }: { initialCategory?: string }) {
-  const { openModal } = useAppointment();
-  const start: DoctorCategory = initialCategory && isDoctorCategory(initialCategory) ? initialCategory : "Todas";
-  const [category, setCategory] = useState<DoctorCategory>(start);
+  const { openModal, site } = useAppointment();
+  const categories = site.doctorCategories;
+  const start = initialCategory && categories.includes(initialCategory) ? initialCategory : "Todas";
+  const [category, setCategory] = useState(start);
   const [query, setQuery] = useState("");
+  const doctors = visibleRows(site.doctors);
 
   const filtered = useMemo(() => {
     const needle = query.toLowerCase();
-    return DOCTORS.filter((doctor) => {
+    return doctors.filter((doctor) => {
       const categoryOk = category === "Todas" || doctor.category === category;
-      const textOk =
-        doctor.name.toLowerCase().includes(needle) || doctor.specialty.toLowerCase().includes(needle);
+      const textOk = doctor.name.toLowerCase().includes(needle) || doctor.specialty.toLowerCase().includes(needle);
       return categoryOk && textOk;
     });
-  }, [category, query]);
+  }, [category, doctors, query]);
 
   return (
     <section className="mx-auto max-w-6xl space-y-6 px-4 pb-20 sm:px-6">
-      <p className="text-center text-xs text-slate-500">
-        El directorio lista {DOCTORS.length} especialistas. La cifra publicada en Nosotros es 45+.
-      </p>
+      <p className="text-center text-xs text-slate-500">{directoryHelperText(site)}</p>
       <div className="space-y-5 rounded-3xl border border-white bg-white/80 p-6 shadow-xl backdrop-blur-md">
         <input
           type="text"
@@ -34,7 +34,7 @@ export function DoctorDirectory({ initialCategory }: { initialCategory?: string 
           className="w-full rounded-full border border-slate-200 bg-white py-3 pr-4 pl-4 text-xs text-[#0A2A6B] outline-none placeholder:text-slate-400 focus:border-transparent focus:ring-2 focus:ring-[#6CC24A]"
         />
         <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:justify-center">
-          {DOCTOR_CATEGORIES.map((chip) => (
+          {categories.map((chip) => (
             <button
               key={chip}
               type="button"
