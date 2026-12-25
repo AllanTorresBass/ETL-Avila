@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { linkAuthorization, unlinkAuthorizationAction } from "@/app/autorizaciones/actions";
+import { linkAuthorization, unlinkAuthorizationAction } from "@/app/(reader)/autorizaciones/actions";
 import { AuthorizationStatusPill } from "@/components/authorization-status-pill";
 import { EmptyState } from "@/components/empty-state";
 import { KpiCard } from "@/components/kpi-card";

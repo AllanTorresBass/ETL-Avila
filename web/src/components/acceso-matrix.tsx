@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Lock } from "lucide-react";
 import { lockedRolePermissions, type Permission } from "@/lib/access";
-import { saveRoleAction } from "@/app/usuarios/actions";
+import { saveRoleAction } from "@/app/(reader)/usuarios/actions";
 import { cn } from "@/lib/utils";
 
 type MatrixRole = { code: string; name_es: string };

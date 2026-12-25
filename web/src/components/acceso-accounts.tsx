@@ -3,7 +3,7 @@ import { EmptyState } from "@/components/empty-state";
 import type { RoleRow } from "@/lib/role-data";
 import type { StaffUserRow } from "@/lib/user-data";
 import { cn } from "@/lib/utils";
-import { createUser, updateUser } from "@/app/usuarios/actions";
+import { createUser, updateUser } from "@/app/(reader)/usuarios/actions";
 import { startImpersonation } from "@/app/impersonation-actions";
 
 export const fieldClass =

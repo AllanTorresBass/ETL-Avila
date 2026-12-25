@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import { LoaderCircle, LogIn, MessageCircle, Smartphone } from "lucide-react";
 import { startMedicoImpersonation } from "@/app/medico/impersonation-actions";
-import { manageMedicoAccess } from "@/app/medicos/[id]/medico-access-actions";
+import { manageMedicoAccess } from "@/app/(reader)/medicos/[id]/medico-access-actions";
 
 type Props = {
   medicoId: string;

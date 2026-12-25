@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronDown, ShieldPlus } from "lucide-react";
 import type { RoleRow } from "@/lib/role-data";
 import { cn } from "@/lib/utils";
-import { createRoleAction, deleteRoleAction, setRoleActiveAction } from "@/app/usuarios/actions";
+import { createRoleAction, deleteRoleAction, setRoleActiveAction } from "@/app/(reader)/usuarios/actions";
 import { fieldClass, summaryClass } from "@/components/acceso-accounts";
 
 function accountCount(count: number): string {

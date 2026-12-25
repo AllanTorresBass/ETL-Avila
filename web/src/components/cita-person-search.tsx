@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { searchPatientsAction } from "@/app/citas/actions";
+import { searchPatientsAction } from "@/app/(reader)/citas/actions";
 import type { PersonMatch, PersonSearch } from "@/lib/cita-data";
 
 const fieldClass =

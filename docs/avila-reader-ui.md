@@ -10,15 +10,15 @@ Examples use route patterns and field names. They do not include patient names, 
 
 Ávila GPS · Lector is the Spanish staff app for the person-centered invoice archive. It is a server-rendered Next.js app. Screens call a data function in `web/src/lib/*-data.ts`. The same functions back `/api/v1`. There is no client cache library and no public form.
 
-A session cookie gates every route except `/sign-in`. `web/src/proxy.ts` sends a missing session to `/sign-in` and keeps the attempted path in `?next=` when that path is not `/`. A signed-in user without the route’s permission is sent to `/forbidden`. `/sign-up` only redirects to `/sign-in`.
+A session cookie gates staff routes. `web/src/proxy.ts` leaves the public marketing paths (`/`, `/nosotros`, `/servicios`, `/equipo-medico`, `/contacto`), `/sign-in`, `/portal/entrar`, and `/medico/entrar` open. A missing staff session on `/inicio`, `/personas`, and the other staff prefixes goes to `/sign-in` and keeps the attempted path in `?next=` when that path is not `/inicio`. A signed-in user without the route’s permission is sent to `/forbidden`. `/sign-up` only redirects to `/sign-in`. Anonymous unknown paths fall through to the public Spanish 404.
 
-`/` is the Inicio page (section 6.1): a person search, what needs attention today, and three shortcuts. A successful sign-in with no `next` lands on `/`. A signed-in visit to `/sign-in` and “Volver al inicio” on `/forbidden` also open `/`. `landingPath()` in `web/src/lib/access.ts` is not called by these entry points.
+`/` is the public home. `/inicio` is the Inicio page (section 6.1): a person search, what needs attention today, and three shortcuts. A successful sign-in with no `next` lands on `/inicio`. A signed-in visit to `/sign-in` and “Volver al inicio” on `/forbidden` also open `/inicio`. Signed-in staff who open `/` see the public home. `landingPath()` in `web/src/lib/access.ts` is not called by these entry points.
 
 Navigation is defined once in `web/src/lib/navigation.ts` and feeds the desktop left sidebar and the phone tab bar. Destinations are grouped by intent (Agenda, Facturación, Reportes). On a phone, up to four primary tabs stay one tap away; everything else sits behind “Más”.
 
 ```mermaid
 flowchart TD
-  signIn["/sign-in"] --> home["/ Inicio"]
+  signIn["/sign-in"] --> home["/inicio Inicio"]
   home --> sidebar["Desktop sidebar: Inicio, Personas, Agenda, Facturación, Por confirmar, Reportes"]
   home --> tabs["Phone tabs: Inicio, Personas, Citas, Facturas plus Más"]
   account["Account menu"] --> acceso["/usuarios Cuentas del equipo"]
@@ -28,7 +28,7 @@ flowchart TD
 
 ## 2. Chrome
 
-Shared chrome is `web/src/app/layout.tsx`, `web/src/components/site-sidebar.tsx`, `web/src/components/site-header.tsx`, `web/src/components/mobile-tab-bar.tsx`, shared rows in `web/src/components/nav-destination.tsx`, and the destination list in `web/src/lib/navigation.ts`.
+Shared chrome is `web/src/app/(reader)/layout.tsx`, `web/src/components/site-sidebar.tsx`, `web/src/components/site-header.tsx`, `web/src/components/mobile-tab-bar.tsx`, shared rows in `web/src/components/nav-destination.tsx`, and the destination list in `web/src/lib/navigation.ts`. The root layout only sets `html`, `body`, and Montserrat.
 
 **What.** A skip link “Saltar al contenido”, a signed-in desktop left sidebar, a slim sticky top bar (utilities), the page, a bottom tab bar on phones, and a footer: “Ávila GPS · Uso interno del equipo…”.
 
@@ -38,7 +38,7 @@ Shared chrome is `web/src/app/layout.tsx`, `web/src/components/site-sidebar.tsx`
 
 **Why.** Plain Spanish labels with a one-line hint ask the reader to recognize a place, not to learn the system’s vocabulary. The sidebar keeps wayfinding visible on desktop; the footer states the privacy rule for backup paths.
 
-The wordmark is a green dot plus “Ávila GPS”. Signed in on desktop, it lives in the sidebar and links to `/`. Below `lg` (and when signed out), it lives in the header. Signed out, it links to `/sign-in`. On `/sign-in` the bar shows the theme control and no “Entrar” pill. Elsewhere, a signed-out visitor sees “Entrar”.
+The wordmark is a green dot plus “Ávila GPS”. Signed in on desktop, it lives in the sidebar and links to `/inicio`. Below `lg` (and when signed out), it lives in the header. Signed out, it links to `/sign-in`. On `/sign-in` the bar shows the theme control and no “Entrar” pill. Elsewhere, a signed-out visitor sees “Entrar”.
 
 ### 2.1 Destinations
 
@@ -46,7 +46,7 @@ The wordmark is a green dot plus “Ávila GPS”. Signed in on desktop, it live
 
 | Placement | Label | Route | Permission |
 | --- | --- | --- | --- |
-| Top-level | Inicio | `/` | signed-in |
+| Top-level | Inicio | `/inicio` | signed-in |
 | Top-level | Personas | `/personas` | `personas.read` |
 | Agenda | Citas, Nueva cita | `/citas`, `/citas/nueva` | `citas.read` |
 | Agenda · Médicos y servicios | Médicos, Especialidades, Estudios | `/medicos`, `/especialidades`, `/estudios` | matching `*.read` |
@@ -55,7 +55,7 @@ The wordmark is a green dot plus “Ávila GPS”. Signed in on desktop, it live
 | Reportes | Resumen del negocio, Informe, Estado de los datos | `/bi`, `/informe`, `/etl` | `paneles.read` |
 | Account menu | Cuentas del equipo | `/usuarios` | `users.manage` |
 
-Route gates in section 3 are unchanged. `activeHrefFor` picks the longest matching href so `/citas/nueva` lights Nueva cita, not Citas. `/` matches only itself.
+Route gates in section 3 are unchanged. `activeHrefFor` picks the longest matching href so `/citas/nueva` lights Nueva cita, not Citas. `/inicio` matches only itself.
 
 ### 2.2 Desktop and phone navigation
 
@@ -107,7 +107,7 @@ Route gates, first match wins:
 | `/estudios` | `estudios.read` |
 | `/especialidades` | `especialidades.read` |
 | `/etl`, `/bi`, `/informe` | `paneles.read` |
-| `/`, `/forbidden` | signed-in session |
+| `/inicio`, `/forbidden` | signed-in session |
 | `/api/v1/cuentas` | `facturas.read` or `paneles.read` |
 
 An unknown path is denied. API denials are JSON (`unauthorized`, `forbidden`, `unavailable`). Page denials redirect.
@@ -217,7 +217,7 @@ A submitted action shows a `role="status"` or `role="alert"` banner, or redirect
 
 **Entity row.** A `rounded-2xl` row: title, optional pills, meta, optional trailing count. With `href`, the title is a brand link and the row lifts on hover.
 
-**Breadcrumbs.** “Migas de pan”. The last crumb is the current page. Detail screens start at Inicio (`/`, which redirects to `/etl`), then the list, then the record.
+**Breadcrumbs.** “Migas de pan”. The last crumb is the current page. Detail screens start at Inicio (`/inicio`), then the list, then the record.
 
 **Section nav.** Horizontal pills `label (count)` pointing at `#id`. Hidden when fewer than two sections have a count. On a factura it is also hidden unless the related counts sum to more than 8.
 
@@ -267,9 +267,15 @@ Panels then use `DashboardTabs`: one visible panel, a count on the tab, a title,
 
 **Why.** The denial is a page, not a blank 403, and it names who can change the role.
 
-#### `/`
+#### `/inicio`
 
-Redirects to `/etl`. It does not consult `landingPath()`.
+**What.** A person search, what needs attention today, and shortcuts. It does not consult `landingPath()`.
+
+**Where.** Staff home after sign-in.
+
+**When.** A signed-in staff session opens Inicio.
+
+**Why.** `/` is the public home. Staff wayfinding uses `/inicio`.
 
 ### 6.2 Panels
 
@@ -576,7 +582,7 @@ Fields: patient search, day (today in Caracas), start `09:00`, end `09:30`, plac
 
 These are what the source does today. They are not a redesign.
 
-- The logo, `/`, a signed-in visit to `/sign-in`, and “Volver al lector” all open `/etl`. `landingPath()` is unused by those entry points. The three seeded roles all have `paneles.read`, so they can open `/etl`. A future role without that permission would bounce from those links to `/forbidden`.
+- The logo, a signed-in visit to `/sign-in`, and “Volver al inicio” open `/inicio`. `/` is the public home. `landingPath()` is unused by those entry points.
 - Acceso sits outside the sidebar groups. On desktop it is only in the account menu. On a phone it is only in the Más sheet footer.
 - ETL, Negocio, and Informe are in the sidebar Reportes group and again in the dashboard switcher.
 - A search shorter than two characters is ignored. The field still accepts the character. The server query becomes empty.

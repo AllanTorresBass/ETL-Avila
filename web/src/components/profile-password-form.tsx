@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { changePassword } from "@/app/perfil/actions";
+import { changePassword } from "@/app/(reader)/perfil/actions";
 import { cardClass, fieldClass, primaryButton } from "@/components/profile-ui";
 import { PASSWORD_MAX, PASSWORD_MIN, passwordStrength } from "@/lib/profile-rules";
 import { cn } from "@/lib/utils";

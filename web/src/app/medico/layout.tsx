@@ -11,7 +11,7 @@ export default async function MedicoPortalLayout({ children }: { children: React
     : null;
 
   return (
-    <div data-screen="medico" className="mx-auto w-full max-w-4xl">
+    <div data-screen="medico" className="mx-auto w-full max-w-4xl px-4 pt-8 pb-12 sm:px-6">
       {medico?.actor ? (
         <div className="mb-6 rounded-2xl border border-border bg-warning-soft px-4 py-3 text-warning sm:px-5">
           <form action={stopMedicoImpersonation} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

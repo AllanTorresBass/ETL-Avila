@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { LoaderCircle, Smartphone } from "lucide-react";
-import { manageClientAccess } from "@/app/personas/[id]/client-access-actions";
+import { manageClientAccess } from "@/app/(reader)/personas/[id]/client-access-actions";
 
 type Props = {
   personId: string;
