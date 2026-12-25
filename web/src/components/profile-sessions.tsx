@@ -1,5 +1,5 @@
 import { Laptop } from "lucide-react";
-import { closeOtherSessionsAction, closeSessionAction } from "@/app/perfil/actions";
+import { closeOtherSessionsAction, closeSessionAction } from "@/app/(reader)/perfil/actions";
 import { cardClass, dangerButton, secondaryButton } from "@/components/profile-ui";
 import { formatDateTime } from "@/lib/format-metrics";
 import type { SessionRow } from "@/lib/profile-data";

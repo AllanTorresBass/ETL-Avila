@@ -7,12 +7,42 @@ import { MEDICO_SESSION_COOKIE, medicoFromTokenHash } from "@/lib/medico-session
 import { userFromTokenHash } from "@/lib/session-db";
 import { hashSessionToken, SESSION_COOKIE } from "@/lib/session-token";
 
+const PUBLIC_MARKETING = new Set(["/", "/nosotros", "/servicios", "/equipo-medico", "/contacto"]);
+
+const STAFF_PREFIXES = [
+  "/inicio",
+  "/forbidden",
+  "/perfil",
+  "/etl",
+  "/bi",
+  "/informe",
+  "/personas",
+  "/facturas",
+  "/autorizaciones",
+  "/medicos",
+  "/estudios",
+  "/especialidades",
+  "/documentos",
+  "/revision",
+  "/usuarios",
+  "/citas",
+  "/sign-up",
+];
+
 function isPublic(pathname: string) {
   return pathname === "/sign-in" || pathname.startsWith("/sign-in/");
 }
 
+function isPublicMarketing(pathname: string) {
+  return PUBLIC_MARKETING.has(pathname);
+}
+
 function isApi(pathname: string) {
   return pathname.startsWith("/api/");
+}
+
+function isStaffPath(pathname: string) {
+  return STAFF_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
 function isPortalPublic(pathname: string) {
@@ -96,7 +126,7 @@ function redirectToSignIn(request: NextRequest) {
   url.pathname = "/sign-in";
   url.search = "";
   const next = request.nextUrl.pathname;
-  if (next !== "/" && next !== "/sign-in") {
+  if (next !== "/inicio" && next !== "/sign-in") {
     url.searchParams.set("next", next);
   }
   return NextResponse.redirect(url);
@@ -119,10 +149,15 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
   if (isPublic(pathname)) return NextResponse.next();
+  if (isPublicMarketing(pathname)) return NextResponse.next();
   if (isPortalPublic(pathname)) return NextResponse.next();
   if (isPortal(pathname)) return gatePortal(request);
   if (isMedicoPublic(pathname)) return NextResponse.next();
   if (isMedicoPortal(pathname)) return gateMedico(request);
+
+  if (!isStaffPath(pathname) && !isApi(pathname)) {
+    return NextResponse.next();
+  }
 
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   if (!token) return redirectToSignIn(request);

@@ -22,7 +22,7 @@ import { HelpToggle } from "@/components/help-toggle";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { NotificationBell } from "@/components/notification-bell";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { signOut } from "@/app/sign-in/actions";
+import { signOut } from "@/app/(reader)/sign-in/actions";
 
 const menuContentClass =
   "z-50 w-80 max-w-[calc(100vw-2rem)] origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-2xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95";
@@ -149,7 +149,7 @@ export function SiteHeader({ user }: SiteHeaderProps) {
       <header className="site-header sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
         <div className="@container flex h-16 items-center gap-3 px-4 max-[359px]:gap-2 max-[359px]:px-3 sm:px-6">
           <Link
-            href={user ? "/" : "/sign-in"}
+            href={user ? "/inicio" : "/sign-in"}
             className={cn(
               "mr-1 flex min-h-11 shrink-0 items-center gap-2.5 rounded-full pr-2 text-base font-semibold tracking-tight whitespace-nowrap text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
               user && "lg:hidden",

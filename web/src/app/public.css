@@ -1,0 +1,33 @@
+.public-site {
+  background: #f4f8fc;
+  color: #0a2a6b;
+  font-family: var(--font-sans), Montserrat, sans-serif;
+}
+
+.public-site .btn-green-gradient {
+  background: linear-gradient(135deg, #6cc24a 0%, #0f7a33 100%);
+  color: #fff;
+  box-shadow: 0 8px 20px -4px #6cc24a66;
+  transition: 0.3s ease;
+}
+
+.public-site .btn-green-gradient:hover {
+  background: linear-gradient(135deg, #78d154 0%, #128a3a 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -4px #6cc24a88;
+  filter: none;
+}
+
+@keyframes public-ecg {
+  0% {
+    stroke-dashoffset: 240;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.public-site .animate-ecg {
+  stroke-dasharray: 240;
+  animation: public-ecg 2.5s linear infinite;
+}

@@ -252,7 +252,7 @@ export function SiteSidebar({ user }: SiteSidebarProps) {
         )}
       >
         <Link
-          href="/"
+          href="/inicio"
           className={cn(
             "flex min-h-11 items-center gap-2.5 rounded-full text-base font-semibold tracking-tight text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
             collapsed && "justify-center px-0",

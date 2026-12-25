@@ -24,6 +24,11 @@ test("seeded lector can read and create citas but not manage them", () => {
   assert.equal(can(lector, "citas.manage"), false);
 });
 
+test("staff home is /inicio and / is not a reader path", () => {
+  assert.equal(canAccessPath(["personas.read"], "/inicio"), true);
+  assert.equal(canAccessPath(["personas.read"], "/"), false);
+});
+
 test("cuentas answers for facturas or paneles", () => {
   assert.equal(canAccessPath(["facturas.read"], "/api/v1/cuentas"), true);
   assert.equal(canAccessPath(["paneles.read"], "/api/v1/cuentas"), true);

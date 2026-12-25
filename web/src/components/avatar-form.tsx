@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { removeAvatar, uploadAvatar } from "@/app/perfil/actions";
+import { removeAvatar, uploadAvatar } from "@/app/(reader)/perfil/actions";
 import { UserAvatar } from "@/components/user-avatar";
 import { dangerButton, primaryButton, secondaryButton } from "@/components/profile-ui";
 import { AVATAR_MAX_BYTES } from "@/lib/avatar-rules";

@@ -19,7 +19,7 @@ import {
 import type { SessionUser } from "@/lib/session-db";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { signOut } from "@/app/sign-in/actions";
+import { signOut } from "@/app/(reader)/sign-in/actions";
 
 function DrawerLink({
   item,

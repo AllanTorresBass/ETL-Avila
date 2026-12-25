@@ -6,8 +6,8 @@ import { destinationsOf, INICIO, navFor } from "@/lib/navigation";
 import { NAME_MAX } from "@/lib/profile-rules";
 import type { ProfileRow } from "@/lib/profile-data";
 import type { SessionUser } from "@/lib/session-db";
-import { signOut } from "@/app/sign-in/actions";
-import { updateProfile } from "@/app/perfil/actions";
+import { signOut } from "@/app/(reader)/sign-in/actions";
+import { updateProfile } from "@/app/(reader)/perfil/actions";
 import { AvatarForm } from "@/components/avatar-form";
 import { cardClass, fieldClass, primaryButton, secondaryButton } from "@/components/profile-ui";
 

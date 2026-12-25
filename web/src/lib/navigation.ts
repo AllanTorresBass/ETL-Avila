@@ -30,7 +30,7 @@ export interface Destination {
 }
 
 export const INICIO: Destination = {
-  href: "/",
+  href: "/inicio",
   label: "Inicio",
   hint: "Lo más importante de hoy",
   permission: null,
@@ -198,7 +198,7 @@ const MOBILE_TAB_CANDIDATES: Destination[] = [INICIO, PERSONAS, CITAS, FACTURAS,
 export const MOBILE_TAB_COUNT = 4;
 
 export function isCurrent(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
+  if (href === "/inicio") return pathname === "/inicio";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

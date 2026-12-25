@@ -67,7 +67,7 @@ type PathGate = Permission | "cuentas" | "session";
 const HOME_CANDIDATES = ["/etl", "/personas", "/facturas", "/citas", "/usuarios"] as const;
 
 export const READER_ENTRY_PATHS = [
-  "/",
+  "/inicio",
   "/forbidden",
   "/perfil",
   "/etl",
@@ -141,7 +141,7 @@ export function lockedRolePermissions(roleCode: string): Permission[] {
 }
 
 export function permissionForPath(pathname: string): PathGate | null {
-  if (pathname === "/" || pathname === "/forbidden") return "session";
+  if (pathname === "/inicio" || pathname === "/forbidden") return "session";
   if (pathname === "/perfil" || pathname.startsWith("/perfil/")) return "session";
   if (pathname.startsWith("/api/avatar/")) return "session";
   if (pathname === "/api/notifications") return "session";
