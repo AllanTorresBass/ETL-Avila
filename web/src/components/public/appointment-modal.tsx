@@ -3,14 +3,13 @@
 import confetti from "canvas-confetti";
 import { X } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { APPOINTMENT_SERVICES, DOCTORS } from "@/lib/public-content";
 import { appointmentMessage, openWhatsApp, whatsAppHref } from "@/lib/public-whatsapp";
+import { visibleRows, type PublicAppointmentService, type PublicDoctor } from "@/lib/public-site";
 import { useAppointment } from "@/components/public/appointment-provider";
 
-function initialServiceId(service?: string) {
-  return service && APPOINTMENT_SERVICES.some((item) => item.id === service)
-    ? service
-    : APPOINTMENT_SERVICES[0].id;
+function initialServiceId(services: PublicAppointmentService[], service?: string) {
+  if (service && services.some((item) => item.id === service)) return service;
+  return services[0]?.id ?? "";
 }
 
 function AppointmentForm({
@@ -22,16 +21,21 @@ function AppointmentForm({
   initialDoctor?: string;
   onClose: () => void;
 }) {
-  const [serviceId, setServiceId] = useState(initialServiceId(initialService));
+  const { site } = useAppointment();
+  const services = visibleRows(site.appointmentServices);
+  const doctors = visibleRows(site.doctors);
+  const specialist =
+    initialDoctor && doctors.some((item) => item.name === initialDoctor) ? initialDoctor : "";
+  const [serviceId, setServiceId] = useState(initialServiceId(services, initialService));
   const [modality, setModality] = useState<"home" | "clinic">("home");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [cedula, setCedula] = useState("");
   const [date, setDate] = useState("");
-  const [doctor, setDoctor] = useState(initialDoctor ?? "");
+  const [doctor, setDoctor] = useState(specialist);
   const [done, setDone] = useState(false);
 
-  const serviceLabel = APPOINTMENT_SERVICES.find((item) => item.id === serviceId)?.label ?? serviceId;
+  const serviceLabel = services.find((item) => item.id === serviceId)?.label ?? serviceId;
   const body = appointmentMessage({
     name,
     phone,
@@ -72,7 +76,7 @@ function AppointmentForm({
           rel="noopener noreferrer"
           className="inline-flex rounded-full border border-[#033CA0]/30 px-4 py-2 text-xs text-[#033CA0]"
         >
-          Abrir WhatsApp (0412-1716058)
+          Abrir WhatsApp ({site.contact.phone1})
         </a>
         <button type="button" onClick={onClose} className="btn-green-gradient rounded-full px-5 py-2.5 text-xs text-white">
           Cerrar
@@ -91,7 +95,7 @@ function AppointmentForm({
           onChange={(event) => setServiceId(event.target.value)}
           className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-[#0A2A6B] outline-none focus:ring-2 focus:ring-[#6CC24A]"
         >
-          {APPOINTMENT_SERVICES.map((item) => (
+          {services.map((item) => (
             <option key={item.id} value={item.id}>
               {item.label}
             </option>
@@ -176,7 +180,7 @@ function AppointmentForm({
           className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-[#6CC24A]"
         >
           <option value="">-- Triaje por Ávila GPS --</option>
-          {DOCTORS.map((item) => (
+          {doctors.map((item: PublicDoctor) => (
             <option key={item.id} value={item.name}>
               {item.name} · {item.specialty}
             </option>

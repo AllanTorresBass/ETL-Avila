@@ -9,7 +9,7 @@ import { useAppointment } from "@/components/public/appointment-provider";
 
 export function PublicSiteHeader() {
   const pathname = usePathname();
-  const { openModal } = useAppointment();
+  const { openModal, site } = useAppointment();
   const [scrolled, setScrolled] = useState(false);
   const [drawer, setDrawer] = useState(false);
 
@@ -55,7 +55,7 @@ export function PublicSiteHeader() {
         </nav>
         <div className="hidden items-center gap-3 sm:flex">
           <a
-            href="tel:0412-1716058"
+            href={`tel:${site.contact.phone1}`}
             className="rounded-full p-2 text-slate-600 transition-colors hover:bg-white/60 hover:text-[#033CA0]"
             title="Llamar a Ávila GPS"
           >

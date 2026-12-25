@@ -1,19 +1,23 @@
 import type { Metadata } from "next";
 import { ContactForm } from "@/components/public/contact-form";
 import { PageBanner } from "@/components/public/page-banner";
+import { getPublishedPublicSite } from "@/lib/public-site-data";
 
-export const metadata: Metadata = {
-  title: "Contacto · Ávila GPS",
-  description: "Escríbenos, llámanos o visítanos en C.C. Las Acacias, Valera.",
-};
+export const dynamic = "force-dynamic";
 
-export default function Page() {
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getPublishedPublicSite();
+  return {
+    title: "Contacto · Ávila GPS",
+    description: site.copy.contactoBannerSubtitle,
+  };
+}
+
+export default async function Page() {
+  const site = await getPublishedPublicSite();
   return (
     <div>
-      <PageBanner
-        title="Estamos a tu disposición en Valera y en todo el país"
-        subtitle="Escríbenos, llámanos o visítanos en nuestra sede en C.C. Las Acacias. Tu salud no puede esperar."
-      />
+      <PageBanner title={site.copy.contactoBannerTitle} subtitle={site.copy.contactoBannerSubtitle} />
       <ContactForm />
     </div>
   );

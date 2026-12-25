@@ -5,11 +5,15 @@ import { PublicSiteFooter } from "@/components/public/site-footer";
 import { PublicSiteHeader } from "@/components/public/site-header";
 import { Splash } from "@/components/public/splash";
 import { WhatsAppFab } from "@/components/public/whatsapp-fab";
+import { getPublishedPublicSite } from "@/lib/public-site-data";
 import "../public.css";
 
-export default function PublicLayout({ children }: { children: React.ReactNode }) {
+export const dynamic = "force-dynamic";
+
+export default async function PublicLayout({ children }: { children: React.ReactNode }) {
+  const site = await getPublishedPublicSite();
   return (
-    <AppointmentProvider>
+    <AppointmentProvider site={site}>
       <div className="public-site relative flex min-h-screen flex-col">
         <Splash />
         <HashScroll />

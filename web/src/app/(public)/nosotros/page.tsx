@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
 import { NosotrosPage } from "@/components/public/nosotros-page";
+import { getPublishedPublicSite } from "@/lib/public-site-data";
 
-export const metadata: Metadata = {
-  title: "Nosotros · Ávila GPS",
-  description: "Gestión Profesional de Salud Ávila C.A. Atención médica integral en Valera y todo el país.",
-};
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getPublishedPublicSite();
+  return {
+    title: "Nosotros · Ávila GPS",
+    description: site.copy.nosotrosBannerSubtitle,
+  };
+}
 
 export default function Page() {
   return <NosotrosPage />;

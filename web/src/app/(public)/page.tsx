@@ -7,6 +7,8 @@ export const metadata: Metadata = {
     "Ávila GPS ofrece atención médica integral, telemedicina 24/7, consultas en el hogar, laboratorio a domicilio y cirugías electivas.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default function PublicHomePage() {
   return <HomePage />;
 }

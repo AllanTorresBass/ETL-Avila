@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { PARTNERS, isInsurerSector } from "@/lib/public-content";
+import { isInsurerSector } from "@/lib/public-content";
+import { visibleRows, type PublicPartner } from "@/lib/public-site";
+import { useAppointment } from "@/components/public/appointment-provider";
 
 const FILTERS = [
   { key: "all", label: "Todos" },
@@ -12,17 +14,19 @@ const FILTERS = [
 ] as const;
 
 export function PartnerCarousel() {
+  const { site } = useAppointment();
+  const partners = visibleRows(site.partners);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("all");
   const [slide, setSlide] = useState(0);
 
   const filtered = useMemo(() => {
-    if (filter === "insurers") return PARTNERS.filter((item) => isInsurerSector(item.sector));
-    if (filter === "companies") return PARTNERS.filter((item) => !isInsurerSector(item.sector));
-    return [...PARTNERS];
-  }, [filter]);
+    if (filter === "insurers") return partners.filter((item) => isInsurerSector(item.sector));
+    if (filter === "companies") return partners.filter((item) => !isInsurerSector(item.sector));
+    return [...partners];
+  }, [filter, partners]);
 
   const slides = useMemo(() => {
-    const pages: (typeof PARTNERS)[number][][] = [];
+    const pages: PublicPartner[][] = [];
     for (let i = 0; i < filtered.length; i += 4) pages.push(filtered.slice(i, i + 4));
     return pages;
   }, [filtered]);
@@ -39,10 +43,8 @@ export function PartnerCarousel() {
     <section className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-2xl font-light text-[#0A2A6B] sm:text-3xl">Compañías Aseguradoras y Empresas</h2>
-          <p className="mt-1 text-xs font-normal text-slate-600 sm:text-sm">
-            Respaldo médico para pólizas de seguros y convenios corporativos.
-          </p>
+          <h2 className="text-2xl font-light text-[#0A2A6B] sm:text-3xl">{site.copy.carouselTitle}</h2>
+          <p className="mt-1 text-xs font-normal text-slate-600 sm:text-sm">{site.copy.carouselBody}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {FILTERS.map((item) => (

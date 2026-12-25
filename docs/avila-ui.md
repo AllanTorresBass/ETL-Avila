@@ -9,7 +9,9 @@ Two interfaces share the brand. They do not share data paths.
 
 The public routes in the Next.js app are `/`, `/nosotros`, `/servicios`, `/equipo-medico`, and `/contacto`. Staff home is `/inicio`. The live host [https://gpsavila.com/](https://gpsavila.com/) stays on Netlify until an ops cutover; that dated inventory remains the production record of the Netlify host. [`marketing/`](../marketing/) stays in the repo and is not the source of truth.
 
-Visitor name, phone, cédula, email, date, and message stay in the public form until submit, then leave only through `https://wa.me/584121716058`. The reader does not collect those fields for WhatsApp. Staff records come from Neon after a signed-in session.
+Public catalogs and page copy come from the published snapshot in `avila.public_site`. Staff with `contenido.manage` edit the draft at `/contenido`, preview it at `/contenido/vista-previa`, and publish when visitors should see the change. [`web/src/lib/public-content.ts`](../web/src/lib/public-content.ts) is the seed and the fallback if that row is missing. Photos stay as they are.
+
+Visitor name, phone, cédula, email, date, and message stay in the public form until submit, then leave only through `https://wa.me/584121716058`. The reader does not collect those fields for WhatsApp. Staff records come from Neon after a signed-in session. Staff CMS writes public marketing content only.
 
 Public chrome also links the three portals on the same host: staff `/sign-in`, patients `/portal/entrar`, and doctors `/medico/entrar`.
 

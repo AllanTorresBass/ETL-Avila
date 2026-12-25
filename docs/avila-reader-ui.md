@@ -19,7 +19,7 @@ Navigation is defined once in `web/src/lib/navigation.ts` and feeds the desktop 
 ```mermaid
 flowchart TD
   signIn["/sign-in"] --> home["/inicio Inicio"]
-  home --> sidebar["Desktop sidebar: Inicio, Personas, Agenda, Facturación, Por confirmar, Reportes"]
+  home --> sidebar["Desktop sidebar: Inicio, Personas, Agenda, Facturación, Por confirmar, Sitio público, Reportes"]
   home --> tabs["Phone tabs: Inicio, Personas, Citas, Facturas plus Más"]
   account["Account menu"] --> acceso["/usuarios Cuentas del equipo"]
   sidebar --> persona["/personas/id dossier"]
@@ -52,6 +52,7 @@ The wordmark is a green dot plus “Ávila GPS”. Signed in on desktop, it live
 | Agenda · Médicos y servicios | Médicos, Especialidades, Estudios | `/medicos`, `/especialidades`, `/estudios` | matching `*.read` |
 | Facturación | Facturas, Autorizaciones, Documentos | `/facturas`, `/autorizaciones`, `/documentos` | matching `*.read` |
 | Top-level | Por confirmar | `/revision` | `revision.review` |
+| Top-level | Sitio público | `/contenido` | `contenido.manage` |
 | Reportes | Resumen del negocio, Informe, Estado de los datos | `/bi`, `/informe`, `/etl` | `paneles.read` |
 | Account menu | Cuentas del equipo | `/usuarios` | `users.manage` |
 
@@ -83,7 +84,7 @@ Seeded in `sql/018_access_roles.sql`. Labels and hints live in `web/src/lib/acce
 
 | Role | Label | Hint | Extra beyond the shared read set |
 | --- | --- | --- | --- |
-| `super_admin` | Super admin | Lectura, revisión, citas y cuentas | `revision.review`, `citas.manage`, `users.manage`, `roles.manage`, `users.impersonate` |
+| `super_admin` | Super admin | Lectura, revisión, citas y cuentas | `revision.review`, `citas.manage`, `users.manage`, `roles.manage`, `users.impersonate`, `contenido.manage` |
 | `revisor` | Revisor | Lectura, revisión y citas | `revision.review`, `citas.manage` |
 | `lector` | Lector | Solo lectura | `citas.read` only. No Revisión, no crear o mover citas, no Acceso |
 
@@ -107,6 +108,7 @@ Route gates, first match wins:
 | `/estudios` | `estudios.read` |
 | `/especialidades` | `especialidades.read` |
 | `/etl`, `/bi`, `/informe` | `paneles.read` |
+| `/contenido` | `contenido.manage` |
 | `/inicio`, `/forbidden` | signed-in session |
 | `/api/v1/cuentas` | `facturas.read` or `paneles.read` |
 
@@ -330,6 +332,10 @@ Inventario links Personas, Facturas, and Documentos. Archivos fuente has no link
 Attention deep links differ from ETL in two places: “Facturas sin titular” opens `/facturas` with no `has_titular` filter, and “Personas con contacto incompleto” opens `/personas` with no contact filter. “Autorizaciones sin factura vinculada” opens `/revision?tipo=autorizacion`. Failed uploads still open `/documentos?upload_status=failed`. Role cases open `/revision`.
 
 Other informe links include `/bi`, `/facturas`, `/revision`, `/autorizaciones?vista=analisis`, `/facturas?role_gap=mismatch`, `/facturas?role_gap=no_ci`, `/autorizaciones?estado=pendiente#lista`, `/medicos`, `/especialidades`, `/revision?tipo=medico`, `/estudios`, `/personas?role=titular`, and `/facturas?has_person=0`. Study and specialty breakdowns link `/estudios?familia=` and `/medicos?especialidad=`.
+
+#### `/contenido`
+
+Permission `contenido.manage`. Hub for the public-site draft: last save, last publish, warnings, Vista previa, Publicar, and Descartar borrador. Section screens are `/contenido/contacto`, `/contenido/inicio`, `/contenido/nosotros`, `/contenido/servicios`, `/contenido/equipo`, `/contenido/aliados`, and `/contenido/formularios`. Save writes the draft only. `/contenido/vista-previa` renders the public components with the draft. Visitors keep seeing the published snapshot. The public doctor list is not `avila.medico`.
 
 ### 6.3 Lists
 

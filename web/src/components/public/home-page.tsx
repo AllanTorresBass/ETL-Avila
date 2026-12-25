@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { HOME_OFFERS, HOME_UNITS, HERO_CHIPS, PROOF_FACTS } from "@/lib/public-content";
 import { useAppointment } from "@/components/public/appointment-provider";
 import { PartnerCarousel } from "@/components/public/partner-carousel";
+import { visibleRows } from "@/lib/public-site";
 
 export function HomePage() {
-  const { openModal } = useAppointment();
+  const { openModal, site } = useAppointment();
+  const copy = site.copy;
 
   return (
     <div>
@@ -22,22 +23,20 @@ export function HomePage() {
         />
         <div className="relative z-20 mx-auto flex w-full max-w-6xl flex-col justify-center px-4 sm:px-6">
           <h1 className="max-w-3xl text-4xl font-light text-white sm:text-6xl lg:text-7xl">
-            Atención médica integral, <span className="text-[#6CC24A]">cuando la necesitas.</span>
+            {copy.homeHeroLead}
+            <span className="text-[#6CC24A]">{copy.homeHeroAccent}</span>
           </h1>
-          <p className="mt-4 max-w-xl text-sm font-light text-white/85 sm:text-base">
-            En Ávila Gestión Profesional de Salud te ofrecemos servicios médicos de calidad, con un enfoque humano,
-            profesional y cercano.
-          </p>
+          <p className="mt-4 max-w-xl text-sm font-light text-white/85 sm:text-base">{copy.homeHeroBody}</p>
           <div className="flex flex-wrap items-center gap-4 pt-6">
             <button type="button" onClick={() => openModal()} className="btn-green-gradient rounded-full px-8 py-3.5 text-xs tracking-wide sm:text-sm">
-              Solicitar atención
+              {copy.homeHeroPrimary}
             </button>
             <Link href="/nosotros" className="rounded-full border border-white/40 bg-white/10 px-8 py-3.5 text-xs text-white backdrop-blur sm:text-sm">
-              Conoce más
+              {copy.homeHeroSecondary}
             </Link>
           </div>
           <div className="mt-8 flex flex-wrap gap-2">
-            {HERO_CHIPS.map((chip) => (
+            {site.heroChips.map((chip) => (
               <span key={chip} className="rounded-2xl border border-white/25 bg-white/10 px-3 py-2 text-xs text-white backdrop-blur">
                 {chip}
               </span>
@@ -49,15 +48,15 @@ export function HomePage() {
       <section className="mx-auto max-w-6xl space-y-8 px-4 py-16 sm:px-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-3xl font-light text-[#0A2A6B] sm:text-4xl">Unidades Médicas Especializadas</h2>
-            <p className="mt-2 text-sm text-slate-600">Diagnóstico de alta precisión y respaldo clínico para tu salud integral y empresarial.</p>
+            <h2 className="text-3xl font-light text-[#0A2A6B] sm:text-4xl">{copy.homeUnitsTitle}</h2>
+            <p className="mt-2 text-sm text-slate-600">{copy.homeUnitsBody}</p>
           </div>
           <Link href="/servicios" className="text-xs font-medium text-[#033CA0]">
-            Explorar unidades
+            {copy.homeUnitsLink}
           </Link>
         </div>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {HOME_UNITS.map((unit) => (
+          {visibleRows(site.homeUnits).map((unit) => (
             <button
               key={unit.id}
               type="button"
@@ -74,19 +73,19 @@ export function HomePage() {
       <section className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-3xl font-light text-[#0A2A6B] sm:text-4xl">¿Qué ofrecemos?</h2>
-            <p className="mt-2 text-sm text-slate-600">Una amplia gama de servicios médicos para ti y tu familia.</p>
+            <h2 className="text-3xl font-light text-[#0A2A6B] sm:text-4xl">{copy.homeOffersTitle}</h2>
+            <p className="mt-2 text-sm text-slate-600">{copy.homeOffersBody}</p>
           </div>
           <Link href="/servicios" className="text-xs font-medium text-[#033CA0]">
-            Ver todos los servicios
+            {copy.homeOffersLink}
           </Link>
         </div>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {HOME_OFFERS.map((item) => (
+          {visibleRows(site.homeOffers).map((item) => (
             <button
               key={item.id}
               type="button"
-              onClick={() => openModal({ service: item.id === "medical-specialties" ? "specialist-consultations" : item.id })}
+              onClick={() => openModal({ service: item.modalServiceId })}
               className="rounded-3xl border border-slate-100 bg-white p-5 text-left shadow-sm"
             >
               <h3 className="text-sm font-medium text-[#0A2A6B]">{item.title}</h3>
@@ -106,10 +105,11 @@ export function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-r from-[#033CA0]/95 via-[#0A2A6B]/85 to-[#033CA0]/70" />
         <div className="relative z-10 mx-auto max-w-6xl space-y-6 px-4 sm:px-6">
           <h2 className="text-3xl font-light text-white sm:text-4xl">
-            ¿Por qué elegirnos? <span className="font-normal text-sky-200">Tu bienestar es nuestra prioridad</span>
+            {copy.homeProofTitle}
+            <span className="font-normal text-sky-200">{copy.homeProofAccent}</span>
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {PROOF_FACTS.map((fact) => (
+            {visibleRows(site.proofFacts).map((fact) => (
               <div key={fact.title} className="rounded-2xl border border-white/30 bg-white/15 p-3.5 backdrop-blur-md">
                 <h4 className="text-xs font-semibold text-white sm:text-sm">{fact.title}</h4>
                 <p className="text-xs font-normal text-sky-100">{fact.text}</p>
@@ -120,8 +120,8 @@ export function HomePage() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <h2 className="text-3xl font-light text-[#0A2A6B] sm:text-4xl">Tu médico siempre contigo</h2>
-        <p className="mt-2 text-sm text-slate-600">Consulta desde donde estés, cuando lo necesites.</p>
+        <h2 className="text-3xl font-light text-[#0A2A6B] sm:text-4xl">{copy.homeTeleTitle}</h2>
+        <p className="mt-2 text-sm text-slate-600">{copy.homeTeleBody}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {["Llamadas", "Chat online", "24/7"].map((chip) => (
             <span key={chip} className="rounded-full bg-white px-4 py-2 text-xs text-[#033CA0] shadow-sm">
@@ -133,10 +133,8 @@ export function HomePage() {
 
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
         <div className="rounded-3xl bg-gradient-to-r from-[#033CA0] via-[#0A2A6B] to-[#0F7A33] p-8 text-white sm:p-12">
-          <h2 className="text-2xl font-light sm:text-3xl">Tu tranquilidad y la de tu familia es nuestra misión principal</h2>
-          <p className="mt-3 max-w-2xl text-sm font-light text-sky-100">
-            Asistencia médica, telemedicina, laboratorio e imágenes a tu alcance en tu hogar o en nuestras instalaciones.
-          </p>
+          <h2 className="text-2xl font-light sm:text-3xl">{copy.homeMissionTitle}</h2>
+          <p className="mt-3 max-w-2xl text-sm font-light text-sky-100">{copy.homeMissionBody}</p>
         </div>
       </section>
 
@@ -146,15 +144,13 @@ export function HomePage() {
 
       <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         <div className="rounded-3xl border border-slate-100 bg-white p-8 text-center shadow-sm">
-          <h2 className="text-2xl font-light text-[#0A2A6B]">Estamos aquí para ti</h2>
-          <p className="mt-2 text-sm text-slate-600">Contáctanos y recibe la atención que mereces. Tu salud no puede esperar.</p>
+          <h2 className="text-2xl font-light text-[#0A2A6B]">{copy.homeCloseTitle}</h2>
+          <p className="mt-2 text-sm text-slate-600">{copy.homeCloseBody}</p>
           <button type="button" onClick={() => openModal()} className="btn-green-gradient mt-6 rounded-full px-5 py-2.5 text-xs">
-            Solicitar atención
+            {copy.homeCloseAction}
           </button>
         </div>
-        <p className="mt-10 text-center text-sm font-light text-slate-500">
-          Revolucionando la atención médica con un enfoque humano, digno y cercano.
-        </p>
+        <p className="mt-10 text-center text-sm font-light text-slate-500">{copy.homeTagline}</p>
       </section>
     </div>
   );
