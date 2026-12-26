@@ -40,7 +40,7 @@ function first(value: string | string[] | undefined): string {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: "Cita de estudio · Mesa · Ávila GPS", description: "Cita de un departamento de estudio." };
+  return { title: "Cita de estudio · Panel · Ávila GPS", description: "Cita de un departamento de estudio." };
 }
 
 export default async function EstudioMesaCitaPage({
@@ -89,7 +89,7 @@ export default async function EstudioMesaCitaPage({
         Volver a {cita.estudio_tipo_name}
       </Link>
       <PageHeader
-        eyebrow="Mesa de estudios"
+        eyebrow="Panel de estudios"
         title={cita.person_name}
         description={`${formatDateEs(cita.day_label)} · ${cita.time_label}–${cita.end_label} · ${cita.estudio_tipo_name}`}
         badges={[{ label: CITA_STATUS_LABELS[cita.status], className: `rounded-full px-3 py-1 text-xs font-medium ${CITA_STATUS_TONES[cita.status]}` }]}

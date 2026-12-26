@@ -105,7 +105,7 @@ export const ESTUDIOS: Destination = {
 };
 export const MESA_ESTUDIOS: Destination = {
   href: "/estudios/mesa",
-  label: "Mesa de estudios",
+  label: "Panel de estudios",
   hint: "Citas y resultados de tu departamento",
   permission: "estudios.read",
   icon: FlaskConical,

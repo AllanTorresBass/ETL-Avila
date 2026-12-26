@@ -19,7 +19,7 @@ import { buildListHref, firstParam, hasActiveFilters, normalizeQuery, omitParam,
 import { isMesaVista, mesaMatchesVista, mesaNeedsAttention, type MesaVista } from "@/lib/mesa-desk";
 
 export const metadata: Metadata = {
-  title: "Mesa de estudios · Ávila GPS",
+  title: "Panel de estudios · Ávila GPS",
   description: "Citas y resultados por departamento de estudio.",
 };
 
@@ -222,7 +222,7 @@ export default async function EstudioMesaPage({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageHeader
           eyebrow="Clínica"
-          title="Mesa de estudios"
+          title="Panel de estudios"
           description="Elige el departamento, abre la cita y sigue el siguiente paso: confirmar, adjuntar el resultado o cerrar."
           help="Solo ves los departamentos asignados a tu cuenta. Super admin ve todos. Las tarjetas de arriba filtran lo que todavía necesita trabajo."
         />
