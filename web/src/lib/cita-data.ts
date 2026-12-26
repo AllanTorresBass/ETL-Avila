@@ -10,6 +10,7 @@ import {
 } from "@/lib/cita-labels";
 import { parseCitaDateWindow, parseCitaDay, todayInCaracas, type CitaDateWindow } from "@/lib/cita-day";
 import { sql } from "@/lib/db";
+import { syncResultadoTipoForCita } from "@/lib/estudio-desk-data";
 
 export { parseCitaDateWindow, parseCitaDay, todayInCaracas, type CitaDateWindow };
 import { likePiece, personSearchPlan } from "@/lib/person-fold";
@@ -760,6 +761,7 @@ export async function reassignCita(input: {
           updated_at = now()
       WHERE id = ${input.id}::uuid
     `;
+    await syncResultadoTipoForCita(input.id, input.servicio);
   }
   return { error: null, id: input.id, day: input.day };
 }
@@ -787,12 +789,14 @@ export async function moveCitaStatus(input: {
     const [row] = await db`SELECT id FROM avila.estudio WHERE id = ${estudioId}::uuid LIMIT 1`;
     if (!row) return { error: "enlace" };
   }
+  const atencionParam = input.status === "realizada" && UUID.test(atencionId) ? atencionId : null;
+  const estudioParam = input.status === "realizada" && UUID.test(estudioId) ? estudioId : null;
   try {
     await db`
       UPDATE avila.cita
       SET status = ${input.status},
-          atencion_id = CASE WHEN ${input.status} = 'realizada' AND ${atencionId} <> '' THEN ${atencionId}::uuid ELSE atencion_id END,
-          estudio_id = CASE WHEN ${input.status} = 'realizada' AND ${estudioId} <> '' THEN ${estudioId}::uuid ELSE estudio_id END,
+          atencion_id = COALESCE(${atencionParam}::uuid, atencion_id),
+          estudio_id = COALESCE(${estudioParam}::uuid, estudio_id),
           updated_at = now()
       WHERE id = ${input.id}::uuid
     `;

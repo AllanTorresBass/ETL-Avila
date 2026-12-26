@@ -51,6 +51,7 @@ const READER_GATES = [
   { prefix: "/api/v1/medicos", gate: "medicos.read" },
   { prefix: "/medicos", gate: "medicos.read" },
   { prefix: "/api/v1/estudios", gate: "estudios.read" },
+  { prefix: "/api/estudio-resultado", gate: "estudios.read" },
   { prefix: "/estudios", gate: "estudios.read" },
   { prefix: "/api/v1/especialidades", gate: "especialidades.read" },
   { prefix: "/especialidades", gate: "especialidades.read" },
@@ -85,6 +86,8 @@ export const READER_ENTRY_PATHS = [
   "/medicos/00000000-0000-0000-0000-000000000000",
   "/estudios",
   "/estudios/catalogo",
+  "/estudios/mesa",
+  "/estudios/mesa/00000000-0000-0000-0000-000000000000",
   "/especialidades",
   "/documentos",
   "/documentos/00000000-0000-0000-0000-000000000000",
@@ -123,6 +126,7 @@ export const READER_ENTRY_PATHS = [
   "/api/v1/usuarios",
   "/api/v1/usuarios/00000000-0000-0000-0000-000000000000",
   "/api/blob/00000000-0000-0000-0000-000000000000",
+  "/api/estudio-resultado/00000000-0000-0000-0000-000000000000",
   "/api/v1/citas",
 ] as const;
 

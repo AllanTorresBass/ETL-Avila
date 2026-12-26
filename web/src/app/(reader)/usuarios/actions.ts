@@ -6,7 +6,7 @@ import type { Permission } from "@/lib/access";
 import { shouldMintSession, viewingAnotherAccount } from "@/lib/impersonation-rules";
 import { createSession } from "@/lib/session";
 import { createRole, deleteRole, replaceRolePermissions, setRoleActive, type RoleError } from "@/lib/role-data";
-import { createStaffAccount, updateStaffAccount, type StaffAccountError } from "@/lib/user-data";
+import { createStaffAccount, parseEstudioTipoGrants, updateStaffAccount, type StaffAccountError } from "@/lib/user-data";
 import type { SessionUser } from "@/lib/session-db";
 
 const ROLE_ERRORS: string[] = ["rol", "sistema", "en_uso", "permiso"];
@@ -31,6 +31,10 @@ export async function createUser(formData: FormData) {
     password: String(formData.get("password") || ""),
     role: String(formData.get("role") || ""),
     fullName: String(formData.get("full_name") || ""),
+    estudioTipos: parseEstudioTipoGrants(
+      formData.getAll("dept").map(String),
+      formData.getAll("dept_manage").map(String),
+    ),
   });
   if (error) fail(error);
   redirect("/usuarios?ok=creada");
@@ -45,6 +49,10 @@ export async function updateUser(formData: FormData) {
     active: formData.get("active") === "1",
     password: String(formData.get("password") || ""),
     fullName: String(formData.get("full_name") || ""),
+    estudioTipos: parseEstudioTipoGrants(
+      formData.getAll("dept").map(String),
+      formData.getAll("dept_manage").map(String),
+    ),
   });
   if (result.error) fail(result.error);
   if (shouldMintSession(result.rotateSession, viewingAnotherAccount(actor.actor))) await createSession(id);

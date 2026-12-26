@@ -13,6 +13,7 @@ import {
   type NavEntry,
   type NavMenu,
 } from "@/lib/navigation";
+import { hasEstudioDesk } from "@/lib/estudio-desk-access";
 import type { SessionUser } from "@/lib/session-db";
 import { cn } from "@/lib/utils";
 
@@ -220,7 +221,7 @@ export function SiteSidebar({ user }: SiteSidebarProps) {
   const pathname = usePathname();
   const navId = useId();
   const collapsed = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const entries = navFor(user.permissions);
+  const entries = navFor(user.permissions, hasEstudioDesk(user));
   const activeHref = activeHrefFor(pathname, entries);
 
   useEffect(() => {

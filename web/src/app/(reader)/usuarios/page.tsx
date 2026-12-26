@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { can } from "@/lib/access";
 import { requirePermission } from "@/lib/auth";
 import { listPermissionCatalog, listRoleGrants, listRoles } from "@/lib/role-data";
+import { listBookableEstudioTipos } from "@/lib/estudio-desk-data";
 import { listStaffUsers } from "@/lib/user-data";
 
 export const metadata: Metadata = {
@@ -59,11 +60,12 @@ export default async function UsuariosPage({
   const error = first(sp.error);
   const ok = first(sp.ok);
   const requestedRole = first(sp.rol);
-  const [users, roles, catalog, grants] = await Promise.all([
+  const [users, roles, catalog, grants, tipos] = await Promise.all([
     listStaffUsers(),
     listRoles(),
     listPermissionCatalog(),
     listRoleGrants(),
+    listBookableEstudioTipos(),
   ]);
   const canManageRoles = can(actor.permissions, "roles.manage");
   const view: AccesoView = canManageRoles && first(sp.vista) === "permisos" ? "permisos" : "cuentas";
@@ -96,7 +98,7 @@ export default async function UsuariosPage({
         eyebrow="Personal"
         title="Acceso"
         description="Quién puede entrar y qué puede hacer."
-        help="Cada persona tiene una cuenta con un rol. El rol decide lo que puede ver y hacer. Asigna el rol que necesita para su trabajo y nada más."
+        help="Cada persona tiene una cuenta con un rol. El rol decide lo que puede ver y hacer. Los departamentos de estudios se asignan en la cuenta: una persona puede cubrir más de uno."
       />
 
       <AccesoTabs
@@ -123,6 +125,7 @@ export default async function UsuariosPage({
             roles={roles}
             defaultRole={defaultNewRole}
             open={error === "datos" || error === "password" || error === "duplicate"}
+            tipos={tipos}
           />
           <section aria-labelledby="cuentas-title" className="space-y-3">
             <h2 id="cuentas-title" className="text-lg font-semibold">
@@ -142,6 +145,7 @@ export default async function UsuariosPage({
               activeSuperAdmins={activeSuperAdmins}
               canImpersonate={can(actor.permissions, "users.impersonate") && !actor.actor}
               query={query}
+              tipos={tipos}
             />
           </section>
         </div>
