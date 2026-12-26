@@ -16,106 +16,147 @@ export function PublicSiteHeader() {
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
     onScroll();
-    window.addEventListener("scroll", onScroll);
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDrawer(false);
+    };
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [drawer]);
+
   return (
-    <header className="fixed inset-x-0 top-3 z-40 px-3 transition-all duration-300 sm:top-5 sm:px-6">
+    <header className="fixed inset-x-0 top-3 z-40 px-3 sm:top-5 sm:px-6">
       <div
-        className={`mx-auto flex max-w-6xl items-center justify-between rounded-full px-4 py-2 transition-all duration-300 sm:px-6 sm:py-2.5 ${
+        className={`mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full px-3 py-2 transition-all duration-300 sm:px-5 ${
           scrolled
-            ? "border border-white/90 bg-white/90 shadow-xl shadow-[#033CA0]/10 backdrop-blur-xl"
-            : "border border-white/70 bg-white/55 shadow-lg shadow-[#033CA0]/05 backdrop-blur-md"
+            ? "border border-white bg-white/90 shadow-xl shadow-[#033CA0]/15 backdrop-blur-xl"
+            : "border border-white/70 bg-white/60 shadow-lg shadow-[#033CA0]/10 backdrop-blur-md"
         }`}
       >
-        <Link href="/" className="group flex items-center py-0.5">
+        <Link href="/" className="group flex items-center rounded-full py-0.5 pl-1" aria-label="Ávila GPS, ir al inicio">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo.png"
-            alt="Ávila GPS Logo"
-            className="h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-105 sm:h-12 md:h-14"
+            alt="Ávila Gestión Profesional de Salud"
+            width={578}
+            height={215}
+            className="h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-105 sm:h-12"
           />
         </Link>
-        <nav className="hidden items-center gap-6 px-4 py-1.5 md:flex">
+        <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
           {NAV_LINKS.map((link) => {
             const active = pathname === link.href;
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`text-xs transition-colors duration-200 ${
-                  active ? "font-medium text-[#033CA0]" : "text-slate-600 hover:text-[#033CA0]"
+                aria-current={active ? "page" : undefined}
+                className={`relative rounded-full px-4 py-2 text-sm transition-colors duration-200 ${
+                  active ? "font-semibold text-[#033CA0]" : "text-slate-600 hover:text-[#033CA0]"
                 }`}
               >
                 {link.label}
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-x-4 -bottom-0.5 h-0.5 origin-left rounded-full bg-[#6CC24A] transition-transform duration-300 ${
+                    active ? "scale-x-100" : "scale-x-0"
+                  }`}
+                />
               </Link>
             );
           })}
         </nav>
-        <div className="hidden items-center gap-3 sm:flex">
+        <div className="flex items-center gap-2">
           <a
             href={`tel:${site.contact.phone1}`}
-            className="rounded-full p-2 text-slate-600 transition-colors hover:bg-white/60 hover:text-[#033CA0]"
-            title="Llamar a Ávila GPS"
+            className="hidden size-10 items-center justify-center rounded-full text-[#0A2A6B] transition-colors hover:bg-[#033CA0]/10 sm:flex"
+            aria-label={`Llamar al ${site.contact.phone1}`}
           >
-            <Phone className="size-4" />
+            <Phone className="size-4" aria-hidden="true" />
           </a>
-          <button
-            type="button"
-            onClick={() => openModal()}
-            className="btn-green-gradient flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-normal tracking-wide shadow-md"
-          >
+          <button type="button" onClick={() => openModal()} className="pub-btn btn-green-gradient hidden px-5 sm:inline-flex">
             Solicitar Atención
           </button>
-        </div>
-        <div className="flex items-center gap-2 md:hidden">
           <button
             type="button"
             onClick={() => openModal()}
-            className="btn-green-gradient rounded-full p-2 text-xs text-white sm:hidden"
-            aria-label="Solicitar atención"
+            className="pub-btn btn-green-gradient px-4 text-xs sm:hidden"
           >
-            <Phone className="size-4" />
+            Solicitar
           </button>
           <button
             type="button"
             onClick={() => setDrawer((open) => !open)}
-            className="flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white/80 text-[#0A2A6B]"
-            aria-label="Toggle menu"
+            className="flex size-11 items-center justify-center rounded-full border border-slate-200 bg-white/80 text-[#0A2A6B] md:hidden"
+            aria-label={drawer ? "Cerrar menú" : "Abrir menú"}
+            aria-expanded={drawer}
+            aria-controls="menu-movil"
           >
-            {drawer ? <X className="size-5" /> : <Menu className="size-5" />}
+            {drawer ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
           </button>
         </div>
       </div>
       {drawer ? (
-        <div className="mx-auto mt-3 max-w-sm rounded-3xl border border-white/80 bg-white/95 p-5 shadow-2xl backdrop-blur-2xl md:hidden">
-          <div className="flex flex-col space-y-2">
-            {NAV_LINKS.map((link) => {
-              const active = pathname === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setDrawer(false)}
-                  className={`rounded-full px-4 py-2 text-sm ${active ? "bg-[#033CA0]/10 font-medium text-[#033CA0]" : "text-slate-600"}`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => {
-                setDrawer(false);
-                openModal();
-              }}
-              className="btn-green-gradient mt-2 rounded-full px-4 py-2 text-xs text-white"
-            >
-              Solicitar Atención Médica
-            </button>
-          </div>
-        </div>
+        <>
+          <button
+            type="button"
+            aria-label="Cerrar menú"
+            tabIndex={-1}
+            onClick={() => setDrawer(false)}
+            className="fixed inset-0 -z-10 bg-[#0A1F4D]/40 backdrop-blur-sm md:hidden"
+          />
+          <nav
+            id="menu-movil"
+            aria-label="Menú móvil"
+            className="pub-enter mx-auto mt-3 max-w-md rounded-3xl border border-white bg-white/95 p-4 shadow-2xl backdrop-blur-2xl md:hidden"
+          >
+            <ul className="flex flex-col gap-1">
+              {NAV_LINKS.map((link) => {
+                const active = pathname === link.href;
+                return (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      onClick={() => setDrawer(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex min-h-12 items-center rounded-2xl px-4 text-base ${
+                        active ? "bg-[#033CA0]/10 font-semibold text-[#033CA0]" : "text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <a href={`tel:${site.contact.phone1}`} className="pub-btn pub-btn-outline text-sm">
+                <Phone className="size-4" aria-hidden="true" />
+                Llamar
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawer(false);
+                  openModal();
+                }}
+                className="pub-btn btn-green-gradient text-sm"
+              >
+                Solicitar
+              </button>
+            </div>
+          </nav>
+        </>
       ) : null}
     </header>
   );
