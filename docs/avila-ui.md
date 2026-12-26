@@ -7,7 +7,7 @@ Two interfaces share the brand. They do not share data paths.
 | Public site | Visitors | [gpsavila-com-inventory/](gpsavila-com-inventory/README.md) (live Netlify host, 25 December 2026); [avila-gps-ui-display-standards.md](../avila-gps-ui-display-standards.md) (November 2026 preview) | [`web/src/app/(public)/`](../web/src/app/(public)/) |
 | Staff reader | Signed-in staff | [avila-reader-ui.md](avila-reader-ui.md) | [`web/`](../web/) |
 
-The public routes in the Next.js app are `/`, `/nosotros`, `/servicios`, `/equipo-medico`, and `/contacto`. Staff home is `/inicio`. The live host [https://gpsavila.com/](https://gpsavila.com/) stays on Netlify until an ops cutover; that dated inventory remains the production record of the Netlify host. [`marketing/`](../marketing/) stays in the repo and is not the source of truth.
+The public routes in the Next.js app are `/`, `/nosotros`, `/servicios`, `/equipo-medico`, and `/contacto`. How those routes, chrome, catalogs, and WhatsApp forms fit together is [public-site-structure.md](public-site-structure.md). Staff home is `/inicio`. The live host [https://gpsavila.com/](https://gpsavila.com/) stays on Netlify until an ops cutover; that dated inventory remains the production record of the Netlify host. [`marketing/`](../marketing/) stays in the repo and is not the source of truth.
 
 Public catalogs and page copy come from the published snapshot in `avila.public_site`. Staff with `contenido.manage` edit the draft at `/contenido`, preview it at `/contenido/vista-previa`, and publish when visitors should see the change. [`web/src/lib/public-content.ts`](../web/src/lib/public-content.ts) is the seed and the fallback if that row is missing. Photos stay as they are.
 
