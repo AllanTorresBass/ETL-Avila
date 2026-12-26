@@ -8,6 +8,19 @@ export const CITA_STATUS_LABELS: Record<CitaStatus, string> = {
   no_asistio: "No asistió",
 };
 
+/** Soft pill colors so status is readable at a glance on lists and headers. */
+export const CITA_STATUS_TONES: Record<CitaStatus, string> = {
+  solicitada: "bg-warning-soft text-warning",
+  confirmada: "bg-brand/10 text-brand",
+  realizada: "bg-success-soft text-success",
+  cancelada: "bg-muted text-muted-foreground",
+  no_asistio: "bg-danger-soft text-danger",
+};
+
+export function citaIsOpen(status: CitaStatus): boolean {
+  return status === "solicitada" || status === "confirmada";
+}
+
 export const CITA_PLACE_LABELS = {
   hogar: "En el Hogar",
   consultorio: "En Consultorio",
