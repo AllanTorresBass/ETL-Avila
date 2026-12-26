@@ -28,6 +28,8 @@ export interface Destination {
   /** `null` means any signed-in user. */
   permission: Permission | null;
   icon: LucideIcon;
+  /** When true, the study desk also needs a department grant or super admin. */
+  desk?: boolean;
 }
 
 export const INICIO: Destination = {
@@ -100,6 +102,14 @@ export const ESTUDIOS: Destination = {
   hint: "Pruebas y exámenes",
   permission: "estudios.read",
   icon: FlaskConical,
+};
+export const MESA_ESTUDIOS: Destination = {
+  href: "/estudios/mesa",
+  label: "Mesa de estudios",
+  hint: "Citas y resultados de tu departamento",
+  permission: "estudios.read",
+  icon: FlaskConical,
+  desk: true,
 };
 export const ESPECIALIDADES: Destination = {
   href: "/especialidades",
@@ -182,7 +192,7 @@ export const NAV: NavEntry[] = [
     icon: CalendarDays,
     groups: [
       { items: [CITAS, NUEVA_CITA] },
-      { label: "Médicos y servicios", items: [MEDICOS, ESPECIALIDADES, ESTUDIOS] },
+      { label: "Médicos y servicios", items: [MEDICOS, ESPECIALIDADES, ESTUDIOS, MESA_ESTUDIOS] },
     ],
   },
   {
@@ -212,7 +222,8 @@ export function isCurrent(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function canSee(permissions: readonly string[], item: Destination) {
+export function canSee(permissions: readonly string[], item: Destination, estudioDesk = false) {
+  if (item.desk && !estudioDesk) return false;
   return item.permission === null || can(permissions, item.permission);
 }
 
@@ -220,15 +231,15 @@ export function canSee(permissions: readonly string[], item: Destination) {
  * What this person can open. Menus with nothing visible disappear, and a menu
  * left with a single destination becomes a plain link.
  */
-export function navFor(permissions: readonly string[]): NavEntry[] {
+export function navFor(permissions: readonly string[], estudioDesk = false): NavEntry[] {
   const entries: NavEntry[] = [];
   for (const entry of NAV) {
     if (entry.kind === "link") {
-      if (canSee(permissions, entry.item)) entries.push(entry);
+      if (canSee(permissions, entry.item, estudioDesk)) entries.push(entry);
       continue;
     }
     const groups = entry.groups
-      .map((group) => ({ ...group, items: group.items.filter((item) => canSee(permissions, item)) }))
+      .map((group) => ({ ...group, items: group.items.filter((item) => canSee(permissions, item, estudioDesk)) }))
       .filter((group) => group.items.length > 0);
     const total = groups.reduce((count, group) => count + group.items.length, 0);
     if (total === 0) continue;
@@ -269,8 +280,8 @@ export function mobileTabsFor(permissions: readonly string[]) {
 }
 
 /** Sections for the phone drawer: loose links first, then each menu group under its own heading. */
-export function drawerSectionsFor(permissions: readonly string[]) {
-  const entries = navFor(permissions);
+export function drawerSectionsFor(permissions: readonly string[], estudioDesk = false) {
+  const entries = navFor(permissions, estudioDesk);
   const sections: { id: string; label: string; items: Destination[] }[] = [];
   const links = entries.flatMap((entry) => (entry.kind === "link" ? [entry.item] : []));
   if (links.length > 0) sections.push({ id: "principal", label: "Principal", items: links });

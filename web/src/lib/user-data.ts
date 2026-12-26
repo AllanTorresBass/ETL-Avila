@@ -1,6 +1,8 @@
 import type { Permission } from "@/lib/access";
 import { isPermission } from "@/lib/access";
 import { sql } from "@/lib/db";
+import type { EstudioTipoGrant } from "@/lib/estudio-desk-access";
+import { listBookableEstudioTipos } from "@/lib/estudio-desk-data";
 import { clearImpersonationsOf } from "@/lib/impersonation-data";
 import { hashPassword } from "@/lib/password";
 import { permissionsForRole, roleIsActive } from "@/lib/role-data";
@@ -11,6 +13,7 @@ export type StaffUserRow = {
   full_name: string | null;
   role: string;
   active: boolean;
+  estudioTipos: EstudioTipoGrant[];
 };
 
 export async function listStaffUsers(): Promise<StaffUserRow[]> {
@@ -20,7 +23,30 @@ export async function listStaffUsers(): Promise<StaffUserRow[]> {
     FROM avila.app_user
     ORDER BY CASE role WHEN 'super_admin' THEN 0 WHEN 'revisor' THEN 1 ELSE 2 END, email
   `;
-  return rows as StaffUserRow[];
+  const grants = await db`
+    SELECT user_id::text AS user_id, estudio_tipo_code, can_manage
+    FROM avila.app_user_estudio_tipo
+  `;
+  const byUser = new Map<string, EstudioTipoGrant[]>();
+  for (const row of grants) {
+    if (typeof row.user_id !== "string" || typeof row.estudio_tipo_code !== "string") continue;
+    const list = byUser.get(row.user_id) ?? [];
+    list.push({ code: row.estudio_tipo_code, canManage: row.can_manage === true });
+    byUser.set(row.user_id, list);
+  }
+  return rows.flatMap((row) => {
+    if (typeof row.id !== "string" || typeof row.email !== "string" || typeof row.role !== "string") return [];
+    return [
+      {
+        id: row.id,
+        email: row.email,
+        full_name: typeof row.full_name === "string" ? row.full_name : null,
+        role: row.role,
+        active: Boolean(row.active),
+        estudioTipos: byUser.get(row.id) ?? [],
+      },
+    ];
+  });
 }
 
 export async function deleteExpiredSessions(): Promise<void> {
@@ -80,12 +106,36 @@ export async function insertStaffUser(input: {
   passwordHash: string;
   fullName: string | null;
   role: string;
-}): Promise<void> {
+}): Promise<string | null> {
   const db = sql();
-  await db`
+  const [row] = await db`
     INSERT INTO avila.app_user (email, password_hash, full_name, role)
     VALUES (${input.email}, ${input.passwordHash}, ${input.fullName}, ${input.role})
+    RETURNING id::text AS id
   `;
+  return typeof row?.id === "string" ? row.id : null;
+}
+
+export function parseEstudioTipoGrants(readCodes: string[], manageCodes: string[]): EstudioTipoGrant[] {
+  const manage = new Set(manageCodes);
+  const codes = new Set([...readCodes, ...manageCodes]);
+  return [...codes]
+    .filter((code) => /^[a-z][a-z0-9_]{0,63}$/.test(code))
+    .map((code) => ({ code, canManage: manage.has(code) }));
+}
+
+export async function replaceUserEstudioTipos(userId: string, grants: EstudioTipoGrant[]): Promise<void> {
+  if (!UUID.test(userId)) return;
+  const allowed = new Set((await listBookableEstudioTipos()).map((tipo) => tipo.code));
+  const clean = grants.filter((grant) => allowed.has(grant.code));
+  const db = sql();
+  await db`DELETE FROM avila.app_user_estudio_tipo WHERE user_id = ${userId}::uuid`;
+  for (const grant of clean) {
+    await db`
+      INSERT INTO avila.app_user_estudio_tipo (user_id, estudio_tipo_code, can_manage)
+      VALUES (${userId}::uuid, ${grant.code}, ${grant.canManage})
+    `;
+  }
 }
 
 export async function getStaffRole(id: string): Promise<{ id: string; role: string } | null> {
@@ -151,18 +201,21 @@ export async function createStaffAccount(input: {
   password: string;
   role: string;
   fullName: string;
+  estudioTipos?: EstudioTipoGrant[];
 }): Promise<StaffAccountError | null> {
   const email = input.email.trim().toLowerCase();
   const fullName = input.fullName.trim().slice(0, 120);
   if (!EMAIL.test(email) || !(await roleIsActive(input.role))) return "datos";
   if (input.password.length < 8 || input.password.length > 200) return "password";
   if (await staffEmailTaken(email)) return "duplicate";
-  await insertStaffUser({
+  const id = await insertStaffUser({
     email,
     passwordHash: await hashPassword(input.password),
     fullName: fullName || null,
     role: input.role,
   });
+  if (!id) return "datos";
+  await replaceUserEstudioTipos(id, input.estudioTipos ?? []);
   return null;
 }
 
@@ -174,6 +227,7 @@ export async function updateStaffAccount(
     active: boolean;
     password: string;
     fullName: string;
+    estudioTipos?: EstudioTipoGrant[];
   },
 ): Promise<{ error: StaffAccountError } | { error: null; rotateSession: boolean }> {
   const fullName = input.fullName.trim().slice(0, 120);
@@ -207,6 +261,7 @@ export async function updateStaffAccount(
     fullName: fullName || null,
     passwordHash: input.password ? await hashPassword(input.password) : undefined,
   });
+  if (input.estudioTipos) await replaceUserEstudioTipos(input.id, input.estudioTipos);
   if (input.password || !input.active) await deleteStaffSessions(input.id);
   if (!input.active) await clearImpersonationsOf(input.id);
   return { error: null, rotateSession: Boolean(input.password) && actorId === input.id };

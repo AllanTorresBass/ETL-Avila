@@ -12,6 +12,7 @@ import {
   resolvePersonaDefaultTab,
 } from "@/lib/persona-data";
 import { listCitasForPerson, orderCitasForDossier } from "@/lib/cita-data";
+import { listMesaResultadosForPerson } from "@/lib/estudio-desk-data";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,9 @@ export default async function PersonaDetailPage({
   const detail = await getPersonaDetail(id, sp.authPage);
   if (!detail) notFound();
   const citas = can(user.permissions, "citas.read") ? orderCitasForDossier(await listCitasForPerson(id)) : undefined;
+  const mesaResultados = can(user.permissions, "estudios.read")
+    ? await listMesaResultadosForPerson(user, id)
+    : [];
 
   const defaultTab = resolvePersonaDefaultTab(sp.tab, detail);
   const crumbLabel =
@@ -69,7 +73,13 @@ export default async function PersonaDetailPage({
           <div className="h-64 animate-pulse rounded-3xl border border-border bg-muted/40" />
         }
       >
-        <PersonaDossierTabs detail={detail} personId={id} defaultTab={defaultTab} citas={citas} />
+        <PersonaDossierTabs
+          detail={detail}
+          personId={id}
+          defaultTab={defaultTab}
+          citas={citas}
+          mesaResultados={mesaResultados}
+        />
       </Suspense>
     </div>
   );

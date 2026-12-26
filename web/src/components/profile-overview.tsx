@@ -5,6 +5,7 @@ import { formatDateEs } from "@/lib/format";
 import { destinationsOf, INICIO, navFor } from "@/lib/navigation";
 import { NAME_MAX } from "@/lib/profile-rules";
 import type { ProfileRow } from "@/lib/profile-data";
+import { hasEstudioDesk } from "@/lib/estudio-desk-access";
 import type { SessionUser } from "@/lib/session-db";
 import { signOut } from "@/app/(reader)/sign-in/actions";
 import { updateProfile } from "@/app/(reader)/perfil/actions";
@@ -109,7 +110,7 @@ export function ProfileForm({ profile, roleName }: { profile: ProfileRow; roleNa
 }
 
 export function QuickLinks({ user }: { user: SessionUser }) {
-  const items = navFor(user.permissions)
+  const items = navFor(user.permissions, hasEstudioDesk(user))
     .flatMap((entry) => destinationsOf(entry))
     .filter((item) => item.href !== INICIO.href)
     .slice(0, 6);

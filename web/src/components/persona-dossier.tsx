@@ -7,7 +7,9 @@ import { DocumentGallery } from "@/components/document-gallery";
 import { EntityRow } from "@/components/entity-row";
 import { EntityTabs, type EntityTabPanel } from "@/components/entity-tabs";
 import { CITA_PLACE_LABELS, CITA_STATUS_LABELS, type CitaRow } from "@/lib/cita-data";
+import type { PersonaMesaResultado } from "@/lib/estudio-desk-data";
 import { EstudioList } from "@/components/estudio-list";
+import { MesaResultFiles } from "@/components/mesa-result-files";
 import { HelpNote } from "@/components/help-note";
 import { Pagination } from "@/components/pagination";
 import { CONTACT_GAP_COPY, contactGapCode } from "@/lib/contact-gap";
@@ -248,11 +250,13 @@ export function PersonaDossierTabs({
   personId,
   defaultTab,
   citas,
+  mesaResultados = [],
 }: {
   detail: PersonaDetail;
   personId: string;
   defaultTab: PersonaTabId;
   citas?: CitaRow[];
+  mesaResultados?: PersonaMesaResultado[];
 }) {
   const {
     invoices,
@@ -420,18 +424,40 @@ export function PersonaDossierTabs({
     {
       id: "estudios",
       label: "Estudios",
-      count: n(estudios.length),
+      count: n(estudios.length + mesaResultados.length),
       title: "Estudios",
       description: "Laboratorio, imagen y otras pruebas de las facturas de esta persona. La consulta no entra.",
-      body:
-        estudios.length === 0 ? (
-          <EmptyHint
-            title="Sin estudios"
-            hint="Ninguna factura de esta persona tiene un laboratorio, una imagen u otra prueba."
-          />
-        ) : (
-          <EstudioList rows={estudios} linkInvoice />
-        ),
+      body: (
+        <div className="space-y-6">
+          {mesaResultados.length > 0 ? (
+            <section className="space-y-3">
+              <h3 className="text-base font-medium">Resultados de la mesa</h3>
+              {mesaResultados.map((resultado) => (
+                <article key={resultado.resultado_id} className="space-y-2 rounded-2xl border border-border bg-muted/40 p-4">
+                  <p className="text-sm font-medium">
+                    {resultado.estudio_tipo_name}
+                    {resultado.exam_label ? ` · ${resultado.exam_label}` : ""}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {resultado.day_label} · {CITA_STATUS_LABELS[resultado.status]}
+                  </p>
+                  <MesaResultFiles files={resultado.archivos} />
+                </article>
+              ))}
+            </section>
+          ) : null}
+          {estudios.length === 0 ? (
+            mesaResultados.length === 0 ? (
+              <EmptyHint
+                title="Sin estudios"
+                hint="Ninguna factura de esta persona tiene un laboratorio, una imagen u otra prueba."
+              />
+            ) : null
+          ) : (
+            <EstudioList rows={estudios} linkInvoice />
+          )}
+        </div>
+      ),
     },
   ];
 

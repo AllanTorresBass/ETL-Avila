@@ -16,6 +16,7 @@ import {
   PERFIL,
   type Destination,
 } from "@/lib/navigation";
+import { hasEstudioDesk } from "@/lib/estudio-desk-access";
 import type { SessionUser } from "@/lib/session-db";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -63,8 +64,9 @@ export function MobileTabBar({ user }: { user: SessionUser }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const tabs = mobileTabsFor(user.permissions);
-  const drawerSections = drawerSectionsFor(user.permissions);
-  const activeHref = activeHrefFor(pathname, navFor(user.permissions));
+  const desk = hasEstudioDesk(user);
+  const drawerSections = drawerSectionsFor(user.permissions, desk);
+  const activeHref = activeHrefFor(pathname, navFor(user.permissions, desk));
   const showAcceso = canSee(user.permissions, ACCESO);
   const onATab = tabs.some((item) => isCurrent(pathname, item.href));
   const moreActive = !onATab && (activeHref !== null || isCurrent(pathname, ACCESO.href));

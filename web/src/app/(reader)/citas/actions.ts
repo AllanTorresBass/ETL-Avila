@@ -65,15 +65,24 @@ export async function reassignCitaAction(formData: FormData) {
   redirect(`/citas/${id}?ok=reassignada`);
 }
 
+function deskReturn(formData: FormData, id: string): string | null {
+  const next = String(formData.get("return_to") || "");
+  return next === `/estudios/mesa/${id}` ? next : null;
+}
+
 export async function moveCitaAction(formData: FormData) {
   await requirePermission("citas.manage");
   const id = String(formData.get("id") || "");
+  const desk = deskReturn(formData, id);
   const result = await moveCitaStatus({
     id,
     status: String(formData.get("status") || ""),
     atencionId: String(formData.get("atencion_id") || ""),
     estudioId: String(formData.get("estudio_id") || ""),
   });
-  if (result.error) fail(id, result.error);
-  redirect(`/citas/${id}?ok=estado`);
+  if (result.error) {
+    if (desk) redirect(`${desk}?error=${result.error}`);
+    fail(id, result.error);
+  }
+  redirect(desk ? `${desk}?ok=estado` : `/citas/${id}?ok=estado`);
 }

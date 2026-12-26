@@ -1,5 +1,6 @@
 import { ChevronDown, UserPlus } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
+import type { EstudioTipoOption } from "@/lib/estudio-desk-data";
 import type { RoleRow } from "@/lib/role-data";
 import type { StaffUserRow } from "@/lib/user-data";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,53 @@ function initials(user: StaffUserRow): string {
   const source = (user.full_name || user.email).trim();
   const parts = source.split(/[\s@.]+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "?") + (parts[1]?.[0] ?? "")).toUpperCase();
+}
+
+function DepartmentFields({
+  tipos,
+  grants,
+}: {
+  tipos: EstudioTipoOption[];
+  grants: { code: string; canManage: boolean }[];
+}) {
+  const byCode = new Map(grants.map((grant) => [grant.code, grant]));
+  return (
+    <fieldset className="sm:col-span-2">
+      <legend className="text-sm font-medium">Departamentos de estudios</legend>
+      <p className="mt-1 text-xs font-normal text-muted-foreground">
+        Super admin ve todos. El resto solo abre los departamentos marcados. Gestionar permite adjuntar el resultado.
+      </p>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+        {tipos.map((tipo) => {
+          const grant = byCode.get(tipo.code);
+          return (
+            <li key={tipo.code} className="rounded-2xl border border-border bg-background px-3 py-2">
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="dept"
+                  value={tipo.code}
+                  defaultChecked={Boolean(grant)}
+                  className="size-4 accent-primary"
+                />
+                {tipo.name}
+              </label>
+              <label className="flex min-h-11 items-center gap-2 pl-6 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  name="dept_manage"
+                  value={tipo.code}
+                  defaultChecked={Boolean(grant?.canManage)}
+                  className="size-4 accent-primary"
+                />
+                Gestionar resultados
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </fieldset>
+  );
 }
 
 function Badges({ roleName, active, self }: { roleName: string; active: boolean; self: boolean }) {
@@ -46,10 +94,12 @@ export function NewAccountForm({
   roles,
   defaultRole,
   open,
+  tipos,
 }: {
   roles: RoleRow[];
   defaultRole: string;
   open: boolean;
+  tipos: EstudioTipoOption[];
 }) {
   return (
     <details className="group rounded-3xl border border-border bg-card shadow-sm" {...(open ? { open: true } : {})}>
@@ -94,6 +144,7 @@ export function NewAccountForm({
               ))}
           </select>
         </label>
+        <DepartmentFields tipos={tipos} grants={[]} />
         <div className="sm:col-span-2">
           <button type="submit" className={primaryButton}>
             Crear cuenta
@@ -111,6 +162,7 @@ export function AccountList({
   activeSuperAdmins,
   canImpersonate = false,
   query = "",
+  tipos,
 }: {
   users: StaffUserRow[];
   roles: RoleRow[];
@@ -118,6 +170,7 @@ export function AccountList({
   activeSuperAdmins: number;
   canImpersonate?: boolean;
   query?: string;
+  tipos: EstudioTipoOption[];
 }) {
   if (users.length === 0) {
     return query ? (
@@ -156,6 +209,17 @@ export function AccountList({
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold">{user.full_name || user.email}</span>
                     <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+                    {user.role === "super_admin" ? (
+                      <span className="mt-1 block text-xs text-muted-foreground">Todos los departamentos</span>
+                    ) : user.estudioTipos.length > 0 ? (
+                      <span className="mt-1 block truncate text-xs text-muted-foreground">
+                        {user.estudioTipos
+                          .map((grant) => tipos.find((tipo) => tipo.code === grant.code)?.name ?? grant.code)
+                          .join(" · ")}
+                      </span>
+                    ) : (
+                      <span className="mt-1 block text-xs text-muted-foreground">Sin mesa de estudios</span>
+                    )}
                     <span className="mt-1.5 block sm:hidden">
                       <Badges roleName={roleName} active={user.active} self={self} />
                     </span>
@@ -224,6 +288,7 @@ export function AccountList({
                   />
                   Cuenta activa
                 </label>
+                <DepartmentFields tipos={tipos} grants={user.estudioTipos} />
                 <div className="flex items-center sm:justify-end">
                   <button type="submit" className={primaryButton}>
                     Guardar cambios

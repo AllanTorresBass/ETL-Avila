@@ -1,4 +1,5 @@
 import { isPermission, type Permission } from "@/lib/access";
+import type { EstudioTipoGrant } from "@/lib/estudio-desk-access";
 
 export type SessionActor = {
   id: string;
@@ -14,6 +15,8 @@ export type SessionUser = {
   role: string;
   roleName: string;
   permissions: Permission[];
+  /** Department grants for the study desk. Super admin is treated as every family in the helpers. */
+  estudioTipos: EstudioTipoGrant[];
   /** The signed-in admin, set only while this session is viewing another staff account. */
   actor: SessionActor | null;
 };
@@ -44,6 +47,29 @@ function text(value: unknown): string | null {
   return typeof value === "string" && value ? value : null;
 }
 
+function grantList(value: unknown): EstudioTipoGrant[] {
+  const raw = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? parseJsonArray(value)
+      : [];
+  return raw.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as { code?: unknown; canManage?: unknown; can_manage?: unknown };
+    if (typeof row.code !== "string" || !row.code) return [];
+    return [{ code: row.code, canManage: row.canManage === true || row.can_manage === true }];
+  });
+}
+
+function parseJsonArray(value: string): unknown[] {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 function accountFrom(
   row: Record<string, unknown>,
   prefix: "principal" | "subject",
@@ -61,6 +87,7 @@ function accountFrom(
     role,
     roleName: roleName || role,
     permissions: permissionList(row[`${prefix}_permissions`]),
+    estudioTipos: grantList(row[`${prefix}_estudio_tipos`]),
     actor: null,
   };
 }
@@ -81,6 +108,11 @@ export async function userFromTokenHash(db: SqlClient, tokenHash: string): Promi
         FROM avila.app_role_permission pp
         WHERE pp.role_code = p.role
       ), '{}') AS principal_permissions,
+      COALESCE((
+        SELECT json_agg(json_build_object('code', g.estudio_tipo_code, 'canManage', g.can_manage) ORDER BY g.estudio_tipo_code)
+        FROM avila.app_user_estudio_tipo g
+        WHERE g.user_id = p.id
+      ), '[]'::json) AS principal_estudio_tipos,
       su.id::text AS subject_id,
       su.active AS subject_active,
       su.email AS subject_email,
@@ -94,7 +126,12 @@ export async function userFromTokenHash(db: SqlClient, tokenHash: string): Promi
         SELECT array_agg(sp.permission_code)
         FROM avila.app_role_permission sp
         WHERE sp.role_code = su.role
-      ), '{}') AS subject_permissions
+      ), '{}') AS subject_permissions,
+      COALESCE((
+        SELECT json_agg(json_build_object('code', g.estudio_tipo_code, 'canManage', g.can_manage) ORDER BY g.estudio_tipo_code)
+        FROM avila.app_user_estudio_tipo g
+        WHERE g.user_id = su.id
+      ), '[]'::json) AS subject_estudio_tipos
     FROM avila.app_session s
     JOIN avila.app_user p ON p.id = s.user_id
     JOIN avila.app_role pr ON pr.code = p.role
