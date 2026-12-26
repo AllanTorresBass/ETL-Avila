@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ArrowLeft, CalendarDays, MapPin, ScanLine, UserRound } from "lucide-react";
 import { MesaResultFiles } from "@/components/mesa-result-files";
+import { MesaStatusActions } from "@/components/mesa-status-actions";
+import { MesaWorkflow } from "@/components/mesa-workflow";
 import { PageHeader } from "@/components/page-header";
+import { ResultadoUploadForm } from "@/components/resultado-upload-form";
+import { SectionCard } from "@/components/section-card";
 import { can } from "@/lib/access";
 import { requirePermission } from "@/lib/auth";
-import { CITA_PLACE_LABELS, CITA_STATUS_LABELS } from "@/lib/cita-labels";
+import { CITA_PLACE_LABELS, CITA_STATUS_LABELS, CITA_STATUS_TONES, citaIsOpen } from "@/lib/cita-labels";
 import { canManageEstudioTipo, hasEstudioDesk } from "@/lib/estudio-desk-access";
 import { getDeskCita } from "@/lib/estudio-desk-data";
 import { resultadoUploadAllowed } from "@/lib/estudio-resultado-rules";
-import { moveCitaAction } from "@/app/(reader)/citas/actions";
+import { formatDateEs } from "@/lib/format";
+import { mesaNextStepCopy } from "@/lib/mesa-desk";
 import { replaceResultadoAction, uploadResultadoAction } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -33,13 +39,8 @@ function first(value: string | string[] | undefined): string {
   return Array.isArray(value) ? value[0] || "" : value || "";
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ citaId: string }>;
-}): Promise<Metadata> {
-  const { citaId } = await params;
-  return { title: `Cita de estudio · Mesa · Ávila GPS`, description: citaId };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: "Cita de estudio · Mesa · Ávila GPS", description: "Cita de un departamento de estudio." };
 }
 
 export default async function EstudioMesaCitaPage({
@@ -64,18 +65,35 @@ export default async function EstudioMesaCitaPage({
   const ok = first(sp.ok);
   const canManageCita = can(user.permissions, "citas.manage");
   const canManageResult = canManageEstudioTipo(user, cita.estudio_tipo_code);
-  const open = cita.status === "solicitada" || cita.status === "confirmada";
+  const open = citaIsOpen(cita.status);
   const canUpload = canManageResult && resultadoUploadAllowed(cita.status);
   const returnTo = `/estudios/mesa/${cita.id}`;
+  const fileCount = cita.archivos.length;
+  const next = mesaNextStepCopy({
+    status: cita.status,
+    fileCount,
+    canManageCita,
+    canUpload,
+  });
+  const canSeePerson = can(user.permissions, "personas.read");
+  const canSeeAgenda = can(user.permissions, "citas.read");
+  const uploadIsPrimary = canUpload && fileCount === 0 && cita.status !== "cancelada" && cita.status !== "no_asistio";
 
   return (
     <div className="space-y-6">
+      <Link
+        href={`/estudios/mesa?familia=${cita.estudio_tipo_code}`}
+        className="inline-flex items-center gap-2 text-sm font-medium text-brand hover:underline"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        Volver a {cita.estudio_tipo_name}
+      </Link>
       <PageHeader
         eyebrow="Mesa de estudios"
         title={cita.person_name}
-        description={`${cita.day_label} · ${cita.time_label}–${cita.end_label} · ${cita.estudio_tipo_name}`}
-        badges={[{ label: CITA_STATUS_LABELS[cita.status] }]}
-        help="Esta es la cita de un paciente en tu departamento. Confirma o cierra la cita si tu rol lo permite, y adjunta el resultado cuando ya esté confirmada."
+        description={`${formatDateEs(cita.day_label)} · ${cita.time_label}–${cita.end_label} · ${cita.estudio_tipo_name}`}
+        badges={[{ label: CITA_STATUS_LABELS[cita.status], className: `rounded-full px-3 py-1 text-xs font-medium ${CITA_STATUS_TONES[cita.status]}` }]}
+        help="Sigue el recuadro de siguiente paso. El resultado se guarda en esta cita y también en la ficha de la persona."
       />
       {ok ? (
         <p role="status" className="rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">
@@ -87,97 +105,106 @@ export default async function EstudioMesaCitaPage({
           {ERRORS[error]}
         </p>
       ) : null}
-      <section className="rounded-3xl border border-border bg-card p-6 shadow-sm">
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-muted-foreground">Examen</dt>
-            <dd>{cita.exam_label || "Sin examen específico"}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Lugar</dt>
-            <dd>{CITA_PLACE_LABELS[cita.place]}</dd>
-          </div>
-        </dl>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Link href={`/personas/${cita.person_id}`} className="text-sm font-medium text-brand">
-            Ver persona
-          </Link>
-          <Link href={`/citas/${cita.id}`} className="text-sm font-medium text-brand">
-            Ver en la agenda
-          </Link>
-        </div>
+
+      <section className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6" aria-labelledby="siguiente-paso">
+        <p className="text-xs font-medium tracking-wide text-brand uppercase">Siguiente paso</p>
+        <h2 id="siguiente-paso" className="mt-1 text-xl font-semibold tracking-tight">
+          {next.title}
+        </h2>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{next.text}</p>
       </section>
-      {canManageCita && open ? (
-        <section className="space-y-3 rounded-3xl border border-border bg-card p-6 shadow-sm">
-          <h2 className="text-lg font-medium">Estado</h2>
-          {cita.status === "solicitada" ? (
-            <form action={moveCitaAction}>
-              <input type="hidden" name="id" value={cita.id} />
-              <input type="hidden" name="return_to" value={returnTo} />
-              <input type="hidden" name="status" value="confirmada" />
-              <button type="submit" className="btn-green-gradient rounded-full px-5 py-2.5 text-xs font-medium text-white">
-                Confirmar
-              </button>
-            </form>
-          ) : null}
-          <form action={moveCitaAction} className="flex flex-wrap gap-2">
-            <input type="hidden" name="id" value={cita.id} />
-            <input type="hidden" name="return_to" value={returnTo} />
-            <button name="status" value="cancelada" className="rounded-full border border-border px-5 py-2.5 text-xs font-medium text-brand">
-              Cancelar
-            </button>
-            <button name="status" value="no_asistio" className="rounded-full border border-border px-5 py-2.5 text-xs font-medium text-brand">
-              No asistió
-            </button>
-          </form>
-          <form action={moveCitaAction}>
-            <input type="hidden" name="id" value={cita.id} />
-            <input type="hidden" name="return_to" value={returnTo} />
-            <input type="hidden" name="status" value="realizada" />
-            <button type="submit" className="rounded-full border border-border px-5 py-2.5 text-xs font-medium text-brand">
-              Marcar realizada
-            </button>
-          </form>
-        </section>
-      ) : null}
-      <section className="space-y-4 rounded-3xl border border-border bg-card p-6 shadow-sm">
-        <h2 className="text-lg font-medium">Resultado</h2>
-        <MesaResultFiles
-          files={cita.archivos}
-          citaId={cita.id}
-          canReplace={canUpload}
-          replaceAction={replaceResultadoAction}
-        />
-        {canUpload ? (
-          <form action={uploadResultadoAction} className="grid gap-3">
-            <input type="hidden" name="cita_id" value={cita.id} />
-            <label className="text-sm font-medium">
-              Adjuntar imagen o PDF
-              <input
-                type="file"
-                name="archivo"
-                required
-                accept="image/jpeg,image/png,image/webp,application/pdf"
-                className="mt-1 block w-full text-sm"
+
+      <MesaWorkflow status={cita.status} fileCount={fileCount} />
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <SectionCard title="Estudio" description="Datos de esta cita en tu departamento.">
+          <dl className="grid gap-3">
+            <div className="flex items-start gap-3 rounded-2xl bg-muted/40 px-4 py-3">
+              <ScanLine aria-hidden="true" className="mt-0.5 size-4 text-brand" />
+              <div>
+                <dt className="text-xs text-muted-foreground">Examen</dt>
+                <dd className="text-sm font-medium">{cita.exam_label || "Sin examen específico"}</dd>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 rounded-2xl bg-muted/40 px-4 py-3">
+              <CalendarDays aria-hidden="true" className="mt-0.5 size-4 text-brand" />
+              <div>
+                <dt className="text-xs text-muted-foreground">Horario</dt>
+                <dd className="text-sm font-medium">
+                  {formatDateEs(cita.day_label)} · {cita.time_label}–{cita.end_label}
+                </dd>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 rounded-2xl bg-muted/40 px-4 py-3">
+              <MapPin aria-hidden="true" className="mt-0.5 size-4 text-brand" />
+              <div>
+                <dt className="text-xs text-muted-foreground">Lugar</dt>
+                <dd className="text-sm font-medium">{CITA_PLACE_LABELS[cita.place]}</dd>
+              </div>
+            </div>
+          </dl>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {canSeePerson ? (
+              <Link
+                href={`/personas/${cita.person_id}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium text-brand hover:bg-secondary"
+              >
+                <UserRound aria-hidden="true" className="size-4" />
+                Ver ficha
+              </Link>
+            ) : null}
+            {canSeeAgenda ? (
+              <Link
+                href={`/citas/${cita.id}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium text-brand hover:bg-secondary"
+              >
+                <CalendarDays aria-hidden="true" className="size-4" />
+                Ver en la agenda
+              </Link>
+            ) : null}
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          title="Resultado"
+          description={
+            fileCount > 0
+              ? "El archivo queda también en la ficha de la persona."
+              : "Adjunta la imagen o el PDF cuando el estudio esté listo."
+          }
+        >
+          <div className="space-y-4">
+            <MesaResultFiles
+              files={cita.archivos}
+              citaId={cita.id}
+              canReplace={canUpload}
+              replaceAction={replaceResultadoAction}
+            />
+            {canUpload ? (
+              <ResultadoUploadForm
+                citaId={cita.id}
+                action={uploadResultadoAction}
+                submitLabel={fileCount > 0 ? "Agregar otro archivo" : "Guardar resultado"}
+                emphasis={uploadIsPrimary ? "primary" : "secondary"}
               />
-            </label>
-            <button type="submit" className="btn-green-gradient justify-self-start rounded-full px-5 py-2.5 text-xs font-medium text-white">
-              Guardar resultado
-            </button>
-          </form>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {cita.status === "solicitada"
-              ? "Confirma la cita antes de adjuntar el resultado."
-              : cita.status === "cancelada" || cita.status === "no_asistio"
-                ? "Esta cita está cerrada. No se puede adjuntar un resultado."
-                : "Tu cuenta puede ver este departamento. Para adjuntar el resultado hace falta el permiso de gestión."}
-          </p>
-        )}
-      </section>
-      <Link href={`/estudios/mesa?familia=${cita.estudio_tipo_code}`} className="inline-flex text-sm font-medium text-brand">
-        Volver a {cita.estudio_tipo_name}
-      </Link>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                {cita.status === "solicitada"
+                  ? "Confirma la cita antes de adjuntar el resultado."
+                  : cita.status === "cancelada" || cita.status === "no_asistio"
+                    ? "Esta cita está cerrada. No se puede adjuntar un resultado."
+                    : "Tu cuenta puede ver este departamento. Para adjuntar el resultado hace falta el permiso de gestión."}
+              </p>
+            )}
+          </div>
+        </SectionCard>
+      </div>
+
+      {canManageCita && open ? (
+        <SectionCard title="Cerrar o cambiar el estado" description="Usa estas acciones cuando el estudio ya no sigue abierto.">
+          <MesaStatusActions citaId={cita.id} status={cita.status} returnTo={returnTo} fileCount={fileCount} />
+        </SectionCard>
+      ) : null}
     </div>
   );
 }
