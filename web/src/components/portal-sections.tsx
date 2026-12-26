@@ -1,7 +1,9 @@
+import Link from "next/link";
 import {
   CalendarClock,
   CalendarDays,
   Cake,
+  ChevronRight,
   ClipboardCheck,
   FileText,
   FlaskConical,
@@ -10,19 +12,15 @@ import {
   Phone,
   Receipt,
   Stethoscope,
-  UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import { CITA_PLACE_LABELS, CITA_STATUS_LABELS } from "@/lib/cita-data";
+import { CITA_PLACE_LABELS, CITA_STATUS_LABELS } from "@/lib/cita-labels";
 import type { ClientPortal } from "@/lib/client-portal-data";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/db";
 import { formatAccount, formatDateEs, formatInvoiceNumber, formatMoney } from "@/lib/format";
 import { PortalDocuments } from "@/components/portal-documents";
 import { PortalInvoiceCard, type InvoiceDoc } from "@/components/portal-invoice-card";
 import { PortalTabs, type PortalTabId, type PortalTabItem } from "@/components/portal-tabs";
-
-const SECTION_LIMIT = 12;
-const DOCUMENT_LIMIT = 30;
 
 const STATUS_TONE: Record<string, string> = {
   solicitada: "bg-warning-soft text-warning",
@@ -31,8 +29,6 @@ const STATUS_TONE: Record<string, string> = {
   cancelada: "bg-danger-soft text-danger",
   no_asistio: "bg-danger-soft text-danger",
 };
-
-const UPCOMING_STATUSES = new Set(["solicitada", "confirmada"]);
 
 function titleCase(value: string | null | undefined) {
   if (!value) return "";
@@ -74,15 +70,6 @@ function EmptyState({ icon: Icon, title, children }: { icon: LucideIcon; title: 
   );
 }
 
-function More({ shown, total }: { shown: number; total: number }) {
-  if (total <= shown) return null;
-  return (
-    <p className="mt-4 text-center text-xs text-muted-foreground">
-      Mostrando {shown} de {total}. Pide el resto en la clínica.
-    </p>
-  );
-}
-
 function StatusPill({ status }: { status: string }) {
   return (
     <span className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium ${STATUS_TONE[status] ?? "bg-muted text-muted-foreground"}`}>
@@ -96,29 +83,38 @@ type Cita = ClientPortal["citas"][number];
 function CitaRow({ cita }: { cita: Cita }) {
   const detail = cita.exam_label ?? cita.estudio_tipo_name;
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-border bg-background/40 p-3.5">
-      <div className="flex w-16 shrink-0 flex-col items-center rounded-xl bg-muted py-2 text-center">
-        <span className="text-base leading-none font-semibold tabular-nums">{cita.time_label}</span>
-        <span className="mt-1 text-[11px] leading-none text-muted-foreground tabular-nums">{cita.end_label}</span>
-      </div>
-      <div className="min-w-0 flex-1 basis-40">
-        <p className="font-medium first-letter:uppercase">{cita.day_label}</p>
-        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-          {CITA_PLACE_LABELS[cita.place]}
-        </p>
-        {detail || cita.medico_name ? (
-          <p className="text-sm text-pretty">{[detail, cita.medico_name].filter(Boolean).join(" · ")}</p>
-        ) : null}
-      </div>
-      <div className="max-sm:basis-full max-sm:pl-20">
-        <StatusPill status={cita.status} />
-      </div>
+    <li>
+      <Link
+        href={`/portal/citas/${cita.id}`}
+        className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-border bg-background/40 p-3.5 outline-none transition-colors hover:border-ring/50 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <div className="flex w-16 shrink-0 flex-col items-center rounded-xl bg-muted py-2 text-center">
+          <span className="text-base leading-none font-semibold tabular-nums">{cita.time_label}</span>
+          <span className="mt-1 text-[11px] leading-none text-muted-foreground tabular-nums">{cita.end_label}</span>
+        </div>
+        <div className="min-w-0 flex-1 basis-40">
+          <p className="font-medium first-letter:uppercase">{formatDateEs(cita.day_label)}</p>
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+            {CITA_PLACE_LABELS[cita.place]}
+          </p>
+          {detail || cita.medico_name ? (
+            <p className="text-sm text-pretty">{[detail, cita.medico_name].filter(Boolean).join(" · ")}</p>
+          ) : null}
+        </div>
+        <div className="flex items-center gap-2 max-sm:basis-full max-sm:pl-20">
+          <StatusPill status={cita.status} />
+          <span className="inline-flex items-center gap-0.5 text-xs font-medium text-brand">
+            Abrir cita
+            <ChevronRight className="size-3.5" aria-hidden="true" />
+          </span>
+        </div>
+      </Link>
     </li>
   );
 }
 
-function Hero({ portal, nextCita }: { portal: ClientPortal; nextCita: Cita | undefined }) {
+function Hero({ portal, nextCita }: { portal: ClientPortal; nextCita: Cita | null }) {
   const { person } = portal;
   const fullName = titleCase(person.fullName);
   const firstName = fullName.split(/\s+/)[0] ?? "";
@@ -127,6 +123,7 @@ function Hero({ portal, nextCita }: { portal: ClientPortal; nextCita: Cita | und
     { icon: IdCard, label: "Documento", value: person.identityLine },
     ...(person.birthDate ? [{ icon: Cake, label: "Fecha de nacimiento", value: formatDateEs(person.birthDate) }] : []),
     ...(person.phone ? [{ icon: Phone, label: "Teléfono", value: person.phone }] : []),
+    ...(person.address ? [{ icon: MapPin, label: "Dirección", value: person.address }] : []),
   ];
 
   return (
@@ -172,9 +169,12 @@ function Hero({ portal, nextCita }: { portal: ClientPortal; nextCita: Cita | und
           Tu próxima cita
         </p>
         {nextCita ? (
-          <>
+          <Link
+            href={`/portal/citas/${nextCita.id}`}
+            className="flex flex-1 flex-col justify-between gap-4 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-hero-foreground/40"
+          >
             <div>
-              <p className="text-lg font-medium first-letter:uppercase">{nextCita.day_label}</p>
+              <p className="text-lg font-medium first-letter:uppercase">{formatDateEs(nextCita.day_label)}</p>
               <p className="text-3xl font-semibold tracking-tight tabular-nums">
                 {nextCita.time_label}
                 <span className="ml-2 text-base font-normal text-hero-foreground/70">a {nextCita.end_label}</span>
@@ -190,10 +190,14 @@ function Hero({ portal, nextCita }: { portal: ClientPortal; nextCita: Cita | und
                 </p>
               ) : null}
             </div>
-            <div>
+            <div className="flex items-center justify-between gap-3">
               <StatusPill status={nextCita.status} />
+              <span className="inline-flex items-center gap-0.5 text-xs font-medium text-hero-foreground">
+                Abrir cita
+                <ChevronRight className="size-3.5" aria-hidden="true" />
+              </span>
             </div>
-          </>
+          </Link>
         ) : (
           <div>
             <p className="text-lg font-medium">Sin citas próximas</p>
@@ -208,13 +212,11 @@ function Hero({ portal, nextCita }: { portal: ClientPortal; nextCita: Cita | und
 }
 
 export function PortalSections({ portal }: { portal: ClientPortal }) {
-  const { citas, facturas, authorizations, estudios, documents, family } = portal;
+  const { upcomingCitas, historyCitas, nextCita, facturas, authorizations, estudios, deskResults, documents, family } = portal;
   const relatives = [...family.titulares, ...family.beneficiaries];
-
-  const now = Date.now();
-  const upcoming = citas.filter((cita) => UPCOMING_STATUSES.has(cita.status) && Date.parse(cita.starts_at) >= now);
-  const history = citas.filter((cita) => !upcoming.includes(cita));
-  const nextCita = upcoming[0];
+  const citasCount = upcomingCitas.length + historyCitas.length;
+  const estudiosCount = estudios.length + deskResults.length;
+  const estudiosWithResult = estudios.filter((e) => e.hasResult).length + deskResults.length;
 
   // Invoice titles are shown as "FACT 123" while documents carry the raw number, so both sides are normalized the same way.
   const documentsByInvoice = new Map<string, InvoiceDoc[]>();
@@ -234,32 +236,32 @@ export function PortalSections({ portal }: { portal: ClientPortal }) {
 
   const citasPanel = (
     <>
-      <PanelHeader title="Mis citas" description="Tus próximas visitas y el historial de las anteriores." />
-      {citas.length === 0 ? (
+      <PanelHeader title="Mis citas" description="Tus próximas visitas y el historial de las anteriores. Toca una cita para ver el detalle." />
+      {citasCount === 0 ? (
         <EmptyState icon={CalendarDays} title="Aún no tienes citas">
           Cuando la clínica agende una cita para ti, aparecerá aquí con su día, hora y lugar.
         </EmptyState>
       ) : (
         <div className="space-y-6">
-          {upcoming.length > 0 ? (
+          {upcomingCitas.length > 0 ? (
             <section aria-labelledby="citas-proximas">
               <h3 id="citas-proximas" className="mb-2.5 text-sm font-medium text-muted-foreground">
                 Próximas
               </h3>
               <ul className="space-y-2.5">
-                {upcoming.slice(0, SECTION_LIMIT).map((cita) => (
+                {upcomingCitas.map((cita) => (
                   <CitaRow key={cita.id} cita={cita} />
                 ))}
               </ul>
             </section>
           ) : null}
-          {history.length > 0 ? (
+          {historyCitas.length > 0 ? (
             <section aria-labelledby="citas-historial">
               <h3 id="citas-historial" className="mb-2.5 text-sm font-medium text-muted-foreground">
                 Historial
               </h3>
               <ul className="space-y-2.5">
-                {history.slice(0, SECTION_LIMIT).map((cita) => (
+                {historyCitas.map((cita) => (
                   <CitaRow key={cita.id} cita={cita} />
                 ))}
               </ul>
@@ -267,7 +269,6 @@ export function PortalSections({ portal }: { portal: ClientPortal }) {
           ) : null}
         </div>
       )}
-      <More shown={Math.min(upcoming.length, SECTION_LIMIT) + Math.min(history.length, SECTION_LIMIT)} total={citas.length} />
     </>
   );
 
@@ -280,7 +281,7 @@ export function PortalSections({ portal }: { portal: ClientPortal }) {
         </EmptyState>
       ) : (
         <ul className="grid gap-2.5 sm:grid-cols-2">
-          {facturas.slice(0, SECTION_LIMIT).map((factura) => {
+          {facturas.map((factura) => {
             const meta = [factura.account ? formatAccount(factura.account) : null, factura.roles.join(", ")]
               .filter(Boolean)
               .join(" · ");
@@ -295,7 +296,6 @@ export function PortalSections({ portal }: { portal: ClientPortal }) {
           })}
         </ul>
       )}
-      <More shown={Math.min(facturas.length, SECTION_LIMIT)} total={facturas.length} />
     </>
   );
 
@@ -307,42 +307,79 @@ export function PortalSections({ portal }: { portal: ClientPortal }) {
           Tus informes, comprobantes y facturas fiscales aparecerán aquí cuando se carguen.
         </EmptyState>
       ) : (
-        <PortalDocuments documents={documents.slice(0, DOCUMENT_LIMIT)} />
+        <PortalDocuments documents={documents} />
       )}
-      <More shown={Math.min(documents.length, DOCUMENT_LIMIT)} total={documents.length} />
     </>
   );
 
   const estudiosPanel = (
     <>
-      <PanelHeader title="Mis estudios" description="Estudios realizados y si ya tienen resultado." />
-      {estudios.length === 0 ? (
+      <PanelHeader title="Mis estudios" description="Estudios de tus facturas y resultados que la clínica cargó para ti." />
+      {estudiosCount === 0 ? (
         <EmptyState icon={FlaskConical} title="No hay estudios registrados">
           Cuando te hagan un estudio, verás aquí su fecha y si el resultado ya está listo.
         </EmptyState>
       ) : (
-        <ul className="space-y-2.5">
-          {estudios.slice(0, SECTION_LIMIT).map((estudio) => (
-            <li key={estudio.id} className="flex items-center gap-4 rounded-2xl border border-border bg-background/40 p-3.5">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-info">
-                <FlaskConical className="size-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{estudio.labels.join(", ") || "Estudio"}</p>
-                <p className="text-sm text-muted-foreground">{formatDateEs(estudio.issueDate)}</p>
-              </div>
-              <span
-                className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium ${
-                  estudio.hasResult ? "bg-success-soft text-success" : "bg-muted text-muted-foreground"
-                }`}
-              >
-                {estudio.hasResult ? "Con resultado" : "Sin resultado aún"}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className="space-y-6">
+          {deskResults.length > 0 ? (
+            <section aria-labelledby="estudios-resultados">
+              <h3 id="estudios-resultados" className="mb-2.5 text-sm font-medium text-muted-foreground">
+                Resultados de la clínica
+              </h3>
+              <ul className="space-y-2.5">
+                {deskResults.map((result) => (
+                  <li key={result.resultadoId}>
+                    <Link
+                      href={`/portal/citas/${result.citaId}`}
+                      className="flex items-center gap-4 rounded-2xl border border-border bg-background/40 p-3.5 outline-none transition-colors hover:border-ring/50 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-info">
+                        <FlaskConical className="size-5" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">{result.examLabel ?? result.estudioTipoName}</p>
+                        <p className="text-sm text-muted-foreground">{formatDateEs(result.dayLabel)}</p>
+                      </div>
+                      <span className="inline-flex shrink-0 items-center rounded-full bg-success-soft px-3 py-1 text-xs font-medium text-success">
+                        Con resultado
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {estudios.length > 0 ? (
+            <section aria-labelledby="estudios-facturas">
+              {deskResults.length > 0 ? (
+                <h3 id="estudios-facturas" className="mb-2.5 text-sm font-medium text-muted-foreground">
+                  Estudios de facturas
+                </h3>
+              ) : null}
+              <ul className="space-y-2.5">
+                {estudios.map((estudio) => (
+                  <li key={estudio.id} className="flex items-center gap-4 rounded-2xl border border-border bg-background/40 p-3.5">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-info">
+                      <FlaskConical className="size-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{estudio.labels.join(", ") || "Estudio"}</p>
+                      <p className="text-sm text-muted-foreground">{formatDateEs(estudio.issueDate)}</p>
+                    </div>
+                    <span
+                      className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium ${
+                        estudio.hasResult ? "bg-success-soft text-success" : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {estudio.hasResult ? "Con resultado" : "Sin resultado aún"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
       )}
-      <More shown={Math.min(estudios.length, SECTION_LIMIT)} total={estudios.length} />
     </>
   );
 
@@ -355,7 +392,7 @@ export function PortalSections({ portal }: { portal: ClientPortal }) {
         </EmptyState>
       ) : (
         <ul className="space-y-2.5">
-          {authorizations.slice(0, SECTION_LIMIT).map((auth) => (
+          {authorizations.map((auth) => (
             <li key={auth.id} className="rounded-2xl border border-border bg-background/40 p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <p className="font-medium">{auth.service ?? "Servicio autorizado"}</p>
@@ -372,7 +409,6 @@ export function PortalSections({ portal }: { portal: ClientPortal }) {
           ))}
         </ul>
       )}
-      <More shown={Math.min(authorizations.length, SECTION_LIMIT)} total={portal.authTotal} />
     </>
   );
 
@@ -399,8 +435,8 @@ export function PortalSections({ portal }: { portal: ClientPortal }) {
     {
       id: "citas",
       label: "Citas",
-      count: citas.length,
-      hint: upcoming.length > 0 ? `${upcoming.length} ${upcoming.length === 1 ? "próxima" : "próximas"}` : undefined,
+      count: citasCount,
+      hint: upcomingCitas.length > 0 ? `${upcomingCitas.length} ${upcomingCitas.length === 1 ? "próxima" : "próximas"}` : undefined,
       panel: citasPanel,
     },
     { id: "facturas", label: "Facturas", count: facturas.length, panel: facturasPanel },
@@ -408,8 +444,8 @@ export function PortalSections({ portal }: { portal: ClientPortal }) {
     {
       id: "estudios",
       label: "Estudios",
-      count: estudios.length,
-      hint: estudios.some((e) => e.hasResult) ? `${estudios.filter((e) => e.hasResult).length} con resultado` : undefined,
+      count: estudiosCount,
+      hint: estudiosWithResult > 0 ? `${estudiosWithResult} con resultado` : undefined,
       panel: estudiosPanel,
     },
     { id: "autorizaciones", label: "Autorizaciones", count: portal.authTotal, panel: authorizationsPanel },
