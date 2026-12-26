@@ -431,7 +431,7 @@ export function PersonaDossierTabs({
         <div className="space-y-6">
           {mesaResultados.length > 0 ? (
             <section className="space-y-3">
-              <h3 className="text-base font-medium">Resultados de la mesa</h3>
+              <h3 className="text-base font-medium">Resultados del panel</h3>
               {mesaResultados.map((resultado) => (
                 <article key={resultado.resultado_id} className="space-y-2 rounded-2xl border border-border bg-muted/40 p-4">
                   <p className="text-sm font-medium">

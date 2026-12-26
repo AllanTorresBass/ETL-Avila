@@ -99,7 +99,7 @@ export function MesaStatusActions({ citaId, status, returnTo, fileCount }: MesaS
           status="cancelada"
           label="Cancelar cita"
           confirmLabel="Sí, cancelar"
-          hint="La cita se cierra. Esta acción no se puede deshacer desde la mesa."
+          hint="La cita se cierra. Esta acción no se puede deshacer desde el panel."
         />
       </div>
     </div>

@@ -95,6 +95,13 @@ export function MesaResultFiles({ files, citaId, canReplace = false, replaceActi
                   >
                     Abrir
                   </a>
+                  <a
+                    href={`/api/estudio-resultado/${file.id}?download=1`}
+                    download={fileTitle(file)}
+                    className="inline-flex min-h-10 items-center rounded-full border border-border px-4 text-xs font-medium text-brand hover:bg-secondary"
+                  >
+                    Descargar
+                  </a>
                 </div>
               </div>
               {canReplace && replaceAction && citaId ? (

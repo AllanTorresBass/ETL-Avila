@@ -61,6 +61,7 @@ export type ResultadoBlob = {
   blob_pathname: string;
   content_type: string;
   estudio_tipo_code: string;
+  original_name: string | null;
 };
 
 function isStatus(value: unknown): value is CitaStatus {
@@ -301,7 +302,7 @@ export async function getResultadoBlobForUser(
   if (!UUID.test(fileId)) return null;
   const db = sql();
   const [row] = await db`
-    SELECT a.blob_pathname, a.content_type, r.estudio_tipo_code
+    SELECT a.blob_pathname, a.content_type, a.original_name, r.estudio_tipo_code
     FROM avila.estudio_resultado_archivo a
     JOIN avila.estudio_resultado r ON r.id = a.resultado_id
     WHERE a.id = ${fileId}::uuid
@@ -320,6 +321,7 @@ export async function getResultadoBlobForUser(
     blob_pathname: row.blob_pathname,
     content_type: row.content_type,
     estudio_tipo_code: row.estudio_tipo_code,
+    original_name: typeof row.original_name === "string" && row.original_name.trim() ? row.original_name.trim() : null,
   };
 }
 

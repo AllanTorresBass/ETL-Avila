@@ -218,7 +218,7 @@ export function AccountList({
                           .join(" · ")}
                       </span>
                     ) : (
-                      <span className="mt-1 block text-xs text-muted-foreground">Sin mesa de estudios</span>
+                      <span className="mt-1 block text-xs text-muted-foreground">Sin panel de estudios</span>
                     )}
                     <span className="mt-1.5 block sm:hidden">
                       <Badges roleName={roleName} active={user.active} self={self} />
