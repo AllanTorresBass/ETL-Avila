@@ -16,6 +16,7 @@ import {
   parseCitaDateWindow,
   type CitaRow,
 } from "@/lib/cita-data";
+import { listPendingOrdenItems } from "@/lib/estudio-orden-data";
 
 export const metadata: Metadata = {
   title: "Citas · Ávila GPS",
@@ -60,7 +61,10 @@ export default async function CitasPage({
     hasta: first(sp.hasta),
   });
   const quien = first(sp.quien);
-  const { rows: allRows, counts } = await listCitasForWindow(window.desde, window.hasta);
+  const [{ rows: allRows, counts }, pending] = await Promise.all([
+    listCitasForWindow(window.desde, window.hasta),
+    listPendingOrdenItems(),
+  ]);
   const canManage = can(actor.permissions, "citas.manage");
   const assignees = [...new Map(allRows.map((row) => [row.assignee_key, row.assignee_label])).entries()];
   const rows = quien ? allRows.filter((row) => row.assignee_key === quien) : allRows;
@@ -100,6 +104,37 @@ export default async function CitasPage({
         <p role="status" className="rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">
           Cita guardada.
         </p>
+      ) : null}
+      {pending.length > 0 ? (
+        <section className="space-y-3 rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">Órdenes por agendar</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              El médico pidió estos estudios. Agenda cada uno con el día, la hora y el lugar.
+            </p>
+          </div>
+          <ul className="space-y-2">
+            {pending.map((item) => (
+              <li
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted/40 px-4 py-3"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground">{item.personName}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {item.studyLabel} · {item.medicoName} · consulta {item.consultDayLabel}
+                  </p>
+                </div>
+                <Link
+                  href={`/citas/nueva?orden_item_id=${item.id}`}
+                  className="btn-green-gradient inline-flex min-h-11 items-center rounded-full px-4 text-xs font-medium text-white"
+                >
+                  Agendar
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
       <CitaDayFilter
         window={window}

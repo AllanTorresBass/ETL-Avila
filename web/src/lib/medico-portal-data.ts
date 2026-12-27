@@ -10,6 +10,7 @@ import {
 } from "@/lib/cita-data";
 import type { UploadedBlobRow } from "@/lib/document-blob-data";
 import { sql } from "@/lib/db";
+import { isOpenOrdenItem, listOrdenesForMedico, type OrdenView } from "@/lib/estudio-orden-data";
 import {
   getMedicoDetail,
   queryMedicoAtenciones,
@@ -53,6 +54,9 @@ export type MedicoPortal = {
   otras: { rows: AtencionRow[]; page: number; total: number };
   citas: { window: CitaDateWindow; rows: CitaRow[]; counts: DayCounts };
   citasHoy: number;
+  ordenes: OrdenView[];
+  ordenesAbiertas: number;
+  ordenCounts: Record<string, number>;
 };
 
 /** Portal payload for the signed-in doctor. Id comes from the session only. */
@@ -78,17 +82,24 @@ export async function getMedicoPortal(
   const detail = await getMedicoDetail(medicoId, { includeAtenciones: false });
   if (!detail || detail.medico.merged_into) return null;
 
-  const [informes, otras, citas, citasToday] = await Promise.all([
+  const [informes, otras, citas, citasToday, ordenes] = await Promise.all([
     queryMedicoAtenciones(medicoId, "informe", options?.informesPage ?? 1, pageSize),
     queryMedicoAtenciones(medicoId, "other", options?.otrasPage ?? 1, pageSize),
     listCitasForMedicoWindow(medicoId, citaWindow.desde, citaWindow.hasta),
     citaWindow.desde === today && citaWindow.hasta === today
       ? null
       : listCitasForMedicoDay(medicoId, today),
+    listOrdenesForMedico(medicoId),
   ]);
   if (!informes || !otras) return null;
   const hoyCounts =
     citaWindow.desde === today && citaWindow.hasta === today ? citas.counts : citasToday?.counts;
+  const ordenCounts: Record<string, number> = {};
+  let ordenesAbiertas = 0;
+  for (const orden of ordenes) {
+    ordenCounts[orden.consultCitaId] = (ordenCounts[orden.consultCitaId] ?? 0) + orden.items.length;
+    ordenesAbiertas += orden.items.filter(isOpenOrdenItem).length;
+  }
 
   const m = detail.medico;
   return {
@@ -118,6 +129,9 @@ export async function getMedicoPortal(
     otras,
     citas: { window: citaWindow, rows: citas.rows, counts: citas.counts },
     citasHoy: hoyCounts?.active ?? 0,
+    ordenes,
+    ordenesAbiertas,
+    ordenCounts,
   };
 }
 
