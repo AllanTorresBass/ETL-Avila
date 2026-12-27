@@ -89,9 +89,8 @@ export function PublicSiteFooter() {
             </ul>
           </div>
         </div>
-        <div className="mt-12 flex flex-col gap-4 border-t border-white/10 pt-6 text-xs text-sky-200/70 md:flex-row md:items-center md:justify-between">
-          <p>© 2026 Ávila Gestión Profesional de Salud. Todos los derechos reservados. | Hecho por Legaint Corporation</p>
-          <nav aria-label="Accesos por perfil" className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <div className="mt-12 flex flex-col items-center gap-3 border-t border-white/10 pt-6 pb-16 text-center text-xs text-sky-200/70 sm:pb-0">
+          <nav aria-label="Accesos por perfil" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
             <span className="font-semibold tracking-wider text-sky-300 uppercase">Accesos</span>
             {PORTAL_LINKS.map((link) => (
               <Link key={link.href} href={link.href} className="inline-flex min-h-9 items-center hover:text-[#6CC24A]">
@@ -99,6 +98,7 @@ export function PublicSiteFooter() {
               </Link>
             ))}
           </nav>
+          <p className="text-balance">© 2026 Ávila Gestión Profesional de Salud. Todos los derechos reservados. | Hecho por Legaint Corporation</p>
         </div>
       </div>
     </footer>
