@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Phone, X } from "lucide-react";
+import { ArrowRight, Menu, Phone, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NAV_LINKS } from "@/lib/public-content";
 import { useAppointment } from "@/components/public/appointment-provider";
@@ -43,7 +43,7 @@ export function PublicSiteHeader() {
             : "border border-white/70 bg-white/60 shadow-lg shadow-[#033CA0]/10 backdrop-blur-md"
         }`}
       >
-        <Link href="/" className="group flex items-center rounded-full py-0.5 pl-1" aria-label="Ávila GPS, ir al inicio">
+        <Link href="/" className="group flex shrink-0 items-center rounded-full py-0.5 pl-1" aria-label="Ávila GPS, ir al inicio">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo.png"
@@ -53,7 +53,7 @@ export function PublicSiteHeader() {
             className="h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-105 sm:h-12"
           />
         </Link>
-        <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">
           {NAV_LINKS.map((link) => {
             const active = pathname === link.href;
             return (
@@ -61,14 +61,14 @@ export function PublicSiteHeader() {
                 key={link.href}
                 href={link.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative rounded-full px-4 py-2 text-sm transition-colors duration-200 ${
+                className={`relative whitespace-nowrap rounded-full px-2.5 py-2 text-sm transition-colors duration-200 lg:px-4 ${
                   active ? "font-semibold text-[#033CA0]" : "text-slate-600 hover:text-[#033CA0]"
                 }`}
               >
                 {link.label}
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-x-4 -bottom-0.5 h-0.5 origin-left rounded-full bg-[#6CC24A] transition-transform duration-300 ${
+                  className={`absolute inset-x-2.5 -bottom-0.5 lg:inset-x-4 h-0.5 origin-left rounded-full bg-[#6CC24A] transition-transform duration-300 ${
                     active ? "scale-x-100" : "scale-x-0"
                   }`}
                 />
@@ -84,6 +84,17 @@ export function PublicSiteHeader() {
           >
             <Phone className="size-4" aria-hidden="true" />
           </a>
+          <Link
+            href="/portal/entrar"
+            className="flex size-10 items-center justify-center rounded-full border border-[#033CA0]/25 bg-white/80 text-[#033CA0] transition-colors hover:bg-[#033CA0] hover:text-white lg:hidden"
+            aria-label="Mi portal de clientes"
+          >
+            <UserRound className="size-4" aria-hidden="true" />
+          </Link>
+          <Link href="/portal/entrar" className="pub-btn pub-btn-outline hidden px-4 lg:inline-flex">
+            <UserRound className="size-4" aria-hidden="true" />
+            Mi portal
+          </Link>
           <button type="button" onClick={() => openModal()} className="pub-btn btn-green-gradient hidden px-5 sm:inline-flex">
             Solicitar Atención
           </button>
@@ -97,7 +108,7 @@ export function PublicSiteHeader() {
           <button
             type="button"
             onClick={() => setDrawer((open) => !open)}
-            className="flex size-11 items-center justify-center rounded-full border border-slate-200 bg-white/80 text-[#0A2A6B] md:hidden"
+            className="flex size-11 items-center justify-center rounded-full border border-slate-200 bg-white/80 text-[#0A2A6B] lg:hidden"
             aria-label={drawer ? "Cerrar menú" : "Abrir menú"}
             aria-expanded={drawer}
             aria-controls="menu-movil"
@@ -113,12 +124,12 @@ export function PublicSiteHeader() {
             aria-label="Cerrar menú"
             tabIndex={-1}
             onClick={() => setDrawer(false)}
-            className="fixed inset-0 -z-10 bg-[#0A1F4D]/40 backdrop-blur-sm md:hidden"
+            className="fixed inset-0 -z-10 bg-[#0A1F4D]/40 backdrop-blur-sm lg:hidden"
           />
           <nav
             id="menu-movil"
             aria-label="Menú móvil"
-            className="pub-enter mx-auto mt-3 max-w-md rounded-3xl border border-white bg-white/95 p-4 shadow-2xl backdrop-blur-2xl md:hidden"
+            className="pub-enter mx-auto mt-3 max-w-md rounded-3xl border border-white bg-white/95 p-4 shadow-2xl backdrop-blur-2xl lg:hidden"
           >
             <ul className="flex flex-col gap-1">
               {NAV_LINKS.map((link) => {
@@ -139,6 +150,18 @@ export function PublicSiteHeader() {
                 );
               })}
             </ul>
+            <Link
+              href="/portal/entrar"
+              onClick={() => setDrawer(false)}
+              className="mt-3 flex min-h-14 items-center gap-3 rounded-2xl bg-[#0A2A6B] px-4 text-white"
+            >
+              <UserRound className="size-5 shrink-0" aria-hidden="true" />
+              <span className="flex flex-col leading-tight">
+                <span className="text-sm font-semibold">Mi portal de clientes</span>
+                <span className="text-xs text-sky-100">Citas, facturas y estudios</span>
+              </span>
+              <ArrowRight className="ml-auto size-4" aria-hidden="true" />
+            </Link>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <a href={`tel:${site.contact.phone1}`} className="pub-btn pub-btn-outline text-sm">
                 <Phone className="size-4" aria-hidden="true" />

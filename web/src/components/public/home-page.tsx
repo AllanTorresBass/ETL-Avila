@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Clock, HeartPulse, MapPin, MessageCircle, Phone, Video } from "lucide-react";
 import { useAppointment } from "@/components/public/appointment-provider";
+import { ClientPortalCta } from "@/components/public/client-portal-cta";
 import { EcgLine } from "@/components/public/ecg-line";
 import { PartnerCarousel } from "@/components/public/partner-carousel";
 import { SectionHeading } from "@/components/public/section-heading";
@@ -116,6 +117,8 @@ export function HomePage() {
           </li>
         </ul>
       </section>
+
+      <ClientPortalCta />
 
       <section aria-labelledby="unidades" className="mx-auto max-w-6xl space-y-10 px-4 py-20 sm:px-6">
         <SectionHeading
