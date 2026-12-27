@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/empty-state";
 import { EntityTabs, type EntityTabPanel } from "@/components/entity-tabs";
 import { KpiCard } from "@/components/kpi-card";
 import { MedicoCitasDayPanel } from "@/components/medico-citas-day-panel";
+import { MedicoOrdenList } from "@/components/medico-orden-list";
 import { MedicoPortalInformeList } from "@/components/medico-portal-informe-list";
 import { Pagination, DEFAULT_PAGE_SIZE } from "@/components/pagination";
 import { SectionCard } from "@/components/section-card";
@@ -19,12 +20,13 @@ const SOURCE_LABELS: Record<string, string> = {
   review: "Revisión",
 };
 
-type TabId = "perfil" | "citas" | "pacientes" | "informes" | "otras";
+type TabId = "perfil" | "citas" | "ordenes" | "pacientes" | "informes" | "otras";
 
 function isTabId(value: string | undefined): value is TabId {
   return (
     value === "perfil" ||
     value === "citas" ||
+    value === "ordenes" ||
     value === "pacientes" ||
     value === "informes" ||
     value === "otras"
@@ -41,7 +43,8 @@ export function MedicoPortalSections({
   listParams: { tab: string; informes?: string; otras?: string };
 }) {
   const active = isTabId(tab) ? tab : "perfil";
-  const { medico, especialidades, stats, patients, informes, otras, citas, citasHoy } = portal;
+  const { medico, especialidades, stats, patients, informes, otras, citas, citasHoy, ordenes, ordenesAbiertas, ordenCounts } =
+    portal;
   const name = `${medico.title === "dra" ? "Dra." : "Dr."} ${medico.fullName}`;
   const primary = especialidades.find((e) => e.is_primary);
 
@@ -118,8 +121,21 @@ export function MedicoPortalSections({
           basePath="/medico"
           tabId="citas"
           preserveParams={listParams}
+          rowHref={(citaId) => `/medico/citas/${citaId}`}
+          orderCounts={ordenCounts}
           emptyHint="Cuando recepción te asigne una cita aparecerá aquí."
         />
+      ),
+    },
+    {
+      id: "ordenes",
+      label: "Órdenes",
+      count: ordenesAbiertas > 0 ? n(ordenesAbiertas) : undefined,
+      title: "Órdenes",
+      body: (
+        <SectionCard title="Estudios que pediste" description="Recepción agenda cada cita. Cuando el servicio carga el resultado, lo ves aquí.">
+          <MedicoOrdenList ordenes={ordenes} />
+        </SectionCard>
       ),
     },
     {

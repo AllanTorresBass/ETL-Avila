@@ -34,22 +34,31 @@ function groupRowsByDay(rows: CitaDayRow[]): { day: string; rows: CitaDayRow[] }
   return [...groups.entries()].map(([day, dayRows]) => ({ day, rows: dayRows }));
 }
 
+function orderHint(count: number | undefined): string | null {
+  if (!count) return null;
+  return count === 1 ? "1 estudio pedido" : `${count} estudios pedidos`;
+}
+
 function CitaRowList({
   rows,
   isRange,
   rowHref,
+  orderCounts,
 }: {
   rows: CitaDayRow[];
   isRange: boolean;
   rowHref?: (citaId: string) => string;
+  orderCounts?: Record<string, number>;
 }) {
-  const renderRow = (row: CitaDayRow) =>
-    rowHref ? (
+  const renderRow = (row: CitaDayRow) => {
+    const hint = orderHint(orderCounts?.[row.id]);
+    const meta = [citaMeta(row, isRange), hint].filter(Boolean).join(" · ");
+    return rowHref ? (
       <EntityRow
         key={row.id}
         href={rowHref(row.id)}
         title={`${row.time_label}–${row.end_label} ${row.person_name}`}
-        meta={citaMeta(row, isRange)}
+        meta={meta}
         badges={[CITA_STATUS_LABELS[row.status]]}
       />
     ) : (
@@ -63,13 +72,14 @@ function CitaRowList({
         </div>
         <div className="min-w-0 flex-1">
           <p className="font-medium text-foreground">{row.person_name}</p>
-          <p className="text-sm text-muted-foreground">{citaMeta(row, false)}</p>
+          <p className="text-sm text-muted-foreground">{[citaMeta(row, false), hint].filter(Boolean).join(" · ")}</p>
         </div>
         <span className="rounded-full bg-brand/10 px-3 py-1 text-xs font-medium text-brand">
           {CITA_STATUS_LABELS[row.status]}
         </span>
       </article>
     );
+  };
 
   if (!isRange) {
     return <div className="space-y-2">{rows.map((row) => renderRow(row))}</div>;
@@ -99,6 +109,7 @@ type Props = {
   preserveParams?: Record<string, string | undefined>;
   rowHref?: (citaId: string) => string;
   agendaMedicoId?: string;
+  orderCounts?: Record<string, number>;
   emptyHint: string;
 };
 
@@ -111,6 +122,7 @@ export function MedicoCitasDayPanel({
   preserveParams,
   rowHref,
   agendaMedicoId,
+  orderCounts,
   emptyHint,
 }: Props) {
   const carry = {
@@ -170,7 +182,7 @@ export function MedicoCitasDayPanel({
       {rows.length === 0 ? (
         <EmptyState title={emptyTitle} hint={emptyHint} />
       ) : (
-        <CitaRowList rows={rows} isRange={window.isRange} rowHref={rowHref} />
+        <CitaRowList rows={rows} isRange={window.isRange} rowHref={rowHref} orderCounts={orderCounts} />
       )}
     </SectionCard>
   );

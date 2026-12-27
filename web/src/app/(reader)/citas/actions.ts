@@ -3,12 +3,19 @@
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth";
 import { createCita, moveCitaStatus, reassignCita, searchPeople, type CitaWriteError, type PersonSearch } from "@/lib/cita-data";
+import { attachOrdenItemToCita, getPendingOrdenItem, releaseOrdenItemForCita } from "@/lib/estudio-orden-data";
 
-function fail(id: string | null, code: CitaWriteError, time?: string, search?: { q: string; ci: string }): never {
+function fail(
+  id: string | null,
+  code: CitaWriteError,
+  time?: string,
+  search?: { q?: string; ci?: string; ordenItemId?: string },
+): never {
   const params = new URLSearchParams({ error: code });
   if (time) params.set("hora", time);
   if (search?.q) params.set("q", search.q);
   if (search?.ci) params.set("ci", search.ci);
+  if (search?.ordenItemId) params.set("orden_item_id", search.ordenItemId);
   redirect(id ? `/citas/${id}?${params}` : `/citas/nueva?${params}`);
 }
 
@@ -20,28 +27,38 @@ export async function searchPatientsAction(name: string, cedula: string): Promis
 export async function createCitaAction(formData: FormData) {
   const actor = await requirePermission("citas.read");
   const day = String(formData.get("day") || "");
+  const ordenItemId = String(formData.get("orden_item_id") || "");
+  const pending = ordenItemId ? await getPendingOrdenItem(ordenItemId) : null;
+  if (ordenItemId && !pending) {
+    fail(null, "datos", undefined, { ordenItemId });
+  }
   const result = await createCita({
-    personId: String(formData.get("person_id") || ""),
-    name: String(formData.get("name") || ""),
-    phone: String(formData.get("phone") || ""),
-    cedula: String(formData.get("cedula") || ""),
-    createNew: formData.get("create_new") === "1",
+    personId: pending ? pending.personId : String(formData.get("person_id") || ""),
+    name: pending ? pending.personName : String(formData.get("name") || ""),
+    phone: pending ? pending.phone || "" : String(formData.get("phone") || ""),
+    cedula: pending ? pending.identityNumber || "" : String(formData.get("cedula") || ""),
+    createNew: pending ? false : formData.get("create_new") === "1",
     day,
     start: String(formData.get("start") || ""),
     end: String(formData.get("end") || ""),
     place: String(formData.get("place") || ""),
-    kind: String(formData.get("kind") || ""),
+    kind: pending ? "estudio" : String(formData.get("kind") || ""),
     especialidad: String(formData.get("especialidad") || ""),
     medicoId: String(formData.get("medico_id") || ""),
-    servicio: String(formData.get("servicio") || ""),
-    exam: String(formData.get("exam") || ""),
+    servicio: pending ? pending.estudioTipoCode : String(formData.get("servicio") || ""),
+    exam: pending ? pending.examCode || "" : String(formData.get("exam") || ""),
     createdBy: actor.id,
   });
   if (result.error) {
     fail(null, result.error, result.error === "solape" ? result.time : undefined, {
       q: String(formData.get("name") || ""),
       ci: String(formData.get("cedula") || ""),
+      ordenItemId: ordenItemId || undefined,
     });
+  }
+  if (pending) {
+    const linked = await attachOrdenItemToCita(pending.id, result.id);
+    if (linked.error) redirect(`/citas/${result.id}?error=datos`);
   }
   redirect(`/citas?dia=${result.day}&ok=creada`);
 }
@@ -83,6 +100,9 @@ export async function moveCitaAction(formData: FormData) {
   if (result.error) {
     if (desk) redirect(`${desk}?error=${result.error}`);
     fail(id, result.error);
+  }
+  if (String(formData.get("status") || "") === "cancelada") {
+    await releaseOrdenItemForCita(id);
   }
   redirect(desk ? `${desk}?ok=estado` : `/citas/${id}?ok=estado`);
 }

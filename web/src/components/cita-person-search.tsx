@@ -28,15 +28,19 @@ export function CitaPersonSearch({
   initialName,
   initialCedula,
   initialFound,
+  initialPerson = null,
+  lockPerson = false,
 }: {
   initialName: string;
   initialCedula: string;
   initialFound: PersonSearch;
+  initialPerson?: PersonMatch | null;
+  lockPerson?: boolean;
 }) {
-  const [name, setName] = useState(initialName);
-  const [cedula, setCedula] = useState(initialCedula);
-  const [phone, setPhone] = useState("");
-  const [chosen, setChosen] = useState<PersonMatch | null>(null);
+  const [name, setName] = useState(initialPerson?.full_name || initialName);
+  const [cedula, setCedula] = useState(initialPerson?.identity_number || initialCedula);
+  const [phone, setPhone] = useState(initialPerson?.phone || "");
+  const [chosen, setChosen] = useState<PersonMatch | null>(initialPerson);
   const [remote, setRemote] = useState<PersonSearch>(initialFound);
   const [remoteKey, setRemoteKey] = useState(() =>
     readyToSearch(initialName, initialCedula) ? `${initialName}\n${initialCedula}` : "",
@@ -108,9 +112,11 @@ export function CitaPersonSearch({
       {chosen ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand/10 px-4 py-3">
           <p className="text-sm font-medium text-foreground">{personLine(chosen)}</p>
-          <button type="button" onClick={changePerson} className="text-xs font-medium text-brand">
-            Cambiar paciente
-          </button>
+          {lockPerson ? null : (
+            <button type="button" onClick={changePerson} className="text-xs font-medium text-brand">
+              Cambiar paciente
+            </button>
+          )}
         </div>
       ) : null}
       {!chosen && searching ? <p className="text-sm text-muted-foreground">Buscando…</p> : null}

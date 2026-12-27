@@ -10,19 +10,21 @@ export function CitaAssigneeFields({
   defaultMedicoId,
   defaultServicio,
   defaultExam,
+  lockEstudio = false,
 }: {
   catalog: CitaAssigneeCatalog;
   defaultKind: "consulta" | "estudio";
   defaultMedicoId: string;
   defaultServicio: string;
   defaultExam: string;
+  lockEstudio?: boolean;
 }) {
   const doctor = catalog.medicos.find((item) => item.id === defaultMedicoId);
   const servicioOk = catalog.servicios.some((item) => item.code === defaultServicio);
   const initialExam = catalog.examenes.find(
     (item) => item.servicio === defaultServicio && (item.code === defaultExam || item.label === defaultExam),
   );
-  const [kind, setKind] = useState(defaultKind);
+  const [kind, setKind] = useState(lockEstudio ? "estudio" : defaultKind);
   const [especialidad, setEspecialidad] = useState(doctor?.primary ?? "");
   const [medicoId, setMedicoId] = useState(doctor ? defaultMedicoId : "");
   const [servicio, setServicio] = useState(servicioOk ? defaultServicio : "");
@@ -50,26 +52,31 @@ export function CitaAssigneeFields({
   return (
     <fieldset className="grid gap-4 sm:grid-cols-2">
       <legend className="mb-2 text-xs font-medium text-muted-foreground">Asignar a</legend>
-      <label className="flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm">
-        <input
-          type="radio"
-          name="kind"
-          value="consulta"
-          checked={kind === "consulta"}
-          onChange={() => setKind("consulta")}
-        />
-        Consulta
-      </label>
-      <label className="flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm">
-        <input
-          type="radio"
-          name="kind"
-          value="estudio"
-          checked={kind === "estudio"}
-          onChange={() => setKind("estudio")}
-        />
-        Estudio
-      </label>
+      {lockEstudio ? <input type="hidden" name="kind" value="estudio" /> : null}
+      {lockEstudio ? null : (
+        <>
+          <label className="flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm">
+            <input
+              type="radio"
+              name="kind"
+              value="consulta"
+              checked={kind === "consulta"}
+              onChange={() => setKind("consulta")}
+            />
+            Consulta
+          </label>
+          <label className="flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm">
+            <input
+              type="radio"
+              name="kind"
+              value="estudio"
+              checked={kind === "estudio"}
+              onChange={() => setKind("estudio")}
+            />
+            Estudio
+          </label>
+        </>
+      )}
       {kind === "consulta" ? (
         <>
           <SearchSelect
@@ -98,12 +105,15 @@ export function CitaAssigneeFields({
         </>
       ) : (
         <>
+          {lockEstudio ? <input type="hidden" name="servicio" value={servicio} /> : null}
+          {lockEstudio ? <input type="hidden" name="exam" value={exam} /> : null}
           <SearchSelect
-            name="servicio"
+            name={lockEstudio ? "servicio_locked" : "servicio"}
             label="Servicio"
             value={servicio}
             options={catalog.servicios.map((item) => ({ value: item.code, label: item.label }))}
             placeholder="Buscar servicio"
+            disabled={lockEstudio}
             onChange={(next) => {
               setServicio(next);
               setExam((current) =>
@@ -112,14 +122,14 @@ export function CitaAssigneeFields({
             }}
           />
           <SearchSelect
-            name="exam"
+            name={lockEstudio ? "exam_locked" : "exam"}
             label="Examen"
             value={exam}
             options={exams.map((item) => ({ value: item.code, label: item.label, nested: item.level === 2 }))}
             placeholder={servicio ? "Buscar examen" : "Primero elige el servicio"}
             emptyChoice={servicio ? "Sin examen específico" : undefined}
             hint={servicio ? "Opcional" : undefined}
-            disabled={!servicio}
+            disabled={!servicio || lockEstudio}
             onChange={setExam}
           />
         </>

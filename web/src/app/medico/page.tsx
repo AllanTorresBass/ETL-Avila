@@ -18,12 +18,13 @@ export const dynamic = "force-dynamic";
 const linkClass =
   "inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium text-foreground outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring";
 
-type MedicoTabId = "perfil" | "citas" | "pacientes" | "informes" | "otras";
+type MedicoTabId = "perfil" | "citas" | "ordenes" | "pacientes" | "informes" | "otras";
 
 function isMedicoTabId(value: string | undefined): value is MedicoTabId {
   return (
     value === "perfil" ||
     value === "citas" ||
+    value === "ordenes" ||
     value === "pacientes" ||
     value === "informes" ||
     value === "otras"

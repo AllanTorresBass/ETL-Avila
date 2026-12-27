@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -16,6 +17,7 @@ import {
 import { createMedicoSession, destroyMedicoSession, getCurrentMedico } from "@/lib/medico-session";
 import { clearLoginAttempts, registerLoginAttempt } from "@/lib/login-throttle";
 import { LOGIN_WINDOW_MINUTES, clientIp } from "@/lib/login-throttle-rules";
+import { createEstudioOrden, type OrdenWriteError } from "@/lib/estudio-orden-data";
 import { hashPassword, verifyPassword } from "@/lib/password";
 
 let dummyHash: string | null = null;
@@ -97,4 +99,34 @@ export async function medicoSignOut() {
   const { wasImpersonating, medicoId } = await destroyMedicoSession();
   if (wasImpersonating) redirect(medicoId ? `/medicos/${medicoId}` : "/medicos");
   redirect("/medico/entrar");
+}
+
+function parseOrdenItems(formData: FormData): { servicio: string; exam: string }[] {
+  return formData.getAll("item").flatMap((value) => {
+    const raw = String(value);
+    const split = raw.indexOf(":");
+    const servicio = (split === -1 ? raw : raw.slice(0, split)).trim();
+    const exam = split === -1 ? "" : raw.slice(split + 1).trim();
+    return servicio ? [{ servicio, exam }] : [];
+  });
+}
+
+export async function createEstudioOrdenAction(formData: FormData) {
+  const medico = await getCurrentMedico();
+  if (!medico) redirect("/medico/entrar");
+  const consultCitaId = String(formData.get("consult_cita_id") || "");
+  const fail = (code: OrdenWriteError): never => {
+    redirect(`/medico/citas/${consultCitaId}?error=${code}`);
+  };
+  if (medico.actor) fail("permiso");
+  const result = await createEstudioOrden({
+    medicoId: medico.medicoId,
+    consultCitaId,
+    items: parseOrdenItems(formData),
+    notes: String(formData.get("notes") || ""),
+  });
+  if (result.error) fail(result.error);
+  revalidatePath("/medico");
+  revalidatePath(`/medico/citas/${consultCitaId}`);
+  redirect(`/medico/citas/${consultCitaId}?ok=orden`);
 }
