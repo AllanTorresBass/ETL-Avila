@@ -43,6 +43,7 @@ export type OrdenView = {
   consultDayLabel: string;
   consultTime: string;
   notes: string | null;
+  status: "borrador" | "publicada";
   createdAt: string;
   createdByStaffName: string | null;
   items: OrdenItemView[];
@@ -206,13 +207,15 @@ export async function createEstudioOrden(input: {
   }
   const createdByUserId = input.createdByUserId ?? null;
   const [orden] = await db`
-    INSERT INTO avila.estudio_orden (person_id, medico_id, consult_cita_id, notes, created_by_user_id)
+    INSERT INTO avila.estudio_orden (person_id, medico_id, consult_cita_id, notes, created_by_user_id, status, published_at)
     VALUES (
       ${cita.person_id}::uuid,
       ${input.medicoId}::uuid,
       ${cita.id}::uuid,
       ${notes},
-      ${createdByUserId}::uuid
+      ${createdByUserId}::uuid,
+      'publicada',
+      now()
     )
     RETURNING id::text AS id
   `;
@@ -230,6 +233,183 @@ export async function createEstudioOrden(input: {
     throw error;
   }
   return { error: null, ordenId: orden.id };
+}
+
+async function resolveOrdenItems(
+  items: { servicio: string; exam: string }[],
+): Promise<{ error: OrdenWriteError } | { error: null; items: { servicio: string; examCode: string | null; examLabel: string | null }[] }> {
+  const resolved: { servicio: string; examCode: string | null; examLabel: string | null }[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    const label = await catalogLabel(item.servicio, item.exam);
+    if (!label) return { error: "catalogo" };
+    const key = `${item.servicio}\0${label.examLabel ?? ""}`;
+    if (seen.has(key)) return { error: "duplicado" };
+    seen.add(key);
+    resolved.push({ servicio: item.servicio, examCode: label.examCode, examLabel: label.examLabel });
+  }
+  return { error: null, items: resolved };
+}
+
+async function liveStudyDuplicate(
+  consultCitaId: string,
+  servicio: string,
+  examLabel: string | null,
+  ignoreOrdenId: string | null,
+): Promise<boolean> {
+  const db = sql();
+  const [live] = await db`
+    SELECT i.id
+    FROM avila.estudio_orden_item i
+    JOIN avila.estudio_orden o ON o.id = i.orden_id
+    WHERE o.consult_cita_id = ${consultCitaId}::uuid
+      AND i.estudio_tipo_code = ${servicio}
+      AND coalesce(i.exam_label, '') = ${examLabel ?? ""}
+      AND i.status IN ('pendiente', 'agendada')
+      AND (${ignoreOrdenId}::uuid IS NULL OR o.id <> ${ignoreOrdenId}::uuid)
+    LIMIT 1
+  `;
+  return Boolean(live);
+}
+
+async function replaceDraftStudyItems(
+  ordenId: string,
+  items: { servicio: string; examCode: string | null; examLabel: string | null }[],
+): Promise<OrdenWriteError | null> {
+  const db = sql();
+  await db`DELETE FROM avila.estudio_orden_item WHERE orden_id = ${ordenId}::uuid`;
+  try {
+    for (const item of items) {
+      await db`
+        INSERT INTO avila.estudio_orden_item (orden_id, estudio_tipo_code, exam_code, exam_label)
+        VALUES (${ordenId}::uuid, ${item.servicio}, ${item.examCode}, ${item.examLabel})
+      `;
+    }
+  } catch (error) {
+    if (isUniqueViolation(error)) return "duplicado";
+    throw error;
+  }
+  return null;
+}
+
+export async function saveEstudioOrdenDraft(input: {
+  medicoId: string;
+  consultCitaId: string;
+  items: { servicio: string; exam: string }[];
+  notes: string;
+  createdByUserId?: string | null;
+}): Promise<{ error: OrdenWriteError } | { error: null; ordenId: string | null }> {
+  if (!isUuid(input.medicoId) || !isUuid(input.consultCitaId)) return { error: "datos" };
+  if (input.createdByUserId && !isUuid(input.createdByUserId)) return { error: "datos" };
+  const cita = await getCita(input.consultCitaId);
+  if (!cita || cita.medico_id !== input.medicoId) return { error: "permiso" };
+  if (cita.status !== "confirmada" && cita.status !== "realizada") return { error: "estado" };
+
+  const resolved = await resolveOrdenItems(input.items);
+  if (resolved.error || !("items" in resolved)) return { error: resolved.error ?? "datos" };
+
+  const db = sql();
+  const [existing] = await db`
+    SELECT id::text AS id
+    FROM avila.estudio_orden
+    WHERE consult_cita_id = ${cita.id}::uuid AND status = 'borrador'
+    LIMIT 1
+  `;
+  const draftId = typeof existing?.id === "string" ? existing.id : null;
+
+  for (const item of resolved.items) {
+    if (await liveStudyDuplicate(cita.id, item.servicio, item.examLabel, draftId)) return { error: "duplicado" };
+  }
+
+  if (resolved.items.length === 0) {
+    if (draftId) await db`DELETE FROM avila.estudio_orden WHERE id = ${draftId}::uuid AND status = 'borrador'`;
+    return { error: null, ordenId: null };
+  }
+
+  const notes = input.notes.trim().slice(0, 500) || null;
+  const createdByUserId = input.createdByUserId ?? null;
+  let ordenId = draftId;
+  if (!ordenId) {
+    const [created] = await db`
+      INSERT INTO avila.estudio_orden (person_id, medico_id, consult_cita_id, notes, created_by_user_id, status)
+      VALUES (
+        ${cita.person_id}::uuid,
+        ${input.medicoId}::uuid,
+        ${cita.id}::uuid,
+        ${notes},
+        ${createdByUserId}::uuid,
+        'borrador'
+      )
+      RETURNING id::text AS id
+    `;
+    if (typeof created?.id !== "string") return { error: "datos" };
+    ordenId = created.id;
+  } else {
+    await db`
+      UPDATE avila.estudio_orden
+      SET notes = ${notes}, created_by_user_id = ${createdByUserId}::uuid
+      WHERE id = ${ordenId}::uuid AND status = 'borrador'
+    `;
+  }
+
+  const replaceError = await replaceDraftStudyItems(ordenId, resolved.items);
+  if (replaceError) return { error: replaceError };
+  return { error: null, ordenId };
+}
+
+export async function publishEstudioOrden(input: {
+  medicoId: string;
+  consultCitaId: string;
+  items: { servicio: string; exam: string }[];
+  notes: string;
+  createdByUserId?: string | null;
+}): Promise<{ error: OrdenWriteError } | { error: null; ordenId: string }> {
+  const saved = await saveEstudioOrdenDraft(input);
+  if (saved.error) return { error: saved.error };
+  if (!saved.ordenId) return { error: "vacio" };
+  const db = sql();
+  await db`
+    UPDATE avila.estudio_orden
+    SET status = 'publicada', published_at = now()
+    WHERE id = ${saved.ordenId}::uuid AND status = 'borrador'
+  `;
+  return { error: null, ordenId: saved.ordenId };
+}
+
+export async function cancelEstudioOrdenItem(input: {
+  medicoId: string;
+  itemId: string;
+}): Promise<{ error: OrdenWriteError } | { error: null; consultCitaId: string }> {
+  if (!isUuid(input.medicoId) || !isUuid(input.itemId)) return { error: "datos" };
+  const db = sql();
+  const [row] = await db`
+    SELECT i.status, o.medico_id::text AS medico_id, o.status AS orden_status, o.consult_cita_id::text AS consult_cita_id
+    FROM avila.estudio_orden_item i
+    JOIN avila.estudio_orden o ON o.id = i.orden_id
+    WHERE i.id = ${input.itemId}::uuid
+    LIMIT 1
+  `;
+  if (!row || row.medico_id !== input.medicoId) return { error: "permiso" };
+  if (row.orden_status !== "publicada" || row.status !== "pendiente") return { error: "estado" };
+  await db`
+    UPDATE avila.estudio_orden_item
+    SET status = 'cancelada', updated_at = now()
+    WHERE id = ${input.itemId}::uuid AND status = 'pendiente'
+  `;
+  return { error: null, consultCitaId: typeof row.consult_cita_id === "string" ? row.consult_cita_id : "" };
+}
+
+export async function cancelOpenStudyItemsForConsult(consultCitaId: string): Promise<void> {
+  if (!isUuid(consultCitaId)) return;
+  const db = sql();
+  await db`
+    UPDATE avila.estudio_orden_item AS i
+    SET status = 'cancelada', cita_id = NULL, updated_at = now()
+    FROM avila.estudio_orden AS o
+    WHERE i.orden_id = o.id
+      AND o.consult_cita_id = ${consultCitaId}::uuid
+      AND i.status IN ('pendiente', 'agendada')
+  `;
 }
 
 async function attachFiles(items: OrdenItemView[]): Promise<OrdenItemView[]> {
@@ -321,6 +501,7 @@ function mapOrden(row: Record<string, unknown>, items: OrdenItemView[]): OrdenVi
     consultDayLabel: formatDateEs(consultDay),
     consultTime: typeof row.consult_time === "string" ? row.consult_time : "",
     notes: typeof row.notes === "string" && row.notes.trim() ? row.notes.trim() : null,
+    status: row.status === "borrador" ? "borrador" : "publicada",
     createdAt: text(row.created_at) ?? "",
     createdByStaffName:
       typeof row.created_by_staff_name === "string" && row.created_by_staff_name.trim()
@@ -370,6 +551,7 @@ export async function listOrdenesForMedico(medicoId: string): Promise<OrdenView[
            to_char(c.starts_at AT TIME ZONE 'America/Caracas', 'YYYY-MM-DD') AS consult_day,
            to_char(c.starts_at AT TIME ZONE 'America/Caracas', 'HH24:MI') AS consult_time,
            o.notes,
+           o.status,
            o.created_at,
            staff.full_name AS created_by_staff_name
     FROM avila.estudio_orden o
@@ -391,6 +573,37 @@ export async function listOrdenesForMedico(medicoId: string): Promise<OrdenView[
 export async function listOrdenesForConsult(medicoId: string, consultCitaId: string): Promise<OrdenView[]> {
   const all = await listOrdenesForMedico(medicoId);
   return all.filter((orden) => orden.consultCitaId === consultCitaId);
+}
+
+export async function listPublishedOrdenesForConsult(consultCitaId: string): Promise<OrdenView[]> {
+  if (!isUuid(consultCitaId)) return [];
+  const db = sql();
+  const orders = await db`
+    SELECT o.id::text AS id,
+           o.person_id::text AS person_id,
+           p.full_name AS person_name,
+           o.consult_cita_id::text AS consult_cita_id,
+           to_char(c.starts_at AT TIME ZONE 'America/Caracas', 'YYYY-MM-DD') AS consult_day,
+           to_char(c.starts_at AT TIME ZONE 'America/Caracas', 'HH24:MI') AS consult_time,
+           o.notes,
+           o.status,
+           o.created_at,
+           staff.full_name AS created_by_staff_name
+    FROM avila.estudio_orden o
+    JOIN avila.person p ON p.id = o.person_id
+    JOIN avila.cita c ON c.id = o.consult_cita_id
+    LEFT JOIN avila.app_user staff ON staff.id = o.created_by_user_id
+    WHERE o.consult_cita_id = ${consultCitaId}::uuid
+      AND o.status = 'publicada'
+    ORDER BY o.created_at DESC
+  `;
+  if (orders.length === 0) return [];
+  const ids = orders.flatMap((row) => (typeof row.id === "string" ? [row.id] : []));
+  const byOrden = await loadItemsForOrdenes(ids);
+  return orders.flatMap((row) => {
+    const orden = mapOrden(row, typeof row.id === "string" ? byOrden.get(row.id) ?? [] : []);
+    return orden ? [orden] : [];
+  });
 }
 
 export async function getMedicoConsult(medicoId: string, citaId: string): Promise<MedicoConsult | null> {
@@ -467,7 +680,7 @@ export async function listPendingOrdenItems(): Promise<PendingOrdenItem[]> {
      JOIN avila.medico m ON m.id = o.medico_id
      JOIN avila.cita c ON c.id = o.consult_cita_id
      JOIN avila.estudio_tipo t ON t.code = i.estudio_tipo_code
-     WHERE i.status = 'pendiente'
+     WHERE i.status = 'pendiente' AND o.status = 'publicada'
      ORDER BY p.full_name, i.created_at, i.id`,
   );
   return rows.flatMap((row) => {
@@ -487,7 +700,7 @@ export async function getPendingOrdenItem(itemId: string): Promise<PendingOrdenI
      JOIN avila.medico m ON m.id = o.medico_id
      JOIN avila.cita c ON c.id = o.consult_cita_id
      JOIN avila.estudio_tipo t ON t.code = i.estudio_tipo_code
-     WHERE i.id = $1::uuid AND i.status = 'pendiente'
+     WHERE i.id = $1::uuid AND i.status = 'pendiente' AND o.status = 'publicada'
      LIMIT 1`,
     [itemId],
   );
@@ -504,7 +717,7 @@ export async function attachOrdenItemToCita(itemId: string, citaId: string): Pro
     SELECT i.id::text AS id, i.estudio_tipo_code, i.exam_label, o.person_id::text AS person_id
     FROM avila.estudio_orden_item i
     JOIN avila.estudio_orden o ON o.id = i.orden_id
-    WHERE i.id = ${itemId}::uuid AND i.status = 'pendiente'
+    WHERE i.id = ${itemId}::uuid AND i.status = 'pendiente' AND o.status = 'publicada'
     LIMIT 1
   `;
   if (!item || typeof item.estudio_tipo_code !== "string") return { error: "datos" };

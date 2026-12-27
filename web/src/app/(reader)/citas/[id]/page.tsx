@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CitaAssigneeFields } from "@/components/cita-assignee-fields";
+import { ConsultCareRead } from "@/components/consult-care-read";
 import { PageHeader } from "@/components/page-header";
 import { can } from "@/lib/access";
 import { requirePermission } from "@/lib/auth";
@@ -12,8 +13,9 @@ import {
   listCitaAssigneeCatalog,
 } from "@/lib/cita-data";
 import { CITA_STATUS_TONES } from "@/lib/cita-labels";
+import { getPublishedConsultCare } from "@/lib/consult-care-data";
 import { formatDateEs } from "@/lib/format";
-import { moveCitaAction, reassignCitaAction } from "../actions";
+import { moveCitaAction, moveTratamientoAction, reassignCitaAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +26,7 @@ const ERRORS: Record<string, string> = {
   estado: "Esa cita ya no se puede cambiar.",
   enlace: "Ese estudio o esa atención no existe. El estado no cambió.",
   datos: "No se encontró la cita.",
+  tratamiento: "No se pudo cambiar ese tratamiento.",
 };
 
 const fieldClass =
@@ -58,6 +61,7 @@ export default async function CitaDetailPage({
   const canManage = can(actor.permissions, "citas.manage");
   const open = cita.status === "solicitada" || cita.status === "confirmada";
   const catalog = canManage && open ? await listCitaAssigneeCatalog() : null;
+  const care = cita.medico_id ? await getPublishedConsultCare(cita.id) : null;
   const error = first(sp.error);
   const hora = first(sp.hora);
   const ok = first(sp.ok);
@@ -73,7 +77,7 @@ export default async function CitaDetailPage({
       />
       {ok ? (
         <p role="status" className="rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">
-          {ok === "reassignada" ? "Cita reasignada." : "Estado actualizado."}
+          {ok === "reassignada" ? "Cita reasignada." : ok === "tratamiento" ? "Tratamiento actualizado." : "Estado actualizado."}
         </p>
       ) : null}
       {error && ERRORS[error] ? (
@@ -174,6 +178,50 @@ export default async function CitaDetailPage({
             </form>
           </section>
         </div>
+      ) : null}
+      {care ? (
+        <section className="space-y-4 rounded-3xl border border-border bg-card p-6 shadow-sm">
+          <h2 className="text-lg font-medium">Plan de la consulta</h2>
+          <p className="text-sm text-muted-foreground">Solo se muestra lo que el médico publicó. Los borradores quedan en el portal médico.</p>
+          <ConsultCareRead care={care} emptyHint="El médico todavía no publicó indicaciones, tratamientos ni estudios." />
+          {canManage
+            ? care.tratamientos.flatMap((orden) =>
+                orden.items
+                  .filter((item) => item.status === "pendiente" || item.status === "en_curso")
+                  .map((item) => (
+                    <div key={item.id} className="flex flex-wrap gap-2">
+                      {item.status === "pendiente" ? (
+                        <form action={moveTratamientoAction}>
+                          <input type="hidden" name="item_id" value={item.id} />
+                          <input type="hidden" name="consult_cita_id" value={cita.id} />
+                          <input type="hidden" name="status" value="en_curso" />
+                          <button type="submit" className="rounded-full border border-border px-4 py-2 text-xs font-medium text-brand">
+                            Marcar en curso · {item.label}
+                          </button>
+                        </form>
+                      ) : (
+                        <form action={moveTratamientoAction}>
+                          <input type="hidden" name="item_id" value={item.id} />
+                          <input type="hidden" name="consult_cita_id" value={cita.id} />
+                          <input type="hidden" name="status" value="aplicado" />
+                          <button type="submit" className="rounded-full border border-border px-4 py-2 text-xs font-medium text-brand">
+                            Marcar aplicado · {item.label}
+                          </button>
+                        </form>
+                      )}
+                      <form action={moveTratamientoAction}>
+                        <input type="hidden" name="item_id" value={item.id} />
+                        <input type="hidden" name="consult_cita_id" value={cita.id} />
+                        <input type="hidden" name="status" value="cancelada" />
+                        <button type="submit" className="rounded-full border border-border px-4 py-2 text-xs font-medium text-brand">
+                          Cancelar · {item.label}
+                        </button>
+                      </form>
+                    </div>
+                  )),
+              )
+            : null}
+        </section>
       ) : null}
       <Link href={`/citas?dia=${cita.day_label}`} className="inline-flex text-sm font-medium text-brand">
         Volver al día

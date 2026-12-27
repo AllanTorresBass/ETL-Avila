@@ -3,6 +3,7 @@ import { isUuid } from "@/lib/client-data";
 import { getCita, listCitasForPerson, type CitaRow } from "@/lib/cita-data";
 import { citaIsOpen } from "@/lib/cita-labels";
 import type { UploadedBlobRow } from "@/lib/document-blob-data";
+import { getPublishedConsultCareForPerson, type PublishedConsultCare } from "@/lib/consult-care-data";
 import { getPersonaDetail } from "@/lib/persona-data";
 
 export type PortalDocument = {
@@ -239,8 +240,11 @@ export async function getClientCitaDetail(personId: string, citaId: string) {
   if (!cita || cita.person_id !== personId) return null;
   const results = await listClientDeskResults(personId);
   const match = results.find((row) => row.citaId === cita.id);
-  return { cita, files: match?.files ?? [] };
+  const care = cita.medico_id ? await getPublishedConsultCareForPerson(personId, cita.id) : null;
+  return { cita, files: match?.files ?? [], care };
 }
+
+export type { PublishedConsultCare };
 
 /** Only the fields a client should read. Staff-only data (notes, history, reviews) is left out. */
 export async function getClientPortal(personId: string) {

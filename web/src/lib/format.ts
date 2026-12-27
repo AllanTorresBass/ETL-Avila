@@ -1,7 +1,7 @@
 import { IDENTITY_TYPE_LABELS, ROLE_LABELS } from "./db";
-import { formatDate, formatInvoiceNumber } from "./format-shared";
+import { formatDate, formatDateEs, formatInvoiceNumber } from "./format-shared";
 
-export { formatDate, formatInvoiceNumber };
+export { formatDate, formatDateEs, formatInvoiceNumber };
 
 export function formatAccount(name: string | null | undefined): string {
   return name?.trim() ? name : "(sin cuenta)";
@@ -17,15 +17,6 @@ function calendarParts(value: string | Date): { year: number; month: number; day
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
   if (!match) return null;
   return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
-}
-
-/** Calendar date in Spanish, with the year. Uses the date's own day, not a shifted UTC day. */
-export function formatDateEs(value: string | Date | null | undefined): string {
-  if (!value) return "—";
-  const parts = calendarParts(value);
-  const month = parts ? MONTHS_ES[parts.month - 1] : undefined;
-  if (!parts || !month) return "—";
-  return `${parts.day} ${month} ${parts.year}`;
 }
 
 /** Month only, for authorizations dated by their workbook period: "mar 2023". */

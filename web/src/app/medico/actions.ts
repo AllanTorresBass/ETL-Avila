@@ -17,7 +17,25 @@ import {
 import { createMedicoSession, destroyMedicoSession, getCurrentMedico } from "@/lib/medico-session";
 import { clearLoginAttempts, registerLoginAttempt } from "@/lib/login-throttle";
 import { LOGIN_WINDOW_MINUTES, clientIp } from "@/lib/login-throttle-rules";
-import { createEstudioOrden, type OrdenWriteError } from "@/lib/estudio-orden-data";
+import {
+  publishIndicacion,
+  saveIndicacionDraft,
+  type CareWriteError,
+} from "@/lib/consult-care-data";
+import {
+  cancelEstudioOrdenItem,
+  publishEstudioOrden,
+  saveEstudioOrdenDraft,
+  type OrdenWriteError,
+} from "@/lib/estudio-orden-data";
+import {
+  cancelTratamientoItem,
+  publishTratamientoOrden,
+  saveTratamientoDraft,
+  type TratamientoItemInput,
+  type TratamientoWriteError,
+} from "@/lib/tratamiento-orden-data";
+import { notifyConsultCarePublished } from "@/lib/notification-events";
 import { hashPassword, verifyPassword } from "@/lib/password";
 
 let dummyHash: string | null = null;
@@ -111,14 +129,149 @@ function parseOrdenItems(formData: FormData): { servicio: string; exam: string }
   });
 }
 
-export async function createEstudioOrdenAction(formData: FormData) {
+function consultPath(consultCitaId: string, seccion: string, query: Record<string, string>): string {
+  const params = new URLSearchParams({ seccion, ...query });
+  return `/medico/citas/${consultCitaId}?${params.toString()}`;
+}
+
+function revalidateConsult(consultCitaId: string) {
+  revalidatePath("/medico");
+  revalidatePath(`/medico/citas/${consultCitaId}`);
+  revalidatePath("/citas");
+  revalidatePath(`/citas/${consultCitaId}`);
+  revalidatePath("/portal");
+  revalidatePath(`/portal/citas/${consultCitaId}`);
+}
+
+function parseTratamientoItems(formData: FormData): TratamientoItemInput[] {
+  const routes = formData.getAll("route").map((value) => String(value));
+  const labels = formData.getAll("label").map((value) => String(value));
+  const doses = formData.getAll("dose").map((value) => String(value));
+  const frequencies = formData.getAll("frequency").map((value) => String(value));
+  const durations = formData.getAll("duration").map((value) => String(value));
+  const places = formData.getAll("place").map((value) => String(value));
+  const notes = formData.getAll("item_notes").map((value) => String(value));
+  return routes.flatMap((route, index) => {
+    const label = labels[index] ?? "";
+    if (!route.trim() && !label.trim()) return [];
+    return [
+      {
+        route,
+        label,
+        dose: doses[index] ?? "",
+        frequency: frequencies[index] ?? "",
+        duration: durations[index] ?? "",
+        place: places[index] ?? "",
+        notes: notes[index] ?? "",
+      },
+    ];
+  });
+}
+
+export async function saveIndicacionDraftAction(formData: FormData) {
+  const medico = await getCurrentMedico();
+  if (!medico) redirect("/medico/entrar");
+  const consultCitaId = String(formData.get("consult_cita_id") || "");
+  const fail = (code: CareWriteError): never => {
+    redirect(consultPath(consultCitaId, "indicaciones", { error: code }));
+  };
+  const result = await saveIndicacionDraft({
+    medicoId: medico.medicoId,
+    consultCitaId,
+    body: String(formData.get("body") || ""),
+    warningSigns: String(formData.get("warning_signs") || ""),
+    followUp: String(formData.get("follow_up") || ""),
+    createdByUserId: medico.actor?.id ?? null,
+  });
+  if (result.error) fail(result.error);
+  revalidateConsult(consultCitaId);
+  redirect(consultPath(consultCitaId, "indicaciones", { ok: "borrador" }));
+}
+
+export async function publishIndicacionAction(formData: FormData) {
+  const medico = await getCurrentMedico();
+  if (!medico) redirect("/medico/entrar");
+  const consultCitaId = String(formData.get("consult_cita_id") || "");
+  const fail = (code: CareWriteError): never => {
+    redirect(consultPath(consultCitaId, "indicaciones", { error: code }));
+  };
+  const result = await publishIndicacion({
+    medicoId: medico.medicoId,
+    consultCitaId,
+    body: String(formData.get("body") || ""),
+    warningSigns: String(formData.get("warning_signs") || ""),
+    followUp: String(formData.get("follow_up") || ""),
+    createdByUserId: medico.actor?.id ?? null,
+  });
+  if (result.error) fail(result.error);
+  await notifyConsultCarePublished("indicacion", consultCitaId, medico.actor?.id ?? null);
+  revalidateConsult(consultCitaId);
+  redirect(consultPath(consultCitaId, "indicaciones", { ok: "indicacion" }));
+}
+
+export async function saveTratamientoDraftAction(formData: FormData) {
+  const medico = await getCurrentMedico();
+  if (!medico) redirect("/medico/entrar");
+  const consultCitaId = String(formData.get("consult_cita_id") || "");
+  const fail = (code: TratamientoWriteError): never => {
+    redirect(consultPath(consultCitaId, "tratamientos", { error: code }));
+  };
+  const result = await saveTratamientoDraft({
+    medicoId: medico.medicoId,
+    consultCitaId,
+    items: parseTratamientoItems(formData),
+    notes: String(formData.get("notes") || ""),
+    createdByUserId: medico.actor?.id ?? null,
+  });
+  if (result.error) fail(result.error);
+  revalidateConsult(consultCitaId);
+  redirect(consultPath(consultCitaId, "tratamientos", { ok: "borrador" }));
+}
+
+export async function publishTratamientoAction(formData: FormData) {
+  const medico = await getCurrentMedico();
+  if (!medico) redirect("/medico/entrar");
+  const consultCitaId = String(formData.get("consult_cita_id") || "");
+  const fail = (code: TratamientoWriteError): never => {
+    redirect(consultPath(consultCitaId, "tratamientos", { error: code }));
+  };
+  const result = await publishTratamientoOrden({
+    medicoId: medico.medicoId,
+    consultCitaId,
+    items: parseTratamientoItems(formData),
+    notes: String(formData.get("notes") || ""),
+    createdByUserId: medico.actor?.id ?? null,
+  });
+  if (result.error) fail(result.error);
+  await notifyConsultCarePublished("tratamiento", consultCitaId, medico.actor?.id ?? null);
+  revalidateConsult(consultCitaId);
+  redirect(consultPath(consultCitaId, "tratamientos", { ok: "tratamiento" }));
+}
+
+export async function cancelTratamientoItemAction(formData: FormData) {
+  const medico = await getCurrentMedico();
+  if (!medico) redirect("/medico/entrar");
+  const consultCitaId = String(formData.get("consult_cita_id") || "");
+  const fail = (code: TratamientoWriteError): never => {
+    redirect(consultPath(consultCitaId, "tratamientos", { error: code }));
+  };
+  const result = await cancelTratamientoItem({
+    medicoId: medico.medicoId,
+    itemId: String(formData.get("item_id") || ""),
+  });
+  if (result.error !== null) fail(result.error);
+  revalidateConsult(consultCitaId);
+  redirect(consultPath(consultCitaId, "tratamientos", { ok: "cancelada" }));
+}
+
+export async function saveEstudioDraftAction(formData: FormData) {
   const medico = await getCurrentMedico();
   if (!medico) redirect("/medico/entrar");
   const consultCitaId = String(formData.get("consult_cita_id") || "");
   const fail = (code: OrdenWriteError): never => {
-    redirect(`/medico/citas/${consultCitaId}?error=${code}`);
+    redirect(consultPath(consultCitaId, "estudios", { error: code }));
   };
-  const result = await createEstudioOrden({
+  const result = await saveEstudioOrdenDraft({
     medicoId: medico.medicoId,
     consultCitaId,
     items: parseOrdenItems(formData),
@@ -126,8 +279,46 @@ export async function createEstudioOrdenAction(formData: FormData) {
     createdByUserId: medico.actor?.id ?? null,
   });
   if (result.error) fail(result.error);
-  revalidatePath("/medico");
-  revalidatePath(`/medico/citas/${consultCitaId}`);
-  revalidatePath("/citas");
-  redirect(`/medico/citas/${consultCitaId}?ok=orden`);
+  revalidateConsult(consultCitaId);
+  redirect(consultPath(consultCitaId, "estudios", { ok: "borrador" }));
+}
+
+export async function publishEstudioOrdenAction(formData: FormData) {
+  const medico = await getCurrentMedico();
+  if (!medico) redirect("/medico/entrar");
+  const consultCitaId = String(formData.get("consult_cita_id") || "");
+  const fail = (code: OrdenWriteError): never => {
+    redirect(consultPath(consultCitaId, "estudios", { error: code }));
+  };
+  const result = await publishEstudioOrden({
+    medicoId: medico.medicoId,
+    consultCitaId,
+    items: parseOrdenItems(formData),
+    notes: String(formData.get("notes") || ""),
+    createdByUserId: medico.actor?.id ?? null,
+  });
+  if (result.error) fail(result.error);
+  await notifyConsultCarePublished("estudio", consultCitaId, medico.actor?.id ?? null);
+  revalidateConsult(consultCitaId);
+  redirect(consultPath(consultCitaId, "estudios", { ok: "orden" }));
+}
+
+export async function cancelEstudioItemAction(formData: FormData) {
+  const medico = await getCurrentMedico();
+  if (!medico) redirect("/medico/entrar");
+  const consultCitaId = String(formData.get("consult_cita_id") || "");
+  const fail = (code: OrdenWriteError): never => {
+    redirect(consultPath(consultCitaId, "estudios", { error: code }));
+  };
+  const result = await cancelEstudioOrdenItem({
+    medicoId: medico.medicoId,
+    itemId: String(formData.get("item_id") || ""),
+  });
+  if (result.error !== null) fail(result.error);
+  revalidateConsult(consultCitaId);
+  redirect(consultPath(consultCitaId, "estudios", { ok: "cancelada" }));
+}
+
+export async function createEstudioOrdenAction(formData: FormData) {
+  await publishEstudioOrdenAction(formData);
 }

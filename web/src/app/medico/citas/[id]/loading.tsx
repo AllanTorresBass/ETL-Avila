@@ -14,6 +14,7 @@ export default function MedicoConsultLoading() {
           <Skeleton className="h-20 rounded-2xl" />
         </div>
       </div>
+      <Skeleton className="h-12 rounded-full" />
       <Skeleton className="h-40 rounded-3xl" />
     </div>
   );
