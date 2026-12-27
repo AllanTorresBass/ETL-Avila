@@ -118,12 +118,12 @@ export async function createEstudioOrdenAction(formData: FormData) {
   const fail = (code: OrdenWriteError): never => {
     redirect(`/medico/citas/${consultCitaId}?error=${code}`);
   };
-  if (medico.actor) fail("permiso");
   const result = await createEstudioOrden({
     medicoId: medico.medicoId,
     consultCitaId,
     items: parseOrdenItems(formData),
     notes: String(formData.get("notes") || ""),
+    createdByUserId: medico.actor?.id ?? null,
   });
   if (result.error) fail(result.error);
   revalidatePath("/medico");

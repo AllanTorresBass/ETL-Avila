@@ -151,8 +151,8 @@ export function MedicoCitasDayPanel({
       title="Citas asignadas"
       description={
         window.isRange
-          ? "Pacientes agendados contigo entre las fechas elegidas. La hora se lee en Caracas."
-          : "Pacientes agendados contigo este día. La hora se lee en Caracas."
+          ? "Pacientes agendados contigo entre las fechas elegidas. Abre una consulta confirmada para pedir estudios. La hora se lee en Caracas."
+          : "Pacientes agendados contigo este día. Abre una consulta confirmada para pedir estudios. La hora se lee en Caracas."
       }
     >
       <div className="mb-4">
