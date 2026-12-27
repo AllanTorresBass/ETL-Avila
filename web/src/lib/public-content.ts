@@ -308,6 +308,26 @@ export function unsplashPhoto(photoId: string, width: number) {
   return `https://images.unsplash.com/${photoId}?auto=format&fit=crop&q=80&w=${width}`;
 }
 
+/** Returns null when a doctor has no photo so the UI can render an initials avatar instead of a stock face. */
+export function doctorPhotoSrc(photoId: string | null | undefined, width: number): string | null {
+  const id = photoId?.trim();
+  if (!id) return null;
+  if (/^(https?:)?\/\//.test(id) || id.startsWith("/")) return id;
+  return unsplashPhoto(id, width);
+}
+
+const DOCTOR_TITLES = /^(dr|dra|doctor|doctora|psic[oó]log[oa]|lic|licda|lcdo|lcda)\.?$/i;
+
+export function doctorInitials(name: string): string {
+  const words = name
+    .split(/\s+/)
+    .filter((word) => word && !DOCTOR_TITLES.test(word));
+  const letters = (words.length ? words : name.split(/\s+/)).filter(Boolean);
+  const first = letters[0]?.[0] ?? "";
+  const second = letters.length > 1 ? letters[1][0] : "";
+  return (first + second).toUpperCase();
+}
+
 export function isDoctorCategory(value: string): value is DoctorCategory {
   return (DOCTOR_CATEGORIES as readonly string[]).includes(value);
 }

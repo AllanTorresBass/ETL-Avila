@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { saveContenidoDraftAction } from "@/app/(reader)/contenido/actions";
+import { DoctorPhotoField } from "@/components/doctor-photo-field";
 import { newPublicId, type PublicCopy, type PublicSiteDocument } from "@/lib/public-site";
 
 type Section =
@@ -290,6 +291,11 @@ export function ContenidoEditor({
           </div>
           {site.doctors.map((doctor, index) => (
             <div key={doctor.id} className="space-y-3 rounded-3xl border border-border bg-card p-6 shadow-sm">
+              <DoctorPhotoField
+                name={doctor.name}
+                photoId={doctor.photoId}
+                onChange={(photoId) => setSite((current) => ({ ...current, doctors: current.doctors.map((row, rowIndex) => (rowIndex === index ? { ...row, photoId } : row)) }))}
+              />
               <Field label="Nombre" value={doctor.name} onChange={(name) => setSite({ ...site, doctors: site.doctors.map((row, rowIndex) => (rowIndex === index ? { ...row, name } : row)) })} />
               <Field label="Especialidad" value={doctor.specialty} onChange={(specialty) => setSite({ ...site, doctors: site.doctors.map((row, rowIndex) => (rowIndex === index ? { ...row, specialty } : row)) })} />
               <Field label="Categoría" value={doctor.category} onChange={(category) => setSite({ ...site, doctors: site.doctors.map((row, rowIndex) => (rowIndex === index ? { ...row, category } : row)) })} />
@@ -320,7 +326,7 @@ export function ContenidoEditor({
                     name: "",
                     specialty: "",
                     category: site.doctorCategories.find((item) => item !== "Todas") || "Otras Especialidades",
-                    photoId: "photo-1594824813571-24a69832266a",
+                    photoId: "",
                     hidden: false,
                   },
                 ],

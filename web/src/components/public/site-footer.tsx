@@ -1,78 +1,105 @@
 "use client";
 
 import Link from "next/link";
+import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { NAV_LINKS, PORTAL_LINKS } from "@/lib/public-content";
 import { useAppointment } from "@/components/public/appointment-provider";
+import { EcgLine } from "@/components/public/ecg-line";
 
 export function PublicSiteFooter() {
-  const { site } = useAppointment();
+  const { site, openModal } = useAppointment();
   const contact = site.contact;
   return (
-    <footer className="relative overflow-hidden border-t border-white/10 bg-[#0A1F4D] pt-14 pb-8 text-white">
-      <div className="pointer-events-none absolute top-0 left-1/4 size-96 rounded-full bg-[#033CA0]/20 blur-3xl" />
-      <div className="pointer-events-none absolute right-1/4 bottom-0 size-96 rounded-full bg-[#6CC24A]/10 blur-3xl" />
+    <footer className="pub-dark relative overflow-hidden bg-[#0A1F4D] pt-16 pb-8 text-white">
+      <div className="pub-dots pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
+      <div className="pointer-events-none absolute -top-24 left-1/4 size-96 rounded-full bg-[#033CA0]/30 blur-3xl" aria-hidden="true" />
       <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mb-12 grid grid-cols-1 gap-10 md:grid-cols-3">
-          <div className="space-y-4">
-            <Link href="/" className="inline-block">
+        <div className="flex flex-col items-start justify-between gap-6 border-b border-white/10 pb-10 md:flex-row md:items-center">
+          <p className="pub-title max-w-xl text-2xl text-white sm:text-3xl">{site.copy.homeTagline}</p>
+          <button type="button" onClick={() => openModal()} className="pub-btn btn-green-gradient">
+            {site.copy.homeCloseAction}
+          </button>
+        </div>
+        <EcgLine className="my-8 opacity-50" />
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
+          <div className="space-y-4 md:col-span-5">
+            <Link href="/" className="inline-block" aria-label="Ávila GPS, ir al inicio">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/logo.png"
                 alt="Ávila Gestión Profesional de Salud"
-                className="h-12 w-auto object-contain brightness-0 invert drop-shadow-sm sm:h-14"
+                width={578}
+                height={215}
+                loading="lazy"
+                className="h-14 w-auto object-contain brightness-0 invert"
               />
             </Link>
-            <p className="max-w-xs text-xs leading-relaxed font-light text-sky-200/80">{site.copy.footerBlurb}</p>
-            <div className="flex gap-3 text-xs text-sky-200/80">
-              <a href={contact.instagramUrl} className="hover:text-[#6CC24A]" target="_blank" rel="noopener noreferrer">
-                Instagram
-              </a>
-              <a href={`mailto:${contact.email}`} className="hover:text-[#6CC24A]">
-                Email
-              </a>
-            </div>
+            <p className="max-w-sm text-sm leading-relaxed text-sky-100/80">{site.copy.footerBlurb}</p>
+            <a
+              href={contact.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-10 items-center rounded-full border border-white/20 px-4 text-sm text-sky-100 transition-colors hover:border-[#6CC24A] hover:text-[#6CC24A]"
+            >
+              {contact.instagram}
+              <span className="sr-only"> (se abre en una pestaña nueva)</span>
+            </a>
           </div>
-          <div>
-            <p className="mb-4 text-xs font-medium tracking-wider text-sky-300 uppercase">Navegación</p>
-            <ul className="space-y-2.5 text-xs font-light text-sky-200/80">
+          <nav aria-label="Navegación del pie" className="md:col-span-2">
+            <p className="mb-4 text-xs font-semibold tracking-[0.16em] text-sky-300 uppercase">Navegación</p>
+            <ul className="space-y-1 text-sm text-sky-100/85">
               {NAV_LINKS.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="transition-colors hover:text-[#6CC24A]">
+                  <Link href={link.href} className="inline-flex min-h-9 items-center transition-colors hover:text-[#6CC24A]">
                     {link.label}
                   </Link>
                 </li>
               ))}
             </ul>
-          </div>
-          <div>
-            <p className="mb-4 text-xs font-medium tracking-wider text-sky-300 uppercase">Contacto Directo</p>
-            <ul className="space-y-2.5 text-xs font-light text-sky-200/80">
-              <li>{contact.address}</li>
-              <li>
-                {contact.phone1} / {contact.phone2}
+          </nav>
+          <div className="md:col-span-5">
+            <p className="mb-4 text-xs font-semibold tracking-[0.16em] text-sky-300 uppercase">Contacto directo</p>
+            <ul className="space-y-3 text-sm text-sky-100/85">
+              <li className="flex gap-3">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-[#6CC24A]" aria-hidden="true" />
+                {contact.address}
               </li>
-              <li>
-                <a href={`mailto:${contact.email}`} className="hover:text-[#6CC24A]">
+              <li className="flex gap-3">
+                <Clock className="mt-0.5 size-4 shrink-0 text-[#6CC24A]" aria-hidden="true" />
+                {contact.hours}
+              </li>
+              <li className="flex gap-3">
+                <Phone className="mt-0.5 size-4 shrink-0 text-[#6CC24A]" aria-hidden="true" />
+                <span>
+                  <a href={`tel:${contact.phone1}`} className="hover:text-[#6CC24A]">
+                    {contact.phone1}
+                  </a>{" "}
+                  /{" "}
+                  <a href={`tel:${contact.phone2}`} className="hover:text-[#6CC24A]">
+                    {contact.phone2}
+                  </a>
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <Mail className="mt-0.5 size-4 shrink-0 text-[#6CC24A]" aria-hidden="true" />
+                <a href={`mailto:${contact.email}`} className="break-all hover:text-[#6CC24A]">
                   {contact.email}
                 </a>
               </li>
-              <li>{contact.instagram}</li>
-            </ul>
-            <p className="mt-6 mb-3 text-xs font-medium tracking-wider text-sky-300 uppercase">Accesos</p>
-            <ul className="space-y-2.5 text-xs font-light text-sky-200/80">
-              {PORTAL_LINKS.map((link) => (
-                <li key={link.href}>
-                  <Link href={link.href} className="transition-colors hover:text-[#6CC24A]">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
             </ul>
           </div>
         </div>
-        <p className="text-center text-[11px] font-light text-sky-200/70">
-          © 2026 Ávila Gestión Profesional de Salud. Todos los derechos reservados. | Hecho por Legaint Corporation
-        </p>
+        <div className="mt-12 flex flex-col gap-4 border-t border-white/10 pt-6 text-xs text-sky-200/70 md:flex-row md:items-center md:justify-between">
+          <p>© 2026 Ávila Gestión Profesional de Salud. Todos los derechos reservados. | Hecho por Legaint Corporation</p>
+          <nav aria-label="Accesos por perfil" className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <span className="font-semibold tracking-wider text-sky-300 uppercase">Accesos</span>
+            {PORTAL_LINKS.map((link) => (
+              <Link key={link.href} href={link.href} className="inline-flex min-h-9 items-center hover:text-[#6CC24A]">
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
       </div>
     </footer>
   );
