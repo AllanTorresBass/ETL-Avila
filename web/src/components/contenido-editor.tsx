@@ -320,7 +320,7 @@ export function ContenidoEditor({
                     name: "",
                     specialty: "",
                     category: site.doctorCategories.find((item) => item !== "Todas") || "Otras Especialidades",
-                    photoId: "photo-1594824813571-24a69832266a",
+                    photoId: "",
                     hidden: false,
                   },
                 ],

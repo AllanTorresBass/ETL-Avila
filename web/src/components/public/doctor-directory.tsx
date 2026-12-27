@@ -2,7 +2,7 @@
 
 import { CalendarCheck, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import { unsplashPhoto } from "@/lib/public-content";
+import { DoctorAvatar } from "@/components/public/doctor-avatar";
 import { directoryHelperText, visibleRows } from "@/lib/public-site";
 import { useAppointment } from "@/components/public/appointment-provider";
 
@@ -85,15 +85,7 @@ export function DoctorDirectory({ initialCategory }: { initialCategory?: string 
             <li key={doctor.id}>
               <article className="pub-card group flex h-full flex-col overflow-hidden transition-shadow hover:shadow-xl">
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#033CA0]/10">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={unsplashPhoto(doctor.photoId, 400)}
-                    alt={`Retrato de ${doctor.name}`}
-                    width={400}
-                    height={300}
-                    loading="lazy"
-                    className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
+                  <DoctorAvatar name={doctor.name} photoId={doctor.photoId} />
                   <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-medium text-[#033CA0] shadow-sm">
                     {doctor.category}
                   </span>

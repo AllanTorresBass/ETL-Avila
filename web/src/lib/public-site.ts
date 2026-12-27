@@ -168,7 +168,6 @@ export type PublicSiteMeta = {
   draftDiffers: boolean;
 };
 
-const DEFAULT_PHOTO = "photo-1594824813571-24a69832266a";
 const DEFAULT_SERVICE_IMAGE =
   "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&q=80&w=800";
 
@@ -443,7 +442,7 @@ export function parsePublicSite(value: unknown): PublicSiteDocument {
           name: asString(row.name),
           specialty: asString(row.specialty),
           category: asString(row.category),
-          photoId: asString(row.photoId, DEFAULT_PHOTO),
+          photoId: asString(row.photoId).trim(),
           hidden: asHidden(row.hidden),
         }))
       : seed.doctors,
