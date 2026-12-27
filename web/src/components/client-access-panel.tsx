@@ -46,8 +46,7 @@ export function ClientAccessPanel({ personId, suggestedLogin, account }: Props) 
       ) : suggestedLogin ? (
         <p className="text-sm text-muted-foreground">
           El cliente ya puede entrar con su cédula <strong className="text-foreground">{suggestedLogin}</strong> como usuario y como
-          contraseña inicial, sin esperar este botón. Después puede cambiarla desde el portal. Crear acceso muestra el código QR, o deja
-          una cuenta que puedes desactivar antes de que entre.
+          contraseña inicial. Para que entre sin escribir nada, crea el acceso y muestra un código QR de un solo uso.
         </p>
       ) : (
         <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
@@ -70,7 +69,7 @@ export function ClientAccessPanel({ personId, suggestedLogin, account }: Props) 
         ) : null}
         {account?.active ? (
           <button type="submit" name="intent" value="qr" disabled={pending} className={buttonClass}>
-            Mostrar QR
+            Mostrar QR de ingreso
           </button>
         ) : null}
         {account?.active && account.passwordChanged ? (
@@ -113,14 +112,14 @@ export function ClientAccessPanel({ personId, suggestedLogin, account }: Props) 
             <div className="min-w-0 space-y-2 text-sm">
               <p className="flex items-center gap-2 font-medium">
                 <Smartphone className="size-4 text-info" aria-hidden="true" />
-                {state.notice} Pídele que escanee el código con su teléfono.
+                {state.notice} Pídele que lo escanee con la cámara de su teléfono.
               </p>
               <p className="text-muted-foreground">
-                Entra con la cédula <strong className="text-foreground">{state.access.login}</strong> como usuario y como contraseña.
-                Después puede cambiarla desde el portal.
+                Entra sin escribir nada. Sirve una sola vez y vence en {state.access.expiresInMinutes} minutos; si se vence, genera otro.
+                Si prefiere escribir, su usuario es la cédula <strong className="text-foreground">{state.access.login}</strong>.
               </p>
               <label htmlFor="portal-url" className="block text-xs text-muted-foreground">
-                Enlace (para enviarlo por mensaje)
+                Enlace de un solo uso (para enviarlo por mensaje)
                 <input
                   id="portal-url"
                   readOnly

@@ -8,6 +8,8 @@ import {
   resetClientPassword,
   setClientActive,
 } from "@/lib/client-data";
+import { issueQrLoginToken } from "@/lib/client-qr-login";
+import { QR_LOGIN_TTL_MINUTES, qrLoginPath } from "@/lib/client-qr-rules";
 import { publicOrigin } from "@/lib/public-origin";
 import { qrDataUrl } from "@/lib/qr";
 import { getCurrentUser } from "@/lib/session";
@@ -15,7 +17,7 @@ import { getCurrentUser } from "@/lib/session";
 export type ClientAccessState = {
   error?: string;
   notice?: string;
-  access?: { url: string; qr: string; login: string };
+  access?: { url: string; qr: string; login: string; expiresInMinutes: number };
 } | null;
 
 const INTENTS = ["create", "qr", "reset", "deactivate", "activate"] as const;
@@ -60,7 +62,8 @@ export async function manageClientAccess(_prev: ClientAccessState, formData: For
   if (!account.active) return { error: "El acceso está desactivado. Reactívalo primero." };
   if (intent === "reset") await resetClientPassword(account.id);
 
-  const url = `${await publicOrigin()}/portal/entrar`;
+  const token = await issueQrLoginToken(account.id, user.id);
+  const url = `${await publicOrigin()}${qrLoginPath(token)}`;
   revalidatePath(`/personas/${personId}`);
   return {
     notice:
@@ -69,6 +72,6 @@ export async function manageClientAccess(_prev: ClientAccessState, formData: For
         : intent === "reset"
           ? "La contraseña volvió a ser su cédula."
           : "Código QR listo.",
-    access: { url, qr: await qrDataUrl(url), login: account.login },
+    access: { url, qr: await qrDataUrl(url), login: account.login, expiresInMinutes: QR_LOGIN_TTL_MINUTES },
   };
 }
