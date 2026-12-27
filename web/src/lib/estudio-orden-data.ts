@@ -44,6 +44,7 @@ export type OrdenView = {
   consultTime: string;
   notes: string | null;
   createdAt: string;
+  createdByStaffName: string | null;
   items: OrdenItemView[];
 };
 
@@ -168,8 +169,10 @@ export async function createEstudioOrden(input: {
   consultCitaId: string;
   items: { servicio: string; exam: string }[];
   notes: string;
+  createdByUserId?: string | null;
 }): Promise<{ error: OrdenWriteError } | { error: null; ordenId: string }> {
   if (!isUuid(input.medicoId) || !isUuid(input.consultCitaId)) return { error: "datos" };
+  if (input.createdByUserId && !isUuid(input.createdByUserId)) return { error: "datos" };
   const cita = await getCita(input.consultCitaId);
   if (!cita || cita.medico_id !== input.medicoId) return { error: "permiso" };
   if (cita.status !== "confirmada" && cita.status !== "realizada") return { error: "estado" };
@@ -201,9 +204,16 @@ export async function createEstudioOrden(input: {
     `;
     if (live) return { error: "duplicado" };
   }
+  const createdByUserId = input.createdByUserId ?? null;
   const [orden] = await db`
-    INSERT INTO avila.estudio_orden (person_id, medico_id, consult_cita_id, notes)
-    VALUES (${cita.person_id}::uuid, ${input.medicoId}::uuid, ${cita.id}::uuid, ${notes})
+    INSERT INTO avila.estudio_orden (person_id, medico_id, consult_cita_id, notes, created_by_user_id)
+    VALUES (
+      ${cita.person_id}::uuid,
+      ${input.medicoId}::uuid,
+      ${cita.id}::uuid,
+      ${notes},
+      ${createdByUserId}::uuid
+    )
     RETURNING id::text AS id
   `;
   if (typeof orden?.id !== "string") return { error: "datos" };
@@ -312,6 +322,10 @@ function mapOrden(row: Record<string, unknown>, items: OrdenItemView[]): OrdenVi
     consultTime: typeof row.consult_time === "string" ? row.consult_time : "",
     notes: typeof row.notes === "string" && row.notes.trim() ? row.notes.trim() : null,
     createdAt: text(row.created_at) ?? "",
+    createdByStaffName:
+      typeof row.created_by_staff_name === "string" && row.created_by_staff_name.trim()
+        ? row.created_by_staff_name.trim()
+        : null,
     items,
   };
 }
@@ -356,10 +370,12 @@ export async function listOrdenesForMedico(medicoId: string): Promise<OrdenView[
            to_char(c.starts_at AT TIME ZONE 'America/Caracas', 'YYYY-MM-DD') AS consult_day,
            to_char(c.starts_at AT TIME ZONE 'America/Caracas', 'HH24:MI') AS consult_time,
            o.notes,
-           o.created_at
+           o.created_at,
+           staff.full_name AS created_by_staff_name
     FROM avila.estudio_orden o
     JOIN avila.person p ON p.id = o.person_id
     JOIN avila.cita c ON c.id = o.consult_cita_id
+    LEFT JOIN avila.app_user staff ON staff.id = o.created_by_user_id
     WHERE o.medico_id = ${medicoId}::uuid
     ORDER BY o.created_at DESC
   `;

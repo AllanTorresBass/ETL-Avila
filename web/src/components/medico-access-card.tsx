@@ -27,8 +27,8 @@ export async function MedicoAccessCard({
         Acceso al portal de médicos
       </h2>
       <p className="mt-1 mb-4 text-sm text-muted-foreground">
-        Los usuarios se asignan en lote al directorio. Desde aquí solo envías usuario y contraseña temporal por WhatsApp,
-        o entras al portal como ese médico para revisar lo que él ve.
+        Los usuarios se asignan en lote al directorio. Desde aquí envías usuario y contraseña temporal por WhatsApp, o
+        entras al portal como ese médico para revisar lo que él ve y pedir estudios en su nombre.
       </p>
       <MedicoAccessPanel
         medicoId={medicoId}

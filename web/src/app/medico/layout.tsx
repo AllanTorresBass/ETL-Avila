@@ -16,9 +16,14 @@ export default async function MedicoPortalLayout({ children }: { children: React
       {medico?.actor ? (
         <div className="mb-6 rounded-2xl border border-border bg-warning-soft px-4 py-3 text-warning sm:px-5">
           <form action={stopMedicoImpersonation} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p role="status" className="text-sm text-pretty">
-              Estás viendo el portal de <strong className="font-semibold">{name}</strong> como personal.
-            </p>
+            <div className="min-w-0">
+              <p role="status" className="text-sm text-pretty">
+                Estás viendo el portal de <strong className="font-semibold">{name}</strong> como personal.
+              </p>
+              <p className="mt-1 text-sm text-pretty">
+                Abre una consulta confirmada para pedir estudios. La contraseña del médico sigue bloqueada.
+              </p>
+            </div>
             <button
               type="submit"
               className="btn-green-gradient inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium text-white"
@@ -62,7 +67,7 @@ export default async function MedicoPortalLayout({ children }: { children: React
       {children}
       <p className="mt-10 text-center text-xs text-muted-foreground">
         {medico?.actor
-          ? "Vista de personal: no cambies la contraseña del médico desde aquí."
+          ? "Vista de personal: puedes pedir estudios desde una consulta confirmada. No cambies la contraseña del médico desde aquí."
           : "Solo ves la información relacionada contigo. Si usas un equipo compartido, sal de tu cuenta al terminar."}
       </p>
     </div>

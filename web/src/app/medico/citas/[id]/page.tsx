@@ -23,7 +23,7 @@ const ERRORS: Record<string, string> = {
   duplicado: "Ese estudio ya está pedido en esta consulta.",
   catalogo: "Ese estudio no está en el catálogo.",
   estado: "Solo puedes pedir estudios en una consulta confirmada o realizada.",
-  permiso: "No puedes pedir estudios mientras ves la cuenta de un médico.",
+  permiso: "No puedes pedir estudios en esta consulta.",
   datos: "No se pudo guardar la orden. Revisa los estudios e intenta de nuevo.",
 };
 
@@ -49,7 +49,7 @@ export default async function MedicoConsultPage({
   const { cita, ordenes } = detail;
   const canOrder = cita.status === "confirmada" || cita.status === "realizada";
   const impersonating = Boolean(medico.actor);
-  const catalog = canOrder && !impersonating ? await listCitaAssigneeCatalog() : null;
+  const catalog = canOrder ? await listCitaAssigneeCatalog() : null;
   const alreadyOrdered = ordenes.flatMap((orden) =>
     orden.items.flatMap((item) =>
       item.status === "cancelada" || item.citaStatus === "cancelada"
@@ -125,12 +125,20 @@ export default async function MedicoConsultPage({
 
       {canOrder && impersonating ? (
         <p className="rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
-          Vista de personal: puedes ver las órdenes y los resultados. Pedir estudios queda para el médico.
+          Vista de personal: puedes pedir estudios en nombre del médico. La orden queda a su nombre y registra que la
+          cargó el personal. Recepción la agenda.
         </p>
       ) : null}
 
       {canOrder && catalog ? (
-        <SectionCard title="Pedir estudios" description="Elige uno o más estudios. Recepción agenda cada cita.">
+        <SectionCard
+          title="Pedir estudios"
+          description={
+            impersonating
+              ? "Elige uno o más estudios. Quedan pedidos a nombre del médico."
+              : "Elige uno o más estudios. Recepción agenda cada cita."
+          }
+        >
           <MedicoOrdenForm
             consultCitaId={cita.id}
             servicios={catalog.servicios}
@@ -150,7 +158,11 @@ export default async function MedicoConsultPage({
         <MedicoOrdenList
           ordenes={ordenes}
           showPatient={false}
-          emptyHint="Todavía no pediste estudios en esta consulta."
+          emptyHint={
+            impersonating
+              ? "Todavía no hay estudios pedidos en esta consulta."
+              : "Todavía no pediste estudios en esta consulta."
+          }
         />
       </SectionCard>
     </div>
