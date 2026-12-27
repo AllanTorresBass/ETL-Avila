@@ -1,4 +1,5 @@
-import { LogOut, Undo2 } from "lucide-react";
+import Link from "next/link";
+import { House, LogOut, Undo2 } from "lucide-react";
 import { getCurrentMedico } from "@/lib/medico-session";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { medicoSignOut } from "./actions";
@@ -29,11 +30,22 @@ export default async function MedicoPortalLayout({ children }: { children: React
         </div>
       ) : null}
       <header className="mb-6 flex items-center gap-2">
-        <p className="flex min-h-11 flex-1 items-center gap-2.5 text-base font-semibold tracking-tight text-foreground">
-          <span aria-hidden="true" className="size-3 rounded-full bg-primary" />
-          Ávila GPS
-          <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-medium text-brand">Portal de médicos</span>
-        </p>
+        <Link
+          href={medico ? "/medico" : "/"}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full text-base font-semibold tracking-tight text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span aria-hidden="true" className="size-3 shrink-0 rounded-full bg-primary" />
+          <span className="truncate">Ávila GPS</span>
+          <span className="shrink-0 rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-medium text-brand">Portal de médicos</span>
+        </Link>
+        <Link
+          href="/"
+          aria-label="Volver al inicio"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-border text-sm font-medium text-foreground outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
+        >
+          <House className="size-4" aria-hidden="true" />
+          <span className="hidden sm:inline">Volver al inicio</span>
+        </Link>
         <ThemeToggle />
         {medico ? (
           <form action={medico?.actor ? stopMedicoImpersonation : medicoSignOut}>
