@@ -82,6 +82,7 @@ export function PortalCitaDetail({
   const isStudy = kind === "estudio";
   const fromOtherConsult = Boolean(planConsult && planConsult.id !== cita.id);
   const showResults = isStudy || files.length > 0;
+  const showPlan = !orphanStudy;
   const title = isStudy ? (exam ?? "Estudio") : (cita.medico_name ?? "Consulta");
   const indicatedBy = isStudy ? (planConsult?.medicoName ?? cita.medico_name) : null;
 
@@ -129,59 +130,46 @@ export function PortalCitaDetail({
             Resultados
           </a>
         ) : null}
-        <a href="#cita-plan" className={JUMP_CLASS}>
-          Plan
-        </a>
+        {showPlan ? (
+          <a href="#cita-plan" className={JUMP_CLASS}>
+            Plan
+          </a>
+        ) : null}
       </nav>
 
       {isStudy && showResults ? <ResultsSection files={files} status={cita.status} /> : null}
 
-      <section id="cita-plan" aria-labelledby="cita-plan-title" className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 id="cita-plan-title" className="text-xl font-medium tracking-tight">
-              {orphanStudy
-                ? "Plan de la consulta"
-                : fromOtherConsult && planConsult
+      {showPlan ? (
+        <section id="cita-plan" aria-labelledby="cita-plan-title" className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="cita-plan-title" className="text-xl font-medium tracking-tight">
+                {fromOtherConsult && planConsult
                   ? `Plan de la consulta del ${formatDateEs(planConsult.dayLabel)}`
                   : "Tu plan de esta consulta"}
-            </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground text-pretty">
-              Indicaciones, tratamientos y estudios que tu médico publicó.
-            </p>
+              </h2>
+              <p className="mt-0.5 text-sm text-muted-foreground text-pretty">
+                Indicaciones, tratamientos y estudios que tu médico publicó.
+              </p>
+            </div>
+            {fromOtherConsult && planConsult ? (
+              <Link
+                href={`/portal/citas/${planConsult.id}`}
+                className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-medium text-brand outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Ver consulta
+              </Link>
+            ) : null}
           </div>
-          {fromOtherConsult && planConsult ? (
-            <Link
-              href={`/portal/citas/${planConsult.id}`}
-              className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-medium text-brand outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Ver consulta
-            </Link>
-          ) : null}
-        </div>
-        <ConsultCareRead
-          care={care}
-          audience="patient"
-          showEmptySections
-          currentCitaId={cita.id}
-          linkStudies
-          emptyIndicaciones={
-            orphanStudy
-              ? "Esta cita de estudio no está ligada a una consulta con plan publicado."
-              : "Tu médico todavía no publicó indicaciones para esta consulta."
-          }
-          emptyTratamientos={
-            orphanStudy
-              ? "Esta cita de estudio no está ligada a una consulta con plan publicado."
-              : "Tu médico todavía no publicó tratamientos para esta consulta."
-          }
-          emptyEstudios={
-            orphanStudy
-              ? "Esta cita de estudio no está ligada a una consulta con plan publicado."
-              : "Tu médico todavía no publicó estudios para esta consulta."
-          }
-        />
-      </section>
+          <ConsultCareRead
+            care={care}
+            audience="patient"
+            showEmptySections
+            currentCitaId={cita.id}
+            linkStudies
+          />
+        </section>
+      ) : null}
 
       {!isStudy && showResults ? <ResultsSection files={files} status={cita.status} /> : null}
     </div>
