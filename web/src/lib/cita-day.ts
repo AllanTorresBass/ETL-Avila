@@ -32,29 +32,39 @@ export function addCaracasDays(day: string, delta: number): string {
   return CARACAS_DATE.format(anchor);
 }
 
+/** Uppercase only the first letter so Spanish month names stay lowercase. */
+export function withLeadingCapital(value: string): string {
+  if (!value) return "";
+  return value.charAt(0).toLocaleUpperCase("es-VE") + value.slice(1);
+}
+
 export function formatCitaDayHeading(day: string): string {
   if (!isRealDay(day)) return "";
   const [year, month, d] = day.split("-").map(Number);
   const anchor = new Date(Date.UTC(year, month - 1, d, 12));
-  return new Intl.DateTimeFormat("es-VE", {
-    timeZone: "America/Caracas",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(anchor);
+  return withLeadingCapital(
+    new Intl.DateTimeFormat("es-VE", {
+      timeZone: "America/Caracas",
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(anchor),
+  );
 }
 
 export function formatCitaDayShort(day: string): string {
   if (!isRealDay(day)) return "";
   const [year, month, d] = day.split("-").map(Number);
   const anchor = new Date(Date.UTC(year, month - 1, d, 12));
-  return new Intl.DateTimeFormat("es-VE", {
-    timeZone: "America/Caracas",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  }).format(anchor);
+  return withLeadingCapital(
+    new Intl.DateTimeFormat("es-VE", {
+      timeZone: "America/Caracas",
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    }).format(anchor),
+  );
 }
 
 export const CITA_DAY_PRESETS = [

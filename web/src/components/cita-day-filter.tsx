@@ -58,7 +58,7 @@ export function CitaDayFilter({ window, basePath, carry = {}, extraActions }: Pr
 
   return (
     <div className="space-y-3">
-      <p className="text-sm font-medium capitalize text-foreground" role="status">
+      <p className="text-base font-semibold text-foreground" role="status">
         {heading}
       </p>
       <div className="flex flex-wrap gap-2" aria-label="Día de la agenda">

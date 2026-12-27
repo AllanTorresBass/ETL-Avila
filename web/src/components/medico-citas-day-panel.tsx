@@ -90,7 +90,7 @@ function CitaRowList({
     <div className="space-y-6">
       {grouped.map((group) => (
         <section key={group.day || "sin-dia"} className="space-y-2">
-          <h3 className="text-sm font-medium capitalize text-muted-foreground">
+          <h3 className="text-sm font-medium text-muted-foreground">
             {group.day ? formatCitaDayHeading(group.day) : "Sin fecha"}
           </h3>
           <div className="space-y-2">{group.rows.map((row) => renderRow(row))}</div>

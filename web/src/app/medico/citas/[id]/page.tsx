@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {
   vacio: "Elige al menos un estudio.",
-  duplicado: "Ese estudio ya está en esta orden.",
+  duplicado: "Ese estudio ya está pedido en esta consulta.",
   catalogo: "Ese estudio no está en el catálogo.",
   estado: "Solo puedes pedir estudios en una consulta confirmada o realizada.",
   permiso: "No puedes pedir estudios mientras ves la cuenta de un médico.",
@@ -50,6 +50,13 @@ export default async function MedicoConsultPage({
   const canOrder = cita.status === "confirmada" || cita.status === "realizada";
   const impersonating = Boolean(medico.actor);
   const catalog = canOrder && !impersonating ? await listCitaAssigneeCatalog() : null;
+  const alreadyOrdered = ordenes.flatMap((orden) =>
+    orden.items.flatMap((item) =>
+      item.status === "cancelada" || item.citaStatus === "cancelada"
+        ? []
+        : [{ servicio: item.estudioTipoCode, exam: item.examCode ?? "" }],
+    ),
+  );
   const error = first(sp.error);
   const ok = first(sp.ok);
 
@@ -124,7 +131,12 @@ export default async function MedicoConsultPage({
 
       {canOrder && catalog ? (
         <SectionCard title="Pedir estudios" description="Elige uno o más estudios. Recepción agenda cada cita.">
-          <MedicoOrdenForm consultCitaId={cita.id} servicios={catalog.servicios} examenes={catalog.examenes} />
+          <MedicoOrdenForm
+            consultCitaId={cita.id}
+            servicios={catalog.servicios}
+            examenes={catalog.examenes}
+            alreadyOrdered={alreadyOrdered}
+          />
         </SectionCard>
       ) : null}
 

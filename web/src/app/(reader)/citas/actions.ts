@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth";
 import { createCita, moveCitaStatus, reassignCita, searchPeople, type CitaWriteError, type PersonSearch } from "@/lib/cita-data";
-import { attachOrdenItemToCita, getPendingOrdenItem, releaseOrdenItemForCita } from "@/lib/estudio-orden-data";
+import { getPendingOrdenItem, releaseOrdenItemForCita } from "@/lib/estudio-orden-data";
 
 function fail(
   id: string | null,
@@ -48,6 +48,7 @@ export async function createCitaAction(formData: FormData) {
     servicio: pending ? pending.estudioTipoCode : String(formData.get("servicio") || ""),
     exam: pending ? pending.examCode || "" : String(formData.get("exam") || ""),
     createdBy: actor.id,
+    ordenItemId: pending ? pending.id : "",
   });
   if (result.error) {
     fail(null, result.error, result.error === "solape" ? result.time : undefined, {
@@ -55,10 +56,6 @@ export async function createCitaAction(formData: FormData) {
       ci: String(formData.get("cedula") || ""),
       ordenItemId: ordenItemId || undefined,
     });
-  }
-  if (pending) {
-    const linked = await attachOrdenItemToCita(pending.id, result.id);
-    if (linked.error) redirect(`/citas/${result.id}?error=datos`);
   }
   redirect(`/citas?dia=${result.day}&ok=creada`);
 }
