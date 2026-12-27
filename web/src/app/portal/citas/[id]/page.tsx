@@ -19,5 +19,5 @@ export default async function PortalCitaPage({ params }: { params: Promise<{ id:
   const detail = await getClientCitaDetail(client.personId, id);
   if (!detail) notFound();
 
-  return <PortalCitaDetail cita={detail.cita} files={detail.files} />;
+  return <PortalCitaDetail cita={detail.cita} files={detail.files} care={detail.care} />;
 }

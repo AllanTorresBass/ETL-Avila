@@ -126,6 +126,33 @@ export async function notifyPasswordChanged(targetId: string, byAdmin: Actor | n
   });
 }
 
+export async function notifyConsultCarePublished(
+  kind: "indicacion" | "tratamiento" | "estudio",
+  consultCitaId: string,
+  actorId: string | null,
+): Promise<void> {
+  await quietly(async () => {
+    const cita = await getCita(consultCitaId);
+    if (!cita) return;
+    const spec =
+      kind === "indicacion"
+        ? { kind: "indicacion_publicada" as const, title: "Nueva indicación publicada" }
+        : kind === "tratamiento"
+          ? { kind: "tratamiento_publicado" as const, title: "Tratamiento por aplicar" }
+          : { kind: "estudio_publicado" as const, title: "Estudios por agendar" };
+    await notify({
+      kind: spec.kind,
+      title: spec.title,
+      body: "Hay un plan publicado en una consulta.",
+      href: `/citas/${cita.id}`,
+      actorId,
+      permission: "citas.manage",
+      excludeUserId: actorId,
+      dedupeKey: `${spec.kind}:${cita.id}:${cita.status}`,
+    });
+  });
+}
+
 export async function notifyReviewResolved(actor: Actor, decision: "accept" | "reject"): Promise<void> {
   await quietly(async () => {
     await notify({

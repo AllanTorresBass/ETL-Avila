@@ -4,6 +4,7 @@ import { CalendarDays, ClipboardList } from "lucide-react";
 import { CitaAgendaBoard, type CitaAgendaGroup } from "@/components/cita-agenda-board";
 import { CitaDayFilter } from "@/components/cita-day-filter";
 import { CitaPendingQueue } from "@/components/cita-pending-queue";
+import { CitaTratamientoQueue } from "@/components/cita-tratamiento-queue";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { can } from "@/lib/access";
@@ -16,6 +17,8 @@ import {
 } from "@/lib/cita-agenda";
 import { listCitasForWindow, parseCitaDateWindow, type CitaRow } from "@/lib/cita-data";
 import { listPendingOrdenItems } from "@/lib/estudio-orden-data";
+import { listPendingTratamientoItems } from "@/lib/tratamiento-orden-data";
+import { moveTratamientoAction } from "./actions";
 import { buildListHref } from "@/lib/list-params";
 
 export const metadata: Metadata = {
@@ -80,6 +83,7 @@ export default async function CitasPage({
     quien?: string | string[];
     vista?: string | string[];
     ok?: string | string[];
+    error?: string | string[];
   }>;
 }) {
   const actor = await requirePermission("citas.read");
@@ -91,9 +95,10 @@ export default async function CitasPage({
   });
   const quien = first(sp.quien);
   const vista = parseCitaVista(first(sp.vista));
-  const [{ rows: allRows }, pending] = await Promise.all([
+  const [{ rows: allRows }, pending, tratamientos] = await Promise.all([
     listCitasForWindow(window.desde, window.hasta),
     listPendingOrdenItems(),
+    listPendingTratamientoItems(),
   ]);
   const canManage = can(actor.permissions, "citas.manage");
   const assignees = [...new Map(allRows.map((row) => [row.assignee_key, row.assignee_label])).entries()];
@@ -130,6 +135,16 @@ export default async function CitasPage({
       {first(sp.ok) === "creada" ? (
         <p role="status" className="rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">
           Cita guardada.
+        </p>
+      ) : null}
+      {first(sp.ok) === "tratamiento" ? (
+        <p role="status" className="rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">
+          Tratamiento actualizado.
+        </p>
+      ) : null}
+      {first(sp.error) === "tratamiento" ? (
+        <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
+          No se pudo cambiar ese tratamiento.
         </p>
       ) : null}
 
@@ -183,7 +198,10 @@ export default async function CitasPage({
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.85fr)]">
         <CitaAgendaBoard groups={groups} window={window} vista={vista} quien={quien} closedHref={closedHref} />
-        <CitaPendingQueue items={pending} />
+        <div className="space-y-6">
+          <CitaPendingQueue items={pending} />
+          <CitaTratamientoQueue items={tratamientos} canManage={canManage} moveAction={moveTratamientoAction} />
+        </div>
       </div>
     </div>
   );

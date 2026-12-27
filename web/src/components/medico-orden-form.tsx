@@ -2,25 +2,39 @@
 
 import { useMemo, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { createEstudioOrdenAction } from "@/app/medico/actions";
+import { publishEstudioOrdenAction, saveEstudioDraftAction } from "@/app/medico/actions";
 import type { ExamenOption, ServicioOption } from "@/lib/cita-data";
+import type { OrdenView } from "@/lib/estudio-orden-data";
 
 type Selected = { servicio: string; exam: string; label: string };
+
+type CatalogRow = Selected & { search: string };
 
 function itemValue(servicio: string, exam: string): string {
   return exam ? `${servicio}:${exam}` : servicio;
 }
 
-function OrdenSubmitButton({ disabled }: { disabled: boolean }) {
+function SubmitButtons({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button
-      type="submit"
-      disabled={disabled || pending}
-      className="btn-green-gradient rounded-full px-5 py-2.5 text-xs font-medium text-white disabled:opacity-50"
-    >
-      {pending ? "Guardando…" : "Pedir estudios"}
-    </button>
+    <div className="sticky bottom-3 z-20 flex flex-wrap gap-2 rounded-full border border-border bg-background/90 p-2 shadow-sm backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
+      <button
+        type="submit"
+        formAction={saveEstudioDraftAction}
+        disabled={pending}
+        className="inline-flex min-h-11 items-center rounded-full border border-border px-5 text-xs font-medium text-brand disabled:opacity-50"
+      >
+        {pending ? "Guardando…" : "Guardar borrador"}
+      </button>
+      <button
+        type="submit"
+        formAction={publishEstudioOrdenAction}
+        disabled={disabled || pending}
+        className="btn-green-gradient inline-flex min-h-11 items-center rounded-full px-5 text-xs font-medium text-white disabled:opacity-50"
+      >
+        {pending ? "Publicando…" : "Publicar"}
+      </button>
+    </div>
   );
 }
 
@@ -29,27 +43,52 @@ export function MedicoOrdenForm({
   servicios,
   examenes,
   alreadyOrdered = [],
+  draft = null,
 }: {
   consultCitaId: string;
   servicios: ServicioOption[];
   examenes: ExamenOption[];
   alreadyOrdered?: { servicio: string; exam: string }[];
+  draft?: OrdenView | null;
 }) {
-  const [servicio, setServicio] = useState(servicios[0]?.code ?? "");
-  const [selected, setSelected] = useState<Selected[]>([]);
-  const exams = useMemo(
-    () => examenes.filter((item) => item.servicio === servicio),
-    [examenes, servicio],
-  );
-  const servicioLabel = servicios.find((item) => item.code === servicio)?.label ?? servicio;
+  const catalog = useMemo<CatalogRow[]>(() => {
+    const rows: CatalogRow[] = [];
+    for (const servicio of servicios) {
+      rows.push({
+        servicio: servicio.code,
+        exam: "",
+        label: servicio.label,
+        search: servicio.label.toLocaleLowerCase("es"),
+      });
+      for (const exam of examenes.filter((item) => item.servicio === servicio.code)) {
+        rows.push({
+          servicio: servicio.code,
+          exam: exam.code,
+          label: `${servicio.label} · ${exam.label}`,
+          search: `${servicio.label} ${exam.label}`.toLocaleLowerCase("es"),
+        });
+      }
+    }
+    return rows;
+  }, [servicios, examenes]);
+
   const ordered = useMemo(
     () => new Set(alreadyOrdered.map((item) => itemValue(item.servicio, item.exam))),
     [alreadyOrdered],
   );
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<Selected[]>(() =>
+    (draft?.items ?? []).flatMap((item) =>
+      item.status === "cancelada"
+        ? []
+        : [{ servicio: item.estudioTipoCode, exam: item.examCode ?? "", label: item.studyLabel }],
+    ),
+  );
 
-  function isOrdered(exam: string): boolean {
-    return ordered.has(itemValue(servicio, exam));
-  }
+  const visible = catalog.filter((row) => {
+    if (!query.trim()) return true;
+    return row.search.includes(query.trim().toLocaleLowerCase("es"));
+  });
 
   function toggle(next: Selected) {
     if (ordered.has(itemValue(next.servicio, next.exam))) return;
@@ -61,68 +100,50 @@ export function MedicoOrdenForm({
     });
   }
 
-  function isOn(exam: string): boolean {
+  function isOn(servicio: string, exam: string): boolean {
     return selected.some((item) => item.servicio === servicio && item.exam === exam);
   }
 
+  if (servicios.length === 0) {
+    return <p className="text-sm text-muted-foreground">No hay servicios de estudio en el catálogo.</p>;
+  }
+
   return (
-    <form action={createEstudioOrdenAction} className="space-y-4">
+    <form className="space-y-4">
       <input type="hidden" name="consult_cita_id" value={consultCitaId} />
       {selected.map((item) => (
         <input key={itemValue(item.servicio, item.exam)} type="hidden" name="item" value={itemValue(item.servicio, item.exam)} />
       ))}
-      <div className="flex flex-wrap gap-2">
-        {servicios.map((item) => (
-          <button
-            key={item.code}
-            type="button"
-            onClick={() => setServicio(item.code)}
-            className={`rounded-full px-4 py-2 text-xs font-medium ${
-              servicio === item.code ? "bg-brand/10 text-brand" : "border border-border text-brand"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-      {servicio ? (
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium text-foreground">{servicioLabel}</legend>
-          <label className="flex min-h-11 items-center gap-2 rounded-2xl border border-border px-4 text-sm">
-            <input
-              type="checkbox"
-              checked={isOn("") || isOrdered("")}
-              disabled={isOrdered("")}
-              onChange={() => toggle({ servicio, exam: "", label: servicioLabel })}
-            />
-            Solo el servicio
-            {isOrdered("") ? <span className="text-xs text-muted-foreground">Ya pedido</span> : null}
-          </label>
-          {exams.map((exam) => (
-            <label
-              key={exam.code}
-              className={`flex min-h-11 items-center gap-2 rounded-2xl border border-border px-4 text-sm ${exam.level === 2 ? "ml-4" : ""}`}
-            >
-              <input
-                type="checkbox"
-                checked={isOn(exam.code) || isOrdered(exam.code)}
-                disabled={isOrdered(exam.code)}
-                onChange={() =>
-                  toggle({
-                    servicio,
-                    exam: exam.code,
-                    label: `${servicioLabel} · ${exam.label}`,
-                  })
-                }
-              />
-              {exam.label}
-              {isOrdered(exam.code) ? <span className="text-xs text-muted-foreground">Ya pedido</span> : null}
-            </label>
-          ))}
-        </fieldset>
-      ) : (
-        <p className="text-sm text-muted-foreground">No hay servicios de estudio en el catálogo.</p>
-      )}
+      <label className="block text-xs font-medium text-muted-foreground">
+        Buscar estudio
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Nombre del servicio o del examen"
+          className="mt-1 block w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground"
+        />
+      </label>
+      <ul className="max-h-80 space-y-2 overflow-y-auto">
+        {visible.map((row) => {
+          const taken = ordered.has(itemValue(row.servicio, row.exam));
+          return (
+            <li key={itemValue(row.servicio, row.exam)}>
+              <label className="flex min-h-11 items-center gap-2 rounded-2xl border border-border px-4 text-sm">
+                <input
+                  type="checkbox"
+                  checked={isOn(row.servicio, row.exam) || taken}
+                  disabled={taken}
+                  onChange={() => toggle(row)}
+                />
+                {row.label}
+                {taken ? <span className="text-xs text-muted-foreground">Ya pedido</span> : null}
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      {visible.length === 0 ? <p className="text-sm text-muted-foreground">Ningún estudio coincide con esa búsqueda.</p> : null}
       {selected.length > 0 ? (
         <ul className="flex flex-wrap gap-2">
           {selected.map((item) => (
@@ -146,10 +167,11 @@ export function MedicoOrdenForm({
           name="notes"
           maxLength={500}
           rows={3}
+          defaultValue={draft?.notes ?? ""}
           className="mt-1 block w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground"
         />
       </label>
-      <OrdenSubmitButton disabled={selected.length === 0} />
+      <SubmitButtons disabled={selected.length === 0} />
     </form>
   );
 }

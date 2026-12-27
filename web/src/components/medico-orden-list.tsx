@@ -32,6 +32,9 @@ export function MedicoOrdenList({
           <h3 className="text-sm font-medium text-foreground">{group.title}</h3>
           {group.ordenes.map((orden) => (
             <article key={orden.id} className="space-y-3 rounded-2xl border border-border bg-muted/40 p-4">
+              {orden.status === "borrador" ? (
+                <p className="text-xs font-medium text-warning">Borrador · todavía no lo ve recepción</p>
+              ) : null}
               {orden.createdByStaffName ? (
                 <p className="text-xs font-medium text-muted-foreground">
                   Pedido por personal · {orden.createdByStaffName}

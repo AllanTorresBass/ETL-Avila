@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, Clock, MapPin, Stethoscope } from "lucide-react";
+import { ConsultCareRead } from "@/components/consult-care-read";
 import { PortalResultFiles } from "@/components/portal-result-files";
+import type { PublishedConsultCare } from "@/lib/consult-care-data";
 import { CITA_PLACE_LABELS, CITA_STATUS_LABELS } from "@/lib/cita-labels";
 import type { CitaRow } from "@/lib/cita-data";
 import type { PortalResultFile } from "@/lib/client-portal-data";
@@ -22,7 +24,15 @@ const STATUS_COPY: Record<string, string> = {
   no_asistio: "Esta cita quedó marcada como no asistida.",
 };
 
-export function PortalCitaDetail({ cita, files }: { cita: CitaRow; files: PortalResultFile[] }) {
+export function PortalCitaDetail({
+  cita,
+  files,
+  care,
+}: {
+  cita: CitaRow;
+  files: PortalResultFile[];
+  care: PublishedConsultCare | null;
+}) {
   const exam = cita.exam_label ?? cita.estudio_tipo_name;
 
   return (
@@ -86,6 +96,18 @@ export function PortalCitaDetail({ cita, files }: { cita: CitaRow; files: Portal
           ) : null}
         </dl>
       </article>
+
+      {care ? (
+        <section aria-labelledby="cita-plan" className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
+          <h2 id="cita-plan" className="text-xl font-medium tracking-tight">
+            Tu plan de esta consulta
+          </h2>
+          <p className="mt-0.5 mb-4 text-sm text-muted-foreground text-pretty">
+            Indicaciones, tratamientos y estudios que tu médico publicó.
+          </p>
+          <ConsultCareRead care={care} emptyHint="Tu médico todavía no publicó el plan de esta consulta." />
+        </section>
+      ) : null}
 
       <section aria-labelledby="cita-resultados" className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
         <h2 id="cita-resultados" className="text-xl font-medium tracking-tight">

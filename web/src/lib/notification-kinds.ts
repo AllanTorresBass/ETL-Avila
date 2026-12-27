@@ -50,6 +50,27 @@ export const NOTIFICATION_KINDS = {
     requires: "citas.read",
     locked: false,
   },
+  indicacion_publicada: {
+    group: "citas",
+    label: "Indicación publicada",
+    description: "Cuando un médico publica indicaciones de una consulta.",
+    requires: "citas.manage",
+    locked: false,
+  },
+  tratamiento_publicado: {
+    group: "citas",
+    label: "Tratamiento por aplicar",
+    description: "Cuando un médico publica tratamientos de una consulta.",
+    requires: "citas.manage",
+    locked: false,
+  },
+  estudio_publicado: {
+    group: "citas",
+    label: "Estudios por agendar",
+    description: "Cuando un médico publica estudios de una consulta.",
+    requires: "citas.manage",
+    locked: false,
+  },
   cuenta_creada: {
     group: "cuentas",
     label: "Cuenta nueva",

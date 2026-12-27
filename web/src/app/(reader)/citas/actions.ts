@@ -2,8 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth";
-import { createCita, moveCitaStatus, reassignCita, searchPeople, type CitaWriteError, type PersonSearch } from "@/lib/cita-data";
-import { getPendingOrdenItem, releaseOrdenItemForCita } from "@/lib/estudio-orden-data";
+import { createCita, getCita, moveCitaStatus, reassignCita, searchPeople, type CitaWriteError, type PersonSearch } from "@/lib/cita-data";
+import { cancelOpenStudyItemsForConsult, getPendingOrdenItem, releaseOrdenItemForCita } from "@/lib/estudio-orden-data";
+import { cancelOpenTratamientosForConsult, moveTratamientoItemStatus } from "@/lib/tratamiento-orden-data";
 
 function fail(
   id: string | null,
@@ -100,6 +101,25 @@ export async function moveCitaAction(formData: FormData) {
   }
   if (String(formData.get("status") || "") === "cancelada") {
     await releaseOrdenItemForCita(id);
+    const cita = await getCita(id);
+    if (cita?.medico_id) {
+      await cancelOpenStudyItemsForConsult(id);
+      await cancelOpenTratamientosForConsult(id);
+    }
   }
   redirect(desk ? `${desk}?ok=estado` : `/citas/${id}?ok=estado`);
+}
+
+export async function moveTratamientoAction(formData: FormData) {
+  await requirePermission("citas.manage");
+  const itemId = String(formData.get("item_id") || "");
+  const result = await moveTratamientoItemStatus({
+    itemId,
+    status: String(formData.get("status") || ""),
+  });
+  const consultCitaId = String(formData.get("consult_cita_id") || "");
+  if (result.error !== null) {
+    redirect(consultCitaId ? `/citas/${consultCitaId}?error=tratamiento` : "/citas?error=tratamiento");
+  }
+  redirect(consultCitaId ? `/citas/${consultCitaId}?ok=tratamiento` : "/citas?ok=tratamiento");
 }
