@@ -86,7 +86,7 @@ Seeded in `sql/018_access_roles.sql`. Labels and hints live in `web/src/lib/acce
 | --- | --- | --- | --- |
 | `super_admin` | Super admin | Lectura, revisión, citas y cuentas | `revision.review`, `citas.manage`, `users.manage`, `roles.manage`, `users.impersonate`, `contenido.manage` |
 | `revisor` | Revisor | Lectura, revisión y citas | `revision.review`, `citas.manage` |
-| `lector` | Lector | Solo lectura | `citas.read` only. No Revisión, no crear o mover citas, no Acceso |
+| `lector` | Lector | Solo lectura | `citas.read` only. Can create a cita. No Revisión, no confirm or move, no Acceso |
 
 The shared read set on all three roles is `personas.read`, `facturas.read`, `autorizaciones.read`, `documentos.read`, `medicos.read`, `estudios.read`, `especialidades.read`, `paneles.read`, and `citas.read`.
 
@@ -98,7 +98,7 @@ Route gates, first match wins:
 | --- | --- |
 | `/usuarios` | `users.manage` |
 | `/revision` | `revision.review` |
-| `/citas/nueva` | `citas.manage` |
+| `/citas/nueva` | `citas.read` |
 | `/citas` | `citas.read` |
 | `/documentos`, `/api/blob` | `documentos.read` |
 | `/personas` | `personas.read` |
@@ -441,9 +441,9 @@ Empty: “No hay casos pendientes” or “No hay casos en este estado”.
 
 Permission `citas.read`. Eyebrow “Agenda”. Description: each cita has a médico or a service. The day is Caracas time.
 
-A date field and “Ver día” set `?dia=`. Assignee chips set `?quien=` (`medico:` keys sort before service keys). KPI cards are not links: citas del día (featured), confirmadas, solicitadas. “Nueva cita” is shown only with `citas.manage`. After create, `?ok=creada` shows “Cita guardada.”
+A date field and “Ver día” set `?dia=`. Assignee chips set `?quien=` (`medico:` keys sort before service keys). KPI cards are not links: citas del día (featured), confirmadas, solicitadas. “Nueva cita” is shown with `citas.read`. After create, `?ok=creada` shows “Cita guardada.” A role with `citas.read` and without `citas.manage` sees a note that it can create citas, and that confirm or move needs Gestionar citas.
 
-Rows link `/citas/{id}` with the status pill. Empty: “No hay citas este día”, or “Nada con ese filtro”. The hint offers Nueva cita only when the role can manage.
+Rows link `/citas/{id}` with the status pill. Empty: “No hay citas este día”, or “Nada con ese filtro”. The hint offers Nueva cita.
 
 #### `/usuarios`
 
@@ -538,7 +538,7 @@ Banners: “Cita reasignada.” or “Estado actualizado.” Errors: end before 
 
 ### 6.5 `/citas/nueva`
 
-Permission `citas.manage`. The form searches an existing person by name or cédula. If the name is new, the ficha is created when the cita is saved. If the name already exists, the staff must pick the ficha or confirm a new patient (`?error=persona`).
+Permission `citas.read`. The form searches an existing named person by name or cédula. A ficha with no usable name stays out of that list. If the name is new, the ficha is created when the cita is saved. If the name already exists, the staff must pick the ficha or confirm a new patient (`?error=persona`). If the typed cédula belongs only to a ficha with no usable name, save stops with `?error=sin_nombre`. Confirm and move stay on `/citas/{id}` and need `citas.manage`.
 
 Fields: patient search, day (today in Caracas), start `09:00`, end `09:30`, place (default consultorio), and assignee (a specialty plus a doctor, or a catalog service). “Guardar cita” returns to the day with `?ok=creada`. “Volver al día” links `/citas`.
 
@@ -570,8 +570,10 @@ Fields: patient search, day (today in Caracas), start `09:00`, end `09:30`, plac
 
 ### 7.4 Book and move a cita
 
-1. Citas is visible to every seeded role. “Nueva cita” and the status cards require `citas.manage`. A lector sees the day and cannot change it. The empty hint says the list fills when someone else books.
-2. A revisor or super admin opens `/citas/nueva`, searches the patient, sets day, hours, place, and either a doctor or a service, then saves.
+The full create path, including the public WhatsApp request that does not write a cita, is [create-appointment-flow.md](create-appointment-flow.md).
+
+1. Citas is visible to every seeded role. `/citas/nueva` and “Nueva cita” require `citas.read`, so a lector can save a cita. Confirm, cancel, no-show, done, and reassign require `citas.manage`.
+2. Staff open `/citas/nueva`, search the patient, set day, hours, place, and either a doctor or a service, then save.
 3. The day list groups by assignee. The row opens the cita.
 4. From solicitada: Confirmar, Cancelar, No asistió, or Marcar realizada. From confirmada: the same without Confirmar. Realizada, cancelada, and no asistió stop accepting moves.
 5. Reassign is available only while the cita is solicitada or confirmada. An overlap names the conflicting time and does not save.
@@ -592,7 +594,7 @@ These are what the source does today. They are not a redesign.
 - Acceso sits outside the sidebar groups. On desktop it is only in the account menu. On a phone it is only in the Más sheet footer.
 - ETL, Negocio, and Informe are in the sidebar Reportes group and again in the dashboard switcher.
 - A search shorter than two characters is ignored. The field still accepts the character. The server query becomes empty.
-- A lector opens Citas and does not see Nueva cita or the status and reassign cards.
+- A lector opens Citas, sees Nueva cita, and can save. The status and reassign cards stay hidden without `citas.manage`.
 - Informe’s “Facturas sin titular” opens `/facturas` with no titular filter. The ETL card for the same sentence opens `/facturas?has_titular=0`. Informe’s “Personas con contacto incompleto” opens `/personas` with no contact filter. The Personas screen can express that filter as `has_contact_gap=1`.
 - The factura section pills appear only after the related counts sum to more than 8. A short factura still has the sections, without the pill row.
 - Public deep links such as `/servicios` still 404 on a fresh Netlify load. That behavior stays in the public standards. The reader is a different host and does not share it.

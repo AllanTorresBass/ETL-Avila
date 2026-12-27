@@ -16,6 +16,11 @@ export function likePiece(token: string): string {
   return token.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
+/** Appointment search and save use a ficha only when it has a usable name. */
+export function hasUsablePersonName(value: unknown): boolean {
+  return typeof value === "string" && value.trim() !== "";
+}
+
 export function personSearchPlan(name: string, cedula: string): {
   folded: string;
   tokens: [string, string, string, string];
