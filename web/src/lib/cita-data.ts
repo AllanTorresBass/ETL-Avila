@@ -87,6 +87,7 @@ export type ExamenOption = {
   label: string;
   servicio: string;
   level: number;
+  parentCode: string | null;
 };
 
 export type CitaAssigneeCatalog = {
@@ -428,7 +429,7 @@ export async function listCitaAssigneeCatalog(): Promise<CitaAssigneeCatalog> {
       ORDER BY t.sort_order, t.name_es
     `,
     db`
-      SELECT c.code, c.name_es, c.level, c.estudio_tipo_code
+      SELECT c.code, c.name_es, c.level, c.estudio_tipo_code, p.code AS parent_code
       FROM avila.estudio_catalogo c
       LEFT JOIN avila.estudio_catalogo p ON p.id = c.parent_id
       ORDER BY c.estudio_tipo_code, coalesce(p.name_es, c.name_es), c.level, c.name_es
@@ -463,7 +464,13 @@ export async function listCitaAssigneeCatalog(): Promise<CitaAssigneeCatalog> {
       if (typeof row.code !== "string" || typeof row.name_es !== "string" || typeof row.estudio_tipo_code !== "string") return [];
       const level = Number(row.level);
       if (level !== 1 && level !== 2) return [];
-      return [{ code: row.code, label: row.name_es, servicio: row.estudio_tipo_code, level }];
+      return [{
+        code: row.code,
+        label: row.name_es,
+        servicio: row.estudio_tipo_code,
+        level,
+        parentCode: typeof row.parent_code === "string" ? row.parent_code : null,
+      }];
     }),
   };
 }

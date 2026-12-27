@@ -87,8 +87,8 @@ export function MedicoConsultWorkspace({
 
   return (
     <div className="space-y-5">
-      <div className="sticky top-4 z-20 space-y-3">
-        <article className="rounded-3xl border border-border bg-card/95 p-4 shadow-sm backdrop-blur sm:p-5">
+      <div className="sticky top-4 z-20 space-y-3 bg-background pb-1">
+        <article className="rounded-3xl border border-border bg-card p-4 shadow-sm sm:p-5">
           <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Consulta</p>
           <h1 className="mt-1 text-2xl font-medium tracking-tight first-letter:uppercase">{cita.person_name}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -194,8 +194,7 @@ export function MedicoConsultWorkspace({
         </p>
       ) : null}
 
-      {section === "indicaciones" ? (
-        <div role="tabpanel" id="panel-indicaciones" aria-labelledby="tab-indicaciones" className="space-y-5">
+      <div role="tabpanel" id="panel-indicaciones" aria-labelledby="tab-indicaciones" hidden={section !== "indicaciones"} className="space-y-5">
           {workspace.indicacionPublished ? (
             <SectionCard title="Indicaciones publicadas" description="El paciente y el personal ven este texto.">
               <p className="text-sm whitespace-pre-wrap text-foreground">{workspace.indicacionPublished.body}</p>
@@ -221,11 +220,9 @@ export function MedicoConsultWorkspace({
           ) : workspace.indicacionPublished ? null : (
             <p className="text-sm text-muted-foreground">Todavía no hay indicaciones publicadas.</p>
           )}
-        </div>
-      ) : null}
+      </div>
 
-      {section === "tratamientos" ? (
-        <div role="tabpanel" id="panel-tratamientos" aria-labelledby="tab-tratamientos" className="space-y-5">
+      <div role="tabpanel" id="panel-tratamientos" aria-labelledby="tab-tratamientos" hidden={section !== "tratamientos"} className="space-y-5">
           {workspace.canWrite ? (
             <SectionCard
               title="Asignar tratamientos"
@@ -258,11 +255,9 @@ export function MedicoConsultWorkspace({
                 )
               : null}
           </SectionCard>
-        </div>
-      ) : null}
+      </div>
 
-      {section === "estudios" ? (
-        <div role="tabpanel" id="panel-estudios" aria-labelledby="tab-estudios" className="space-y-5">
+      <div role="tabpanel" id="panel-estudios" aria-labelledby="tab-estudios" hidden={section !== "estudios"} className="space-y-5">
           {workspace.canWrite && catalog ? (
             <SectionCard
               title="Pedir estudios"
@@ -307,8 +302,7 @@ export function MedicoConsultWorkspace({
                 )
               : null}
           </SectionCard>
-        </div>
-      ) : null}
+      </div>
     </div>
   );
 }
