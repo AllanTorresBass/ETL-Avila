@@ -3,7 +3,13 @@ import { isUuid } from "@/lib/client-data";
 import { getCita, listCitasForPerson, type CitaRow } from "@/lib/cita-data";
 import { citaIsOpen } from "@/lib/cita-labels";
 import type { UploadedBlobRow } from "@/lib/document-blob-data";
-import { getPublishedConsultCareForPerson, type PublishedConsultCare } from "@/lib/consult-care-data";
+import {
+  findPublishedConsultForStudyCita,
+  getPublishedConsultCareForPerson,
+  listPublishedPlanCitaIds,
+  type PublishedConsultCare,
+  type PublishedConsultRef,
+} from "@/lib/consult-care-data";
 import { getPersonaDetail } from "@/lib/persona-data";
 
 export type PortalDocument = {
@@ -234,26 +240,50 @@ export function splitClientCitas(citas: CitaRow[]): {
   return { upcoming, history, nextCita: upcoming[0] ?? null };
 }
 
+const EMPTY_PUBLISHED_CARE: PublishedConsultCare = {
+  indicacion: null,
+  tratamientos: [],
+  estudios: [],
+};
+
 export async function getClientCitaDetail(personId: string, citaId: string) {
   if (!isUuid(personId) || !isUuid(citaId)) return null;
   const cita = await getCita(citaId);
   if (!cita || cita.person_id !== personId) return null;
   const results = await listClientDeskResults(personId);
   const match = results.find((row) => row.citaId === cita.id);
-  const care = cita.medico_id ? await getPublishedConsultCareForPerson(personId, cita.id) : null;
-  return { cita, files: match?.files ?? [], care };
+
+  let care: PublishedConsultCare = EMPTY_PUBLISHED_CARE;
+  let planConsult: PublishedConsultRef | null = null;
+  let orphanStudy = false;
+
+  if (cita.medico_id) {
+    care = (await getPublishedConsultCareForPerson(personId, cita.id)) ?? EMPTY_PUBLISHED_CARE;
+    planConsult = { id: cita.id, dayLabel: cita.day_label };
+  } else {
+    const parent = await findPublishedConsultForStudyCita(personId, cita.id);
+    if (parent) {
+      care = (await getPublishedConsultCareForPerson(personId, parent.id)) ?? EMPTY_PUBLISHED_CARE;
+      planConsult = parent;
+    } else {
+      orphanStudy = true;
+    }
+  }
+
+  return { cita, files: match?.files ?? [], care, planConsult, orphanStudy };
 }
 
-export type { PublishedConsultCare };
+export type { PublishedConsultCare, PublishedConsultRef };
 
 /** Only the fields a client should read. Staff-only data (notes, history, reviews) is left out. */
 export async function getClientPortal(personId: string) {
-  const [detail, allCitas, documents, deskResults, authorizations] = await Promise.all([
+  const [detail, allCitas, documents, deskResults, authorizations, publishedPlanCitaIds] = await Promise.all([
     getPersonaDetail(personId),
     listCitasForPerson(personId),
     listClientDocuments(personId),
     listClientDeskResults(personId),
     listClientAuthorizations(personId),
+    listPublishedPlanCitaIds(personId),
   ]);
   if (!detail) return null;
 
@@ -289,6 +319,7 @@ export async function getClientPortal(personId: string) {
     upcomingCitas: upcoming,
     historyCitas: history,
     nextCita,
+    publishedPlanCitaIds,
     facturas,
     authTotal: authorizations.length,
     authorizations,

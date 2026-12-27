@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, CalendarDays, Clock, MapPin, Stethoscope } from "lucide-react";
 import { ConsultCareRead } from "@/components/consult-care-read";
 import { PortalResultFiles } from "@/components/portal-result-files";
-import type { PublishedConsultCare } from "@/lib/consult-care-data";
+import type { PublishedConsultCare, PublishedConsultRef } from "@/lib/consult-care-data";
 import { CITA_PLACE_LABELS, CITA_STATUS_LABELS } from "@/lib/cita-labels";
 import type { CitaRow } from "@/lib/cita-data";
 import type { PortalResultFile } from "@/lib/client-portal-data";
@@ -28,12 +28,21 @@ export function PortalCitaDetail({
   cita,
   files,
   care,
+  planConsult,
+  orphanStudy,
 }: {
   cita: CitaRow;
   files: PortalResultFile[];
-  care: PublishedConsultCare | null;
+  care: PublishedConsultCare;
+  planConsult: PublishedConsultRef | null;
+  orphanStudy: boolean;
 }) {
   const exam = cita.exam_label ?? cita.estudio_tipo_name;
+  const fromOtherConsult = Boolean(planConsult && planConsult.id !== cita.id);
+  const fallbackStudy =
+    orphanStudy && exam
+      ? { label: exam, statusLabel: CITA_STATUS_LABELS[cita.status] }
+      : null;
 
   return (
     <div className="space-y-5">
@@ -97,17 +106,45 @@ export function PortalCitaDetail({
         </dl>
       </article>
 
-      {care ? (
-        <section aria-labelledby="cita-plan" className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
-          <h2 id="cita-plan" className="text-xl font-medium tracking-tight">
-            Tu plan de esta consulta
-          </h2>
-          <p className="mt-0.5 mb-4 text-sm text-muted-foreground text-pretty">
-            Indicaciones, tratamientos y estudios que tu médico publicó.
-          </p>
-          <ConsultCareRead care={care} emptyHint="Tu médico todavía no publicó el plan de esta consulta." />
-        </section>
-      ) : null}
+      <section aria-labelledby="cita-plan" className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="cita-plan" className="text-xl font-medium tracking-tight">
+              {fromOtherConsult && planConsult
+                ? `Plan de la consulta del ${formatDateEs(planConsult.dayLabel)}`
+                : "Tu plan de esta consulta"}
+            </h2>
+            <p className="mt-0.5 text-sm text-muted-foreground text-pretty">
+              Indicaciones, tratamientos y estudios que tu médico publicó.
+            </p>
+          </div>
+          {fromOtherConsult && planConsult ? (
+            <Link
+              href={`/portal/citas/${planConsult.id}`}
+              className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-medium text-brand outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Ver consulta
+            </Link>
+          ) : null}
+        </div>
+        <ConsultCareRead
+          care={care}
+          showEmptySections
+          currentCitaId={cita.id}
+          linkStudies
+          fallbackStudy={fallbackStudy}
+          emptyIndicaciones={
+            orphanStudy
+              ? "Esta cita de estudio no está ligada a una consulta con plan publicado."
+              : "Tu médico todavía no publicó indicaciones para esta consulta."
+          }
+          emptyTratamientos={
+            orphanStudy
+              ? "Esta cita de estudio no está ligada a una consulta con plan publicado."
+              : "Tu médico todavía no publicó tratamientos para esta consulta."
+          }
+        />
+      </section>
 
       <section aria-labelledby="cita-resultados" className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
         <h2 id="cita-resultados" className="text-xl font-medium tracking-tight">

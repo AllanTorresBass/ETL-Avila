@@ -80,7 +80,7 @@ function StatusPill({ status }: { status: string }) {
 
 type Cita = ClientPortal["citas"][number];
 
-function CitaRow({ cita }: { cita: Cita }) {
+function CitaRow({ cita, hasPublishedPlan }: { cita: Cita; hasPublishedPlan: boolean }) {
   const detail = cita.exam_label ?? cita.estudio_tipo_name;
   return (
     <li>
@@ -103,6 +103,11 @@ function CitaRow({ cita }: { cita: Cita }) {
           ) : null}
         </div>
         <div className="flex items-center gap-2 max-sm:basis-full max-sm:pl-20">
+          {hasPublishedPlan ? (
+            <span className="inline-flex shrink-0 items-center rounded-full bg-brand/10 px-3 py-1 text-xs font-medium text-brand">
+              Plan publicado
+            </span>
+          ) : null}
           <StatusPill status={cita.status} />
           <span className="inline-flex items-center gap-0.5 text-xs font-medium text-brand">
             Abrir cita
@@ -213,6 +218,7 @@ function Hero({ portal, nextCita }: { portal: ClientPortal; nextCita: Cita | nul
 
 export function PortalSections({ portal }: { portal: ClientPortal }) {
   const { upcomingCitas, historyCitas, nextCita, facturas, authorizations, estudios, deskResults, documents, family } = portal;
+  const publishedPlanIds = new Set(portal.publishedPlanCitaIds);
   const relatives = [...family.titulares, ...family.beneficiaries];
   const citasCount = upcomingCitas.length + historyCitas.length;
   const estudiosCount = estudios.length + deskResults.length;
@@ -250,7 +256,7 @@ export function PortalSections({ portal }: { portal: ClientPortal }) {
               </h3>
               <ul className="space-y-2.5">
                 {upcomingCitas.map((cita) => (
-                  <CitaRow key={cita.id} cita={cita} />
+                  <CitaRow key={cita.id} cita={cita} hasPublishedPlan={publishedPlanIds.has(cita.id)} />
                 ))}
               </ul>
             </section>
@@ -262,7 +268,7 @@ export function PortalSections({ portal }: { portal: ClientPortal }) {
               </h3>
               <ul className="space-y-2.5">
                 {historyCitas.map((cita) => (
-                  <CitaRow key={cita.id} cita={cita} />
+                  <CitaRow key={cita.id} cita={cita} hasPublishedPlan={publishedPlanIds.has(cita.id)} />
                 ))}
               </ul>
             </section>
