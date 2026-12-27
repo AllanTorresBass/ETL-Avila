@@ -13,7 +13,7 @@ import { sql } from "@/lib/db";
 import { syncResultadoTipoForCita } from "@/lib/estudio-desk-data";
 
 export { parseCitaDateWindow, parseCitaDay, todayInCaracas, type CitaDateWindow };
-import { likePiece, personSearchPlan } from "@/lib/person-fold";
+import { hasUsablePersonName, likePiece, personSearchPlan } from "@/lib/person-fold";
 
 export { CITA_PLACE_LABELS, CITA_STATUS_LABELS, type CitaPlace };
 
@@ -22,7 +22,16 @@ const CLOCK = /^\d{2}:\d{2}$/;
 const CODE = /^[a-z][a-z0-9_]{0,63}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type CitaWriteError = "nombre" | "horario" | "asignacion" | "solape" | "persona" | "estado" | "enlace" | "datos";
+export type CitaWriteError =
+  | "nombre"
+  | "horario"
+  | "asignacion"
+  | "solape"
+  | "persona"
+  | "sin_nombre"
+  | "estado"
+  | "enlace"
+  | "datos";
 
 export type PersonMatch = {
   id: string;
@@ -313,6 +322,7 @@ export async function searchPeople(name: string, cedula: string): Promise<Person
         p.name_folded,
         regexp_replace(coalesce(p.identity_number, ''), '\\D', '', 'g') AS digits
       FROM avila.person p
+      WHERE coalesce(nullif(trim(p.full_name), ''), '') <> ''
     ) person
     WHERE (
       ${plan.useCi} = '1'
@@ -349,7 +359,7 @@ export async function searchPeople(name: string, cedula: string): Promise<Person
     LIMIT 9
   `;
   const matches = rows.flatMap((row) => {
-    if (typeof row.id !== "string") return [];
+    if (typeof row.id !== "string" || !hasUsablePersonName(row.full_name)) return [];
     return [
       {
         id: row.id,
@@ -549,19 +559,34 @@ async function resolvePerson(input: {
   const cedula = input.cedula.replace(/\D/g, "").slice(0, 20);
   if (cedula) {
     const db = sql();
-    const [row] = await db`
+    const [named] = await db`
       SELECT id::text AS id
       FROM avila.person
       WHERE regexp_replace(coalesce(identity_number, ''), '\\D', '', 'g') = ${cedula}
+        AND coalesce(nullif(trim(full_name), ''), '') <> ''
       LIMIT 1
     `;
-    if (typeof row?.id === "string") return { id: row.id };
+    if (typeof named?.id === "string") return { id: named.id };
+    const [nameless] = await db`
+      SELECT id::text AS id
+      FROM avila.person
+      WHERE regexp_replace(coalesce(identity_number, ''), '\\D', '', 'g') = ${cedula}
+        AND coalesce(nullif(trim(full_name), ''), '') = ''
+      LIMIT 1
+    `;
+    if (typeof nameless?.id === "string") return { error: "sin_nombre" };
   }
   if (UUID.test(input.personId) && !input.createNew) {
     const db = sql();
-    const [row] = await db`SELECT id::text AS id FROM avila.person WHERE id = ${input.personId}::uuid LIMIT 1`;
-    if (typeof row?.id === "string") return { id: row.id };
-    return { error: "persona" };
+    const [row] = await db`
+      SELECT id::text AS id, full_name
+      FROM avila.person
+      WHERE id = ${input.personId}::uuid
+      LIMIT 1
+    `;
+    if (typeof row?.id !== "string") return { error: "persona" };
+    if (!hasUsablePersonName(row.full_name)) return { error: "sin_nombre" };
+    return { id: row.id };
   }
   const found = await searchPeople(name, "");
   if (found.tooShort || !name) return { error: "nombre" };

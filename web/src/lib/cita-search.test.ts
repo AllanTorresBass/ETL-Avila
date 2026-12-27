@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { foldPersonQuery, personSearchPlan } from "./person-fold.ts";
+import { foldPersonQuery, hasUsablePersonName, personSearchPlan } from "./person-fold.ts";
 
 test("folds accents the same way as name_folded", () => {
   assert.equal(foldPersonQuery("  María  Núñez "), "maria nunez");
@@ -30,4 +30,11 @@ test("like wildcards in a name stay literal", () => {
   const plan = personSearchPlan("100% Ana", "");
   assert.equal(plan.tokens[0], "100\\%");
   assert.equal(plan.tokens[1], "ana");
+});
+
+test("a blank name is not usable for an appointment ficha", () => {
+  assert.equal(hasUsablePersonName("Ana Perez"), true);
+  assert.equal(hasUsablePersonName("  "), false);
+  assert.equal(hasUsablePersonName(""), false);
+  assert.equal(hasUsablePersonName(null), false);
 });

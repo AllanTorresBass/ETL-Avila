@@ -20,6 +20,7 @@ const ERRORS: Record<string, string> = {
   asignacion: "Elige la especialidad y un médico de esa lista, o un servicio del catálogo.",
   solape: "Ese médico ya tiene una cita en ese horario.",
   persona: "Ese nombre ya está en Personas. Elige la ficha o confirma que es un paciente nuevo.",
+  sin_nombre: "Esa cédula está en una ficha sin nombre. Revisa Personas antes de agendar.",
   datos: "Revisa el lugar y vuelve a guardar.",
 };
 
