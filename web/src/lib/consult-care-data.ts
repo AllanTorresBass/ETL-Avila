@@ -254,3 +254,64 @@ export async function getPublishedConsultCareForPerson(
   if (!cita || cita.person_id !== personId) return null;
   return getPublishedConsultCare(consultCitaId);
 }
+
+export type PublishedConsultRef = {
+  id: string;
+  dayLabel: string;
+};
+
+/** Parent consult for a study appointment, only when the published order belongs to this person. */
+export async function findPublishedConsultForStudyCita(
+  personId: string,
+  studyCitaId: string,
+): Promise<PublishedConsultRef | null> {
+  if (!isUuid(personId) || !isUuid(studyCitaId)) return null;
+  const db = sql();
+  const [row] = await db`
+    SELECT o.consult_cita_id::text AS consult_cita_id
+    FROM avila.estudio_orden_item i
+    JOIN avila.estudio_orden o ON o.id = i.orden_id
+    JOIN avila.cita study ON study.id = i.cita_id
+    JOIN avila.cita consult ON consult.id = o.consult_cita_id
+    WHERE i.cita_id = ${studyCitaId}::uuid
+      AND o.person_id = ${personId}::uuid
+      AND study.person_id = ${personId}::uuid
+      AND consult.person_id = ${personId}::uuid
+      AND o.status = 'publicada'
+    LIMIT 1
+  `;
+  if (typeof row?.consult_cita_id !== "string") return null;
+  const consult = await getCita(row.consult_cita_id);
+  if (!consult || consult.person_id !== personId) return null;
+  return { id: consult.id, dayLabel: consult.day_label };
+}
+
+/** Consult citas for this person that already have a published indicacion, tratamiento, or estudio. */
+export async function listPublishedPlanCitaIds(personId: string): Promise<string[]> {
+  if (!isUuid(personId)) return [];
+  const db = sql();
+  const rows = await db`
+    SELECT c.id::text AS id
+    FROM avila.cita c
+    WHERE c.person_id = ${personId}::uuid
+      AND c.medico_id IS NOT NULL
+      AND (
+        EXISTS (
+          SELECT 1
+          FROM avila.consult_indicacion i
+          WHERE i.consult_cita_id = c.id AND i.status = 'publicada'
+        )
+        OR EXISTS (
+          SELECT 1
+          FROM avila.tratamiento_orden t
+          WHERE t.consult_cita_id = c.id AND t.status = 'publicada'
+        )
+        OR EXISTS (
+          SELECT 1
+          FROM avila.estudio_orden o
+          WHERE o.consult_cita_id = c.id AND o.status = 'publicada'
+        )
+      )
+  `;
+  return rows.flatMap((row) => (typeof row.id === "string" ? [row.id] : []));
+}
