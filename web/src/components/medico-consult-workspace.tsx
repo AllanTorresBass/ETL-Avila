@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, Clock, MapPin, UserRound } from "lucide-react";
+import { CalendarDays, Clock, MapPin } from "lucide-react";
 import { cancelEstudioItemAction, cancelTratamientoItemAction } from "@/app/medico/actions";
 import { MedicoIndicacionForm } from "@/components/medico-indicacion-form";
 import { MedicoOrdenForm } from "@/components/medico-orden-form";
@@ -145,41 +145,6 @@ export function MedicoConsultWorkspace({
         })}
         </div>
       </div>
-
-      <article className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl bg-muted/40 p-4">
-            <dt className="flex items-center gap-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
-              <UserRound className="size-3.5" aria-hidden="true" />
-              Paciente
-            </dt>
-            <dd className="mt-1 font-medium">{cita.person_name}</dd>
-          </div>
-          <div className="rounded-2xl bg-muted/40 p-4">
-            <dt className="flex items-center gap-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
-              <CalendarDays className="size-3.5" aria-hidden="true" />
-              Fecha
-            </dt>
-            <dd className="mt-1 font-medium first-letter:uppercase">{formatDateEs(cita.day_label)}</dd>
-          </div>
-          <div className="rounded-2xl bg-muted/40 p-4">
-            <dt className="flex items-center gap-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
-              <Clock className="size-3.5" aria-hidden="true" />
-              Horario
-            </dt>
-            <dd className="mt-1 font-medium tabular-nums">
-              {cita.time_label} a {cita.end_label}
-            </dd>
-          </div>
-          <div className="rounded-2xl bg-muted/40 p-4">
-            <dt className="flex items-center gap-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
-              <MapPin className="size-3.5" aria-hidden="true" />
-              Lugar
-            </dt>
-            <dd className="mt-1 font-medium">{CITA_PLACE_LABELS[cita.place]}</dd>
-          </div>
-        </dl>
-      </article>
 
       {!workspace.canWrite ? (
         <p className="rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
