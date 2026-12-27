@@ -128,5 +128,6 @@ export async function createEstudioOrdenAction(formData: FormData) {
   if (result.error) fail(result.error);
   revalidatePath("/medico");
   revalidatePath(`/medico/citas/${consultCitaId}`);
+  revalidatePath("/citas");
   redirect(`/medico/citas/${consultCitaId}?ok=orden`);
 }

@@ -11,6 +11,8 @@ import {
   getCita,
   listCitaAssigneeCatalog,
 } from "@/lib/cita-data";
+import { CITA_STATUS_TONES } from "@/lib/cita-labels";
+import { formatDateEs } from "@/lib/format";
 import { moveCitaAction, reassignCitaAction } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -65,8 +67,8 @@ export default async function CitaDetailPage({
       <PageHeader
         eyebrow="Agenda"
         title={cita.person_name}
-        description={`${cita.day_label} · ${cita.time_label}–${cita.end_label} · ${cita.assignee_label}`}
-        badges={[{ label: CITA_STATUS_LABELS[cita.status] }]}
+        description={`${formatDateEs(cita.day_label)} · ${cita.time_label}–${cita.end_label} · ${cita.assignee_label}`}
+        badges={[{ label: CITA_STATUS_LABELS[cita.status], className: CITA_STATUS_TONES[cita.status] }]}
         help="Esta es una sola cita. El estado dice en qué punto va: solicitada, confirmada o cerrada. Una cita cerrada (realizada, cancelada o sin asistencia) ya no se puede cambiar."
       />
       {ok ? (

@@ -1,0 +1,83 @@
+import type { CitaStatus } from "./access";
+
+function citaIsOpen(status: CitaStatus): boolean {
+  return status === "solicitada" || status === "confirmada";
+}
+
+export type CitaVista = "abiertas" | "cerradas" | "todas";
+
+export type CitaCountRow = {
+  status: CitaStatus;
+};
+
+export type CitaDayCount = {
+  active: number;
+  confirmadas: number;
+  solicitadas: number;
+};
+
+export type PendingQueueKey = {
+  id: string;
+  personId: string;
+  personName: string;
+  estudioTipoCode: string;
+  examLabel: string | null;
+  consultCitaId: string;
+};
+
+export function parseCitaVista(value: string | undefined): CitaVista {
+  if (value === "cerradas" || value === "todas") return value;
+  return "abiertas";
+}
+
+export function citaMatchesVista(status: CitaStatus, vista: CitaVista): boolean {
+  if (vista === "todas") return true;
+  return vista === "abiertas" ? citaIsOpen(status) : !citaIsOpen(status);
+}
+
+/** Day KPIs skip cancelled rows. Realizada and no-show still count as citas of the day. */
+export function countCitaRows(rows: CitaCountRow[]): CitaDayCount {
+  const counted = rows.filter((row) => row.status !== "cancelada");
+  return {
+    active: counted.length,
+    confirmadas: counted.filter((row) => row.status === "confirmada").length,
+    solicitadas: counted.filter((row) => row.status === "solicitada").length,
+  };
+}
+
+export function pendingDuplicateKey(item: PendingQueueKey): string {
+  return `${item.personId}\0${item.estudioTipoCode}\0${item.examLabel ?? ""}\0${item.consultCitaId}`;
+}
+
+/** Ids that share patient, study, exam, and consult with at least one other live row. */
+export function pendingDuplicateIds(items: PendingQueueKey[]): Set<string> {
+  const byKey = new Map<string, string[]>();
+  for (const item of items) {
+    const key = pendingDuplicateKey(item);
+    const list = byKey.get(key) ?? [];
+    list.push(item.id);
+    byKey.set(key, list);
+  }
+  const duplicates = new Set<string>();
+  for (const ids of byKey.values()) {
+    if (ids.length < 2) continue;
+    for (const id of ids) duplicates.add(id);
+  }
+  return duplicates;
+}
+
+export function groupPendingByPerson<T extends { personId: string; personName: string }>(
+  items: T[],
+): { personId: string; personName: string; items: T[] }[] {
+  const groups = new Map<string, { personId: string; personName: string; items: T[] }>();
+  for (const item of items) {
+    const group = groups.get(item.personId) ?? {
+      personId: item.personId,
+      personName: item.personName,
+      items: [],
+    };
+    group.items.push(item);
+    groups.set(item.personId, group);
+  }
+  return [...groups.values()];
+}

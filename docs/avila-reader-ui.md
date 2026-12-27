@@ -441,9 +441,9 @@ Empty: “No hay casos pendientes” or “No hay casos en este estado”.
 
 Permission `citas.read`. Eyebrow “Agenda”. Description: each cita has a médico or a service. The day is Caracas time.
 
-A date field and “Ver día” set `?dia=`. Assignee chips set `?quien=` (`medico:` keys sort before service keys). KPI cards are not links: citas del día (featured), confirmadas, solicitadas. “Nueva cita” is shown with `citas.read`. After create, `?ok=creada` shows “Cita guardada.” A role with `citas.read` and without `citas.manage` sees a note that it can create citas, and that confirm or move needs Gestionar citas.
+The sticky toolbar holds the Spanish day heading, the pills Hoy, Mañana, En 7 días, and Otra fecha (`?dia=` or `?desde=` / `?hasta=`), assignee chips (`?quien=`; `medico:` keys sort before service keys), and status chips Abiertas (default), Cerradas, and Todas (`?vista=`). KPI cards follow the assignee filter: citas del día (featured, “Sin contar canceladas.”), confirmadas, solicitadas, and Por agendar (queue length, links to the pending studies). “Nueva cita” is shown with `citas.read`. After create, `?ok=creada` shows “Cita guardada.” A role with `citas.read` and without `citas.manage` sees a note that it can create citas, and that confirm or move needs Gestionar citas.
 
-Rows link `/citas/{id}` with the status pill. Empty: “No hay citas este día”, or “Nada con ese filtro”. The hint offers Nueva cita.
+The day board is the primary column. Rows link `/citas/{id}` with a time block and a status pill. Open citas list before closed ones. On a wide screen the pending-study queue sits beside the board; on a phone it sits below. Each queue row shows the study, the doctor, the consult day and time, and Agendar. Two live items for the same patient, study, and consult are marked “Posible duplicado”. A study whose earlier cita was cancelled is marked “Reagendar”. Empty board: “No hay citas abiertas este día”, “No hay citas este día”, or “Nada con ese filtro”. Empty queue: “No hay estudios por agendar.”
 
 #### `/usuarios`
 
@@ -530,7 +530,7 @@ Historial empty: “Sin cambios registrados”.
 
 #### `/citas/{id}`
 
-Permission `citas.read`. Title is the patient name. Description is day, time range, and assignee. The status is a badge. The card shows place, exam, and “Ver persona”.
+Permission `citas.read`. Title is the patient name. Description is the Spanish day, time range, and assignee. The status is a badge. The card shows place, exam, and “Ver persona”.
 
 With `citas.manage` and a status of solicitada or confirmada, two cards appear. Estado: Confirmar (solicitada only), Cancelar, No asistió, and Marcar realizada. Realizada accepts an optional existing atención id and estudio id. Reasignar edits day, start, end, place, and assignee. Terminal statuses hide both cards.
 

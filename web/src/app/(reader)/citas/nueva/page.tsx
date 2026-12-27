@@ -89,6 +89,7 @@ export default async function NuevaCitaPage({
       {pending ? (
         <p className="rounded-2xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
           {pending.studyLabel} · pedido por {pending.medicoName} · consulta {pending.consultDayLabel}
+          {pending.consultTime ? ` · ${pending.consultTime}` : ""}
         </p>
       ) : null}
       <form action={createCitaAction} className="space-y-4 rounded-3xl border border-border bg-card p-6 shadow-sm">

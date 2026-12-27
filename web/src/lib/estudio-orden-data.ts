@@ -59,8 +59,11 @@ export type PendingOrdenItem = {
   examCode: string | null;
   examLabel: string | null;
   studyLabel: string;
+  consultCitaId: string;
   consultDay: string;
   consultDayLabel: string;
+  consultTime: string;
+  needsRebook: boolean;
 };
 
 export type MedicoResultadoBlob = {
@@ -185,6 +188,19 @@ export async function createEstudioOrden(input: {
 
   const notes = input.notes.trim().slice(0, 500) || null;
   const db = sql();
+  for (const item of resolved) {
+    const [live] = await db`
+      SELECT i.id
+      FROM avila.estudio_orden_item i
+      JOIN avila.estudio_orden o ON o.id = i.orden_id
+      WHERE o.consult_cita_id = ${cita.id}::uuid
+        AND i.estudio_tipo_code = ${item.servicio}
+        AND coalesce(i.exam_label, '') = ${item.examLabel ?? ""}
+        AND i.status IN ('pendiente', 'agendada')
+      LIMIT 1
+    `;
+    if (live) return { error: "duplicado" };
+  }
   const [orden] = await db`
     INSERT INTO avila.estudio_orden (person_id, medico_id, consult_cita_id, notes)
     VALUES (${cita.person_id}::uuid, ${input.medicoId}::uuid, ${cita.id}::uuid, ${notes})
@@ -370,7 +386,12 @@ export async function getMedicoConsult(medicoId: string, citaId: string): Promis
 }
 
 function mapPending(row: Record<string, unknown>): PendingOrdenItem | null {
-  if (typeof row.id !== "string" || typeof row.person_id !== "string" || typeof row.estudio_tipo_code !== "string") {
+  if (
+    typeof row.id !== "string" ||
+    typeof row.person_id !== "string" ||
+    typeof row.estudio_tipo_code !== "string" ||
+    typeof row.consult_cita_id !== "string"
+  ) {
     return null;
   }
   const examLabel = typeof row.exam_label === "string" && row.exam_label ? row.exam_label : null;
@@ -388,34 +409,51 @@ function mapPending(row: Record<string, unknown>): PendingOrdenItem | null {
     examCode: typeof row.exam_code === "string" ? row.exam_code : null,
     examLabel,
     studyLabel: studyLabel(tipoName, examLabel),
+    consultCitaId: row.consult_cita_id,
     consultDay,
     consultDayLabel: formatDateEs(consultDay),
+    consultTime: typeof row.consult_time === "string" ? row.consult_time : "",
+    needsRebook: row.needs_rebook === true || row.needs_rebook === "t" || row.needs_rebook === "true",
   };
 }
 
+const PENDING_SELECT = `
+  i.id::text AS id,
+  p.id::text AS person_id,
+  p.full_name AS person_name,
+  p.identity_number,
+  p.phone,
+  m.full_name AS medico_name,
+  i.estudio_tipo_code,
+  t.name_es AS estudio_tipo_name,
+  i.exam_code,
+  i.exam_label,
+  o.consult_cita_id::text AS consult_cita_id,
+  to_char(c.starts_at AT TIME ZONE 'America/Caracas', 'YYYY-MM-DD') AS consult_day,
+  to_char(c.starts_at AT TIME ZONE 'America/Caracas', 'HH24:MI') AS consult_time,
+  EXISTS (
+    SELECT 1
+    FROM avila.cita cx
+    WHERE cx.person_id = o.person_id
+      AND cx.estudio_tipo_code = i.estudio_tipo_code
+      AND coalesce(cx.exam_label, '') = coalesce(i.exam_label, '')
+      AND cx.status = 'cancelada'
+  ) AS needs_rebook
+`;
+
 export async function listPendingOrdenItems(): Promise<PendingOrdenItem[]> {
   const db = sql();
-  const rows = await db`
-    SELECT i.id::text AS id,
-           p.id::text AS person_id,
-           p.full_name AS person_name,
-           p.identity_number,
-           p.phone,
-           m.full_name AS medico_name,
-           i.estudio_tipo_code,
-           t.name_es AS estudio_tipo_name,
-           i.exam_code,
-           i.exam_label,
-           to_char(c.starts_at AT TIME ZONE 'America/Caracas', 'YYYY-MM-DD') AS consult_day
-    FROM avila.estudio_orden_item i
-    JOIN avila.estudio_orden o ON o.id = i.orden_id
-    JOIN avila.person p ON p.id = o.person_id
-    JOIN avila.medico m ON m.id = o.medico_id
-    JOIN avila.cita c ON c.id = o.consult_cita_id
-    JOIN avila.estudio_tipo t ON t.code = i.estudio_tipo_code
-    WHERE i.status = 'pendiente'
-    ORDER BY i.created_at, i.id
-  `;
+  const rows = await db.query(
+    `SELECT ${PENDING_SELECT}
+     FROM avila.estudio_orden_item i
+     JOIN avila.estudio_orden o ON o.id = i.orden_id
+     JOIN avila.person p ON p.id = o.person_id
+     JOIN avila.medico m ON m.id = o.medico_id
+     JOIN avila.cita c ON c.id = o.consult_cita_id
+     JOIN avila.estudio_tipo t ON t.code = i.estudio_tipo_code
+     WHERE i.status = 'pendiente'
+     ORDER BY p.full_name, i.created_at, i.id`,
+  );
   return rows.flatMap((row) => {
     const item = mapPending(row);
     return item ? [item] : [];
@@ -425,27 +463,19 @@ export async function listPendingOrdenItems(): Promise<PendingOrdenItem[]> {
 export async function getPendingOrdenItem(itemId: string): Promise<PendingOrdenItem | null> {
   if (!isUuid(itemId)) return null;
   const db = sql();
-  const [row] = await db`
-    SELECT i.id::text AS id,
-           p.id::text AS person_id,
-           p.full_name AS person_name,
-           p.identity_number,
-           p.phone,
-           m.full_name AS medico_name,
-           i.estudio_tipo_code,
-           t.name_es AS estudio_tipo_name,
-           i.exam_code,
-           i.exam_label,
-           to_char(c.starts_at AT TIME ZONE 'America/Caracas', 'YYYY-MM-DD') AS consult_day
-    FROM avila.estudio_orden_item i
-    JOIN avila.estudio_orden o ON o.id = i.orden_id
-    JOIN avila.person p ON p.id = o.person_id
-    JOIN avila.medico m ON m.id = o.medico_id
-    JOIN avila.cita c ON c.id = o.consult_cita_id
-    JOIN avila.estudio_tipo t ON t.code = i.estudio_tipo_code
-    WHERE i.id = ${itemId}::uuid AND i.status = 'pendiente'
-    LIMIT 1
-  `;
+  const rows = await db.query(
+    `SELECT ${PENDING_SELECT}
+     FROM avila.estudio_orden_item i
+     JOIN avila.estudio_orden o ON o.id = i.orden_id
+     JOIN avila.person p ON p.id = o.person_id
+     JOIN avila.medico m ON m.id = o.medico_id
+     JOIN avila.cita c ON c.id = o.consult_cita_id
+     JOIN avila.estudio_tipo t ON t.code = i.estudio_tipo_code
+     WHERE i.id = $1::uuid AND i.status = 'pendiente'
+     LIMIT 1`,
+    [itemId],
+  );
+  const row = rows[0];
   return row ? mapPending(row) : null;
 }
 

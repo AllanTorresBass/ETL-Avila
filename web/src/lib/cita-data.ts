@@ -640,6 +640,7 @@ export async function createCita(input: {
   servicio: string;
   exam: string;
   createdBy: string;
+  ordenItemId?: string;
 }): Promise<WriteResult> {
   if (!isPlace(input.place)) return { error: "datos" };
   const range = await clockRange(input.day, input.start, input.end);
@@ -671,9 +672,15 @@ export async function createCita(input: {
     exam,
     createdBy: input.createdBy,
   };
+  const ordenItemId = input.ordenItemId?.trim() ?? "";
+  if (ordenItemId && (!UUID.test(ordenItemId) || !estudio || !("id" in person))) return { error: "datos" };
   let id: string | null;
   try {
-    id = "id" in person ? await insertCita({ personId: person.id, ...assignee }) : await insertCitaWithPerson(person.create, assignee);
+    if (ordenItemId && "id" in person) {
+      id = await insertCitaWithOrden({ personId: person.id, ...assignee }, ordenItemId);
+    } else {
+      id = "id" in person ? await insertCita({ personId: person.id, ...assignee }) : await insertCitaWithPerson(person.create, assignee);
+    }
   } catch (error) {
     const time = overlapTimeFrom(error);
     if (time !== null) return { error: "solape", time };
@@ -681,6 +688,66 @@ export async function createCita(input: {
   }
   if (!id) return { error: "datos" };
   return { error: null, id, day: input.day };
+}
+
+async function insertCitaWithOrden(
+  cita: {
+    personId: string;
+    starts: string;
+    ends: string;
+    place: CitaPlace;
+    medicoId: string | null;
+    servicio: string | null;
+    exam: string | null;
+    createdBy: string;
+  },
+  ordenItemId: string,
+): Promise<string | null> {
+  const db = sql();
+  const citaId = randomUUID();
+  const [row] = await db`
+    WITH inserted AS (
+      INSERT INTO avila.cita (
+        id, person_id, starts_at, ends_at, place, medico_id, estudio_tipo_code, exam_label, created_by
+      )
+      VALUES (
+        ${citaId}::uuid,
+        ${cita.personId}::uuid,
+        ${cita.starts}::timestamptz,
+        ${cita.ends}::timestamptz,
+        ${cita.place},
+        ${cita.medicoId}::uuid,
+        ${cita.servicio},
+        ${cita.exam},
+        ${cita.createdBy}::uuid
+      )
+      RETURNING id, person_id, estudio_tipo_code, exam_label
+    ),
+    attached AS (
+      UPDATE avila.estudio_orden_item AS i
+      SET cita_id = inserted.id,
+          status = 'agendada',
+          updated_at = now()
+      FROM inserted, avila.estudio_orden AS o
+      WHERE i.id = ${ordenItemId}::uuid
+        AND i.orden_id = o.id
+        AND i.status = 'pendiente'
+        AND o.person_id = inserted.person_id
+        AND i.estudio_tipo_code = inserted.estudio_tipo_code
+        AND coalesce(i.exam_label, '') = coalesce(inserted.exam_label, '')
+      RETURNING i.id
+    )
+    SELECT inserted.id::text AS id
+    FROM inserted
+    WHERE EXISTS (SELECT 1 FROM attached)
+  `;
+  if (typeof row?.id === "string") return row.id;
+  await db`
+    UPDATE avila.cita
+    SET status = 'cancelada', updated_at = now()
+    WHERE id = ${citaId}::uuid
+  `;
+  return null;
 }
 
 async function insertCitaWithPerson(
