@@ -22,6 +22,7 @@ export default async function PortalCitaPage({ params }: { params: Promise<{ id:
   return (
     <PortalCitaDetail
       cita={detail.cita}
+      kind={detail.kind}
       files={detail.files}
       care={detail.care}
       planConsult={detail.planConsult}

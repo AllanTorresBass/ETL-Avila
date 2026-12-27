@@ -14,21 +14,13 @@ import {
   Stethoscope,
   type LucideIcon,
 } from "lucide-react";
-import { CITA_PLACE_LABELS, CITA_STATUS_LABELS } from "@/lib/cita-labels";
+import { CITA_PLACE_LABELS, CITA_STATUS_LABELS, CITA_STATUS_TONES } from "@/lib/cita-labels";
 import type { ClientPortal } from "@/lib/client-portal-data";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/db";
 import { formatAccount, formatDateEs, formatInvoiceNumber, formatMoney } from "@/lib/format";
 import { PortalDocuments } from "@/components/portal-documents";
 import { PortalInvoiceCard, type InvoiceDoc } from "@/components/portal-invoice-card";
 import { PortalTabs, type PortalTabId, type PortalTabItem } from "@/components/portal-tabs";
-
-const STATUS_TONE: Record<string, string> = {
-  solicitada: "bg-warning-soft text-warning",
-  confirmada: "bg-success-soft text-success",
-  realizada: "bg-muted text-muted-foreground",
-  cancelada: "bg-danger-soft text-danger",
-  no_asistio: "bg-danger-soft text-danger",
-};
 
 function titleCase(value: string | null | undefined) {
   if (!value) return "";
@@ -70,10 +62,10 @@ function EmptyState({ icon: Icon, title, children }: { icon: LucideIcon; title: 
   );
 }
 
-function StatusPill({ status }: { status: string }) {
+function StatusPill({ status }: { status: keyof typeof CITA_STATUS_LABELS }) {
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium ${STATUS_TONE[status] ?? "bg-muted text-muted-foreground"}`}>
-      {CITA_STATUS_LABELS[status as keyof typeof CITA_STATUS_LABELS] ?? status}
+    <span className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium ${CITA_STATUS_TONES[status]}`}>
+      {CITA_STATUS_LABELS[status]}
     </span>
   );
 }

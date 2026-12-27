@@ -246,20 +246,23 @@ const EMPTY_PUBLISHED_CARE: PublishedConsultCare = {
   estudios: [],
 };
 
+export type ClientCitaKind = "consulta" | "estudio";
+
 export async function getClientCitaDetail(personId: string, citaId: string) {
   if (!isUuid(personId) || !isUuid(citaId)) return null;
   const cita = await getCita(citaId);
   if (!cita || cita.person_id !== personId) return null;
   const results = await listClientDeskResults(personId);
   const match = results.find((row) => row.citaId === cita.id);
+  const kind: ClientCitaKind = cita.medico_id ? "consulta" : "estudio";
 
   let care: PublishedConsultCare = EMPTY_PUBLISHED_CARE;
   let planConsult: PublishedConsultRef | null = null;
   let orphanStudy = false;
 
-  if (cita.medico_id) {
+  if (kind === "consulta") {
     care = (await getPublishedConsultCareForPerson(personId, cita.id)) ?? EMPTY_PUBLISHED_CARE;
-    planConsult = { id: cita.id, dayLabel: cita.day_label };
+    planConsult = { id: cita.id, dayLabel: cita.day_label, medicoName: cita.medico_name };
   } else {
     const parent = await findPublishedConsultForStudyCita(personId, cita.id);
     if (parent) {
@@ -270,7 +273,7 @@ export async function getClientCitaDetail(personId: string, citaId: string) {
     }
   }
 
-  return { cita, files: match?.files ?? [], care, planConsult, orphanStudy };
+  return { cita, kind, files: match?.files ?? [], care, planConsult, orphanStudy };
 }
 
 export type { PublishedConsultCare, PublishedConsultRef };

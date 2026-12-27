@@ -31,7 +31,15 @@ export function portalResultadoUrl(fileId: string, download = false): string {
   return download ? `/api/portal/resultado/${fileId}?download=1` : `/api/portal/resultado/${fileId}`;
 }
 
-export function PortalResultFiles({ files }: { files: PortalResultFile[] }) {
+export function PortalResultFiles({
+  files,
+  emptyTitle = "Todavía no hay archivo de resultado",
+  emptyHint = "Cuando la clínica lo cargue, lo verás aquí.",
+}: {
+  files: PortalResultFile[];
+  emptyTitle?: string;
+  emptyHint?: string;
+}) {
   const [index, setIndex] = useState<number | null>(null);
   const previews: PreviewItem[] = files.map((file) => ({
     id: file.id,
@@ -47,8 +55,8 @@ export function PortalResultFiles({ files }: { files: PortalResultFile[] }) {
   if (files.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-border bg-muted/30 px-4 py-6 text-center">
-        <p className="text-sm font-medium text-foreground">Todavía no hay archivo de resultado</p>
-        <p className="mt-1 text-xs text-muted-foreground">Cuando la clínica lo cargue, lo verás aquí.</p>
+        <p className="text-sm font-medium text-foreground">{emptyTitle}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{emptyHint}</p>
       </div>
     );
   }
