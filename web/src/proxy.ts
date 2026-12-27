@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { neon } from "@neondatabase/serverless";
 import { canAccessPath } from "@/lib/access";
 import { CLIENT_SESSION_COOKIE, clientFromTokenHash } from "@/lib/client-session-db";
+import { DOCTOR_PHOTO_URL_PREFIX } from "@/lib/doctor-photo-rules";
 import { ensureEnv } from "@/lib/env";
 import { MEDICO_SESSION_COOKIE, medicoFromTokenHash } from "@/lib/medico-session-db";
 import { userFromTokenHash } from "@/lib/session-db";
@@ -36,6 +37,11 @@ function isPublic(pathname: string) {
 
 function isPublicMarketing(pathname: string) {
   return PUBLIC_MARKETING.has(pathname);
+}
+
+/** Doctor portraits uploaded from the CMS. The route only serves files that match the upload name pattern. */
+function isPublicAsset(pathname: string) {
+  return pathname.startsWith(DOCTOR_PHOTO_URL_PREFIX);
 }
 
 function isApi(pathname: string) {
@@ -151,6 +157,7 @@ export default async function proxy(request: NextRequest) {
   }
   if (isPublic(pathname)) return NextResponse.next();
   if (isPublicMarketing(pathname)) return NextResponse.next();
+  if (isPublicAsset(pathname)) return NextResponse.next();
   if (isPortalPublic(pathname)) return NextResponse.next();
   if (isPortal(pathname)) return gatePortal(request);
   if (isMedicoPublic(pathname)) return NextResponse.next();

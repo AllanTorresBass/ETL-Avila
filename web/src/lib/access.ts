@@ -63,6 +63,7 @@ const READER_GATES = [
   { prefix: "/etl", gate: "paneles.read" },
   { prefix: "/api/v1/cuentas", gate: "cuentas" },
   { prefix: "/contenido", gate: "contenido.manage" },
+  { prefix: "/api/contenido", gate: "contenido.manage" },
 ] as const;
 
 type PathGate = Permission | "cuentas" | "session";
@@ -128,6 +129,7 @@ export const READER_ENTRY_PATHS = [
   "/api/blob/00000000-0000-0000-0000-000000000000",
   "/api/estudio-resultado/00000000-0000-0000-0000-000000000000",
   "/api/v1/citas",
+  "/api/contenido/foto",
 ] as const;
 
 export function isPermission(value: unknown): value is Permission {
