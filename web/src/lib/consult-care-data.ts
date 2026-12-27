@@ -258,6 +258,7 @@ export async function getPublishedConsultCareForPerson(
 export type PublishedConsultRef = {
   id: string;
   dayLabel: string;
+  medicoName: string | null;
 };
 
 /** Parent consult for a study appointment, only when the published order belongs to this person. */
@@ -283,10 +284,10 @@ export async function findPublishedConsultForStudyCita(
   if (typeof row?.consult_cita_id !== "string") return null;
   const consult = await getCita(row.consult_cita_id);
   if (!consult || consult.person_id !== personId) return null;
-  return { id: consult.id, dayLabel: consult.day_label };
+  return { id: consult.id, dayLabel: consult.day_label, medicoName: consult.medico_name };
 }
 
-/** Consult citas for this person that already have a published indicacion, tratamiento, or estudio. */
+/** Consult citas with a published plan, plus study citas linked to that published order. */
 export async function listPublishedPlanCitaIds(personId: string): Promise<string[]> {
   if (!isUuid(personId)) return [];
   const db = sql();
@@ -294,22 +295,34 @@ export async function listPublishedPlanCitaIds(personId: string): Promise<string
     SELECT c.id::text AS id
     FROM avila.cita c
     WHERE c.person_id = ${personId}::uuid
-      AND c.medico_id IS NOT NULL
       AND (
-        EXISTS (
-          SELECT 1
-          FROM avila.consult_indicacion i
-          WHERE i.consult_cita_id = c.id AND i.status = 'publicada'
+        (
+          c.medico_id IS NOT NULL
+          AND (
+            EXISTS (
+              SELECT 1
+              FROM avila.consult_indicacion i
+              WHERE i.consult_cita_id = c.id AND i.status = 'publicada'
+            )
+            OR EXISTS (
+              SELECT 1
+              FROM avila.tratamiento_orden t
+              WHERE t.consult_cita_id = c.id AND t.status = 'publicada'
+            )
+            OR EXISTS (
+              SELECT 1
+              FROM avila.estudio_orden o
+              WHERE o.consult_cita_id = c.id AND o.status = 'publicada'
+            )
+          )
         )
         OR EXISTS (
           SELECT 1
-          FROM avila.tratamiento_orden t
-          WHERE t.consult_cita_id = c.id AND t.status = 'publicada'
-        )
-        OR EXISTS (
-          SELECT 1
-          FROM avila.estudio_orden o
-          WHERE o.consult_cita_id = c.id AND o.status = 'publicada'
+          FROM avila.estudio_orden_item i
+          JOIN avila.estudio_orden o ON o.id = i.orden_id
+          WHERE i.cita_id = c.id
+            AND o.person_id = ${personId}::uuid
+            AND o.status = 'publicada'
         )
       )
   `;
