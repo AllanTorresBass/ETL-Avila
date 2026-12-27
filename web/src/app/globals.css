@@ -257,6 +257,11 @@ body:has([data-screen="sign-in"]) footer {
   box-shadow: inset 0 0 0 1000px var(--card);
 }
 
+/* The client QR card only exists on paper. */
+.qr-print-card {
+  display: none;
+}
+
 @media print {
   @page {
     margin: 1.2cm;
@@ -318,6 +323,101 @@ body:has([data-screen="sign-in"]) footer {
   .bg-warning {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+
+  /* Client QR card: when the button sets the attribute, print only the card portaled into <body>. */
+  body[data-print-qr-card] > *:not(.qr-print-card) {
+    display: none !important;
+  }
+
+  body[data-print-qr-card] .qr-print-card {
+    display: flex !important;
+  }
+
+  .qr-print-card {
+    flex-direction: column;
+    align-items: center;
+    width: 10cm;
+    margin: 0 auto;
+    padding: 0.8cm 0.7cm;
+    border: 1px dashed #9aa8c7;
+    border-radius: 0.5cm;
+    background: #fff;
+    color: #0a2a6b;
+    text-align: center;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .qr-print-logo {
+    width: 4.2cm;
+    height: auto;
+  }
+
+  .qr-print-kicker {
+    margin: 0.4cm 0 0;
+    font-size: 11pt;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .qr-print-name {
+    margin: 0.1cm 0 0;
+    font-size: 15pt;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .qr-print-code {
+    width: 6cm;
+    height: 6cm;
+    margin: 0.4cm 0 0.2cm;
+  }
+
+  .qr-print-step {
+    margin: 0;
+    font-size: 11pt;
+    font-weight: 600;
+  }
+
+  .qr-print-deadline {
+    margin: 0.1cm 0 0;
+    font-size: 10pt;
+  }
+
+  .qr-print-fallback {
+    width: 100%;
+    margin: 0.5cm 0 0;
+    padding-top: 0.35cm;
+    border-top: 1px solid #c9d3ea;
+    font-size: 9.5pt;
+    text-align: left;
+  }
+
+  .qr-print-fallback-title {
+    margin: 0 0 0.15cm;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .qr-print-fallback > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.4cm;
+    padding: 0.05cm 0;
+  }
+
+  .qr-print-fallback dt {
+    font-weight: 400;
+  }
+
+  .qr-print-fallback dd {
+    margin: 0;
+    font-weight: 700;
+    text-align: right;
+    word-break: break-all;
   }
 
   /* Print only the active Personas/Facturas inventory panel. */

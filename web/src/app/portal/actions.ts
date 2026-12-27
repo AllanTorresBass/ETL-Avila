@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { findCedulaPersonForLogin, findClientByLogin, getClientCredentials, openClientAccount, setClientPassword } from "@/lib/client-data";
 import { PASSWORD_MESSAGES, canonicalLogin, normalizeLogin, passwordAttempts, passwordIsInitialCedula, passwordIssue } from "@/lib/client-rules";
+import { redeemQrLoginToken } from "@/lib/client-qr-login";
 import { createClientSession, destroyClientSession, getCurrentClient } from "@/lib/client-session";
 import { clearLoginAttempts, registerLoginAttempt } from "@/lib/login-throttle";
 import { LOGIN_WINDOW_MINUTES, clientIp } from "@/lib/login-throttle-rules";
@@ -74,6 +75,26 @@ export async function clientSignIn(prev: PortalFormState, formData: FormData): P
 
   await clearLoginAttempts(throttleKey);
   await createClientSession(opened.clientId);
+  redirect("/portal");
+}
+
+export type QrSignInState = { error: string } | null;
+
+/** Redeems a staff-issued QR token. A POST, so link previews and scanners that only GET the page never use it up. */
+export async function qrSignIn(_prev: QrSignInState, formData: FormData): Promise<NonNullable<QrSignInState>> {
+  const token = String(formData.get("token") || "");
+
+  // The token is 256 random bits, so guessing is hopeless; this only caps noise from one address.
+  const { blocked } = await registerLoginAttempt("q:scan", clientIp(await headers()));
+  if (blocked) {
+    return { error: `Demasiados intentos. Espera ${LOGIN_WINDOW_MINUTES} minutos e intenta de nuevo.` };
+  }
+
+  const clientId = await redeemQrLoginToken(token);
+  if (!clientId) {
+    return { error: "Este código venció o ya se usó. Pide uno nuevo en la clínica o entra con tu cédula." };
+  }
+  await createClientSession(clientId);
   redirect("/portal");
 }
 

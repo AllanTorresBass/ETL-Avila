@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarPlus, LogOut } from "lucide-react";
+import { CalendarPlus, House, LogOut } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { ACCESS_ROLE_HINTS } from "@/lib/access";
 import {
@@ -149,7 +149,7 @@ export function SiteHeader({ user }: SiteHeaderProps) {
       <header className="site-header sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
         <div className="@container flex h-16 items-center gap-3 px-4 max-[359px]:gap-2 max-[359px]:px-3 sm:px-6">
           <Link
-            href={user ? "/inicio" : "/sign-in"}
+            href={user ? "/inicio" : "/"}
             className={cn(
               "mr-1 flex min-h-11 shrink-0 items-center gap-2.5 rounded-full pr-2 text-base font-semibold tracking-tight whitespace-nowrap text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
               user && "lg:hidden",
@@ -159,6 +159,16 @@ export function SiteHeader({ user }: SiteHeaderProps) {
             Ávila GPS
           </Link>
           <div className="ml-auto flex shrink-0 items-center gap-1 max-[359px]:gap-0">
+            {user ? null : (
+              <Link
+                href="/"
+                aria-label="Volver al inicio"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-border text-sm font-medium text-foreground outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
+              >
+                <House className="size-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Volver al inicio</span>
+              </Link>
+            )}
             {user ? <NewAppointmentButton user={user} /> : null}
             {user ? <span aria-hidden="true" className="mx-1.5 hidden h-6 w-px bg-border sm:block" /> : null}
             {user ? <HelpToggle /> : null}

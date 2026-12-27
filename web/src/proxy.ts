@@ -53,7 +53,7 @@ function isStaffPath(pathname: string) {
 }
 
 function isPortalPublic(pathname: string) {
-  return pathname === "/portal/entrar";
+  return pathname === "/portal/entrar" || pathname.startsWith("/portal/acceso/");
 }
 
 function isPortal(pathname: string) {
