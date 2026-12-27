@@ -17,7 +17,18 @@ import { getCurrentUser } from "@/lib/session";
 export type ClientAccessState = {
   error?: string;
   notice?: string;
-  access?: { url: string; qr: string; login: string; expiresInMinutes: number };
+  access?: {
+    url: string;
+    qr: string;
+    login: string;
+    expiresInMinutes: number;
+    /** ISO time the QR stops working, taken before the token is issued so it is never later than the real expiry. */
+    expiresAt: string;
+    /** The portal sign-in page without the token, safe to print as the fallback address. */
+    portalUrl: string;
+    /** True while the password is still the cédula, so the printed card may say so. */
+    passwordIsLogin: boolean;
+  };
 } | null;
 
 const INTENTS = ["create", "qr", "reset", "deactivate", "activate"] as const;
@@ -62,8 +73,10 @@ export async function manageClientAccess(_prev: ClientAccessState, formData: For
   if (!account.active) return { error: "El acceso está desactivado. Reactívalo primero." };
   if (intent === "reset") await resetClientPassword(account.id);
 
+  const expiresAt = new Date(Date.now() + QR_LOGIN_TTL_MINUTES * 60_000).toISOString();
   const token = await issueQrLoginToken(account.id, user.id);
-  const url = `${await publicOrigin()}${qrLoginPath(token)}`;
+  const origin = await publicOrigin();
+  const url = `${origin}${qrLoginPath(token)}`;
   revalidatePath(`/personas/${personId}`);
   return {
     notice:
@@ -72,6 +85,14 @@ export async function manageClientAccess(_prev: ClientAccessState, formData: For
         : intent === "reset"
           ? "La contraseña volvió a ser su cédula."
           : "Código QR listo.",
-    access: { url, qr: await qrDataUrl(url), login: account.login, expiresInMinutes: QR_LOGIN_TTL_MINUTES },
+    access: {
+      url,
+      qr: await qrDataUrl(url),
+      login: account.login,
+      expiresInMinutes: QR_LOGIN_TTL_MINUTES,
+      expiresAt,
+      portalUrl: `${origin}/portal/entrar`,
+      passwordIsLogin: intent === "reset" || !account.passwordChanged,
+    },
   };
 }

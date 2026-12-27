@@ -63,6 +63,7 @@ export default async function PersonaDetailPage({
       {can(user.permissions, "users.manage") || can(user.permissions, "citas.manage") ? (
         <ClientAccessCard
           personId={id}
+          fullName={detail.person.full_name}
           identityNumber={detail.person.identity_number}
           identityType={detail.person.identity_type}
         />

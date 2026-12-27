@@ -3,9 +3,11 @@
 import { useActionState } from "react";
 import { LoaderCircle, Smartphone } from "lucide-react";
 import { manageClientAccess } from "@/app/(reader)/personas/[id]/client-access-actions";
+import { ClientQrPrintCard } from "@/components/client-qr-print-card";
 
 type Props = {
   personId: string;
+  clientName: string;
   /** The login the account will get, taken from the person's document number. Empty when it is not usable. */
   suggestedLogin: string;
   account: {
@@ -19,7 +21,7 @@ type Props = {
 const buttonClass =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border px-4 text-sm font-medium text-foreground outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
 
-export function ClientAccessPanel({ personId, suggestedLogin, account }: Props) {
+export function ClientAccessPanel({ personId, clientName, suggestedLogin, account }: Props) {
   const [state, formAction, pending] = useActionState(manageClientAccess, null);
 
   return (
@@ -118,6 +120,17 @@ export function ClientAccessPanel({ personId, suggestedLogin, account }: Props) 
                 Entra sin escribir nada. Sirve una sola vez y vence en {state.access.expiresInMinutes} minutos; si se vence, genera otro.
                 Si prefiere escribir, su usuario es la cédula <strong className="text-foreground">{state.access.login}</strong>.
               </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <ClientQrPrintCard
+                  clientName={clientName}
+                  qr={state.access.qr}
+                  login={state.access.login}
+                  portalUrl={state.access.portalUrl}
+                  expiresAt={state.access.expiresAt}
+                  passwordIsLogin={state.access.passwordIsLogin}
+                />
+                <span className="text-xs text-muted-foreground">Imprímela y entrégala en el momento: el código vence.</span>
+              </div>
               <label htmlFor="portal-url" className="block text-xs text-muted-foreground">
                 Enlace de un solo uso (para enviarlo por mensaje)
                 <input

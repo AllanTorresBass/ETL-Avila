@@ -5,10 +5,12 @@ import { ClientAccessPanel } from "@/components/client-access-panel";
 
 export async function ClientAccessCard({
   personId,
+  fullName,
   identityNumber,
   identityType,
 }: {
   personId: string;
+  fullName: string | null;
   identityNumber: string | null;
   identityType: string | null;
 }) {
@@ -25,6 +27,7 @@ export async function ClientAccessCard({
       </p>
       <ClientAccessPanel
         personId={personId}
+        clientName={fullName?.trim() ?? ""}
         suggestedLogin={suggestLogin(identityNumber, identityType)}
         account={
           account
