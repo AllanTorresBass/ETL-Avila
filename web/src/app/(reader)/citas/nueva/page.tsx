@@ -40,6 +40,7 @@ export default async function NuevaCitaPage({
     error?: string | string[];
     hora?: string | string[];
     orden_item_id?: string | string[];
+    dia?: string | string[];
   }>;
 }) {
   await requirePermission("citas.read");
@@ -54,7 +55,9 @@ export default async function NuevaCitaPage({
     pending ? Promise.resolve({ matches: [], truncated: false, tooShort: false }) : searchPeople(q, ci),
     listCitaAssigneeCatalog(),
   ]);
-  const day = todayInCaracas();
+  const requestedDay = first(sp.dia);
+  const day = parseCitaDay(requestedDay || pending?.consultDay || todayInCaracas());
+  const backHref = `/citas?dia=${day}`;
   const initialPerson = pending
     ? {
         id: pending.personId,
@@ -134,7 +137,7 @@ export default async function NuevaCitaPage({
           <button type="submit" className="btn-green-gradient rounded-full px-5 py-2.5 text-xs font-medium text-white">
             Guardar cita
           </button>
-          <Link href="/citas" className="rounded-full border border-border px-5 py-2.5 text-xs font-medium text-brand">
+          <Link href={backHref} className="rounded-full border border-border px-5 py-2.5 text-xs font-medium text-brand">
             Volver al día
           </Link>
         </div>

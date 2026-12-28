@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth";
+import { safeCitasDeskReturn } from "@/lib/cita-agenda";
 import { createCita, getCita, moveCitaStatus, reassignCita, searchPeople, type CitaWriteError, type PersonSearch } from "@/lib/cita-data";
 import { cancelOpenStudyItemsForConsult, getPendingOrdenItem, releaseOrdenItemForCita } from "@/lib/estudio-orden-data";
 import { cancelOpenTratamientosForConsult, moveTratamientoItemStatus } from "@/lib/tratamiento-orden-data";
@@ -110,6 +111,14 @@ export async function moveCitaAction(formData: FormData) {
   redirect(desk ? `${desk}?ok=estado` : `/citas/${id}?ok=estado`);
 }
 
+function tratamientoDeskReturn(formData: FormData, ok: boolean): string | null {
+  const desk = safeCitasDeskReturn(String(formData.get("return_to") || ""));
+  if (!desk) return null;
+  const url = new URL(desk, "https://avila.local");
+  url.searchParams.set(ok ? "ok" : "error", "tratamiento");
+  return `${url.pathname}${url.search}`;
+}
+
 export async function moveTratamientoAction(formData: FormData) {
   await requirePermission("citas.manage");
   const itemId = String(formData.get("item_id") || "");
@@ -118,6 +127,8 @@ export async function moveTratamientoAction(formData: FormData) {
     status: String(formData.get("status") || ""),
   });
   const consultCitaId = String(formData.get("consult_cita_id") || "");
+  const desk = tratamientoDeskReturn(formData, result.error === null);
+  if (desk) redirect(desk);
   if (result.error !== null) {
     redirect(consultCitaId ? `/citas/${consultCitaId}?error=tratamiento` : "/citas?error=tratamiento");
   }

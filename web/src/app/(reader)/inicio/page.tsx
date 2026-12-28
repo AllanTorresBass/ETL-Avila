@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, CheckCircle2, Search } from "lucide-react";
+import { listCitasForDay, todayInCaracas } from "@/lib/cita-data";
 import { getEtlData } from "@/lib/dashboard-data";
+import { listPendingOrdenItems } from "@/lib/estudio-orden-data";
 import { CITAS, DOCUMENTOS, FACTURAS, NEGOCIO, NUEVA_CITA, PERSONAS, POR_CONFIRMAR, canSee } from "@/lib/navigation";
 import { getCurrentUser } from "@/lib/session";
 
@@ -75,6 +77,31 @@ export default async function InicioPage() {
         action: "Ver facturas",
         href: "/facturas?has_titular=0",
       });
+    }
+  }
+
+  if (canSeeAgenda) {
+    try {
+      const [{ rows }, pending] = await Promise.all([listCitasForDay(todayInCaracas()), listPendingOrdenItems()]);
+      const solicitadas = rows.filter((row) => row.status === "solicitada").length;
+      if (solicitadas > 0) {
+        attention.push({
+          id: "citas-solicitadas",
+          text: `${n(solicitadas)} ${solicitadas === 1 ? "cita de hoy espera confirmación" : "citas de hoy esperan confirmación"}`,
+          action: "Ver agenda",
+          href: "/citas?estado=solicitada",
+        });
+      }
+      if (pending.length > 0) {
+        attention.push({
+          id: "citas-ordenes",
+          text: `${n(pending.length)} ${pending.length === 1 ? "estudio espera agenda" : "estudios esperan agenda"}`,
+          action: "Por agendar",
+          href: "/citas?panel=ordenes",
+        });
+      }
+    } catch {
+      // Keep Inicio usable when the agenda query is unavailable.
     }
   }
 

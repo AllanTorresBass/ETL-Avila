@@ -2,11 +2,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { formatCitaDayHeading, formatCitaRangeHeading } from "./cita-day.ts";
 import {
+  citaMatchesEstado,
+  citaMatchesQuery,
   citaMatchesVista,
   countCitaRows,
   groupPendingByPerson,
+  parseCitaEstado,
+  parseCitaOrden,
+  parseCitaPanel,
+  parseCitaQuery,
   parseCitaVista,
   pendingDuplicateIds,
+  safeCitasDeskReturn,
 } from "./cita-agenda.ts";
 
 test("Spanish day heading capitalizes only the first letter", () => {
@@ -77,4 +84,32 @@ test("duplicate pending studies keep both ids and group by person", () => {
   const groups = groupPendingByPerson(items);
   assert.equal(groups.length, 1);
   assert.equal(groups[0]?.items.length, 3);
+});
+
+test("desk parsers keep safe defaults", () => {
+  assert.equal(parseCitaOrden(""), "hora");
+  assert.equal(parseCitaOrden("medico"), "medico");
+  assert.equal(parseCitaPanel(""), "agenda");
+  assert.equal(parseCitaPanel("ordenes"), "ordenes");
+  assert.equal(parseCitaPanel("tratamientos"), "tratamientos");
+  assert.equal(parseCitaEstado("confirmada"), "confirmada");
+  assert.equal(parseCitaEstado("otra"), "");
+  assert.deepEqual(parseCitaQuery(" A "), { typed: "A", q: "", tooShort: true });
+  assert.equal(parseCitaQuery("Ana").q, "Ana");
+});
+
+test("search folds accents and estado filters one status", () => {
+  assert.equal(citaMatchesQuery("María Núñez", "maria"), true);
+  assert.equal(citaMatchesQuery("María Núñez", "perez"), false);
+  assert.equal(citaMatchesEstado("confirmada", "confirmada"), true);
+  assert.equal(citaMatchesEstado("solicitada", "confirmada"), false);
+  assert.equal(citaMatchesEstado("solicitada", ""), true);
+});
+
+test("desk return accepts only the citas list path", () => {
+  assert.equal(safeCitasDeskReturn("/citas?dia=2026-12-27&panel=tratamientos"), "/citas?dia=2026-12-27&panel=tratamientos");
+  assert.equal(safeCitasDeskReturn("/citas"), "/citas");
+  assert.equal(safeCitasDeskReturn("/citas/nueva"), null);
+  assert.equal(safeCitasDeskReturn("/citas/abc"), null);
+  assert.equal(safeCitasDeskReturn("https://evil.example/citas"), null);
 });

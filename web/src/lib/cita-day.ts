@@ -70,8 +70,20 @@ export function formatCitaDayShort(day: string): string {
 export const CITA_DAY_PRESETS = [
   { id: "hoy", label: "Hoy", offset: 0 },
   { id: "manana", label: "Mañana", offset: 1 },
-  { id: "siete", label: "En 7 días", offset: 7 },
+  { id: "siete", label: "En una semana", offset: 7 },
 ] as const;
+
+const CARACAS_CLOCK = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "America/Caracas",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** Clock `HH:MM` in Caracas. */
+export function nowClockInCaracas(now = new Date()): string {
+  return CARACAS_CLOCK.format(now);
+}
 
 export type CitaDateWindow = {
   desde: string;

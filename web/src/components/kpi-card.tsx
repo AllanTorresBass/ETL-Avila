@@ -15,6 +15,8 @@ type KpiCardProps = {
   featured?: boolean;
   /** Marks this card as the filter currently applied on the list. */
   active?: boolean;
+  /** Extra links under the hint, used when one card points at two places. */
+  footer?: React.ReactNode;
 };
 
 function DeltaChip({ delta, label }: { delta: number; label?: string }) {
@@ -43,6 +45,7 @@ export function KpiCard({
   href,
   featured,
   active,
+  footer,
 }: KpiCardProps) {
   const body = (
     <>
@@ -76,6 +79,7 @@ export function KpiCard({
           {help}
         </p>
       ) : null}
+      {footer ? <div className="mt-3 flex flex-wrap gap-2">{footer}</div> : null}
     </>
   );
 
