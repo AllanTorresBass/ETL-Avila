@@ -139,11 +139,11 @@ function SidebarMenu({
   counts: NavCounts;
 }) {
   const active = entryIsActive(entry, activeHref);
-  /** Manual expand while the section is not current; active sections stay open. */
-  const [expanded, setExpanded] = useState(false);
+  /** Starts open on the current section; the header can still close it. */
+  const [expanded, setExpanded] = useState(active);
   const [flyout, setFlyout] = useState(false);
   const closeTimer = useRef<number | null>(null);
-  const open = active || expanded;
+  const open = expanded;
   const panelId = useId();
   const MenuIcon = entry.icon;
   const items = entry.groups.flatMap((group) => group.items);
@@ -287,7 +287,15 @@ function SidebarEntry({
       />
     );
   }
-  return <SidebarMenu entry={entry} activeHref={activeHref} collapsed={collapsed} counts={counts} />;
+  return (
+    <SidebarMenu
+      key={`${entry.id}:${activeHref ?? ""}`}
+      entry={entry}
+      activeHref={activeHref}
+      collapsed={collapsed}
+      counts={counts}
+    />
+  );
 }
 
 export interface SiteSidebarProps {
