@@ -1,15 +1,22 @@
 "use client";
 
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { DestinationRow, IconTile } from "@/components/nav-destination";
+import { ChevronDown, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { Popover, Tooltip } from "radix-ui";
+import { DestinationRow, IconTile, NavBadge } from "@/components/nav-destination";
+import { openCommandPalette } from "@/components/command-palette";
 import {
   activeHrefFor,
+  badgeCountFor,
+  canSee,
   entryIsActive,
   navFor,
+  NUEVA_CITA,
   type Destination,
+  type NavCounts,
   type NavEntry,
   type NavMenu,
 } from "@/lib/navigation";
@@ -61,33 +68,62 @@ function setCollapsed(collapsed: boolean) {
   listeners.forEach((listener) => listener());
 }
 
+function itemClass(active: boolean, collapsed: boolean) {
+  return cn(
+    "relative flex min-h-11 items-center gap-3 rounded-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+    collapsed ? "justify-center px-0" : "px-2.5 py-1.5",
+    active
+      ? "bg-brand/10 text-brand before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-brand"
+      : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+  );
+}
+
 function SidebarLink({
   item,
   active,
   collapsed,
+  badge,
 }: {
   item: Destination;
   active: boolean;
   collapsed: boolean;
+  badge: number;
 }) {
-  return (
+  const link = (
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      title={collapsed ? `${item.label}: ${item.hint}` : item.hint}
       aria-label={collapsed ? item.label : undefined}
-      className={cn(
-        "flex min-h-11 items-center gap-3 rounded-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-        collapsed ? "justify-center px-0" : "px-2.5 py-1.5",
-        active ? "bg-brand/10 text-brand" : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-      )}
+      className={itemClass(active, collapsed)}
     >
       {collapsed ? (
-        <IconTile item={item} active={active} />
+        <span className="relative">
+          <IconTile item={item} active={active} />
+          {badge > 0 ? (
+            <NavBadge count={badge} className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[10px]" />
+          ) : null}
+        </span>
       ) : (
-        <DestinationRow item={item} active={active} compact />
+        <DestinationRow item={item} active={active} compact badge={badge} />
       )}
     </Link>
+  );
+
+  if (!collapsed) return link;
+
+  return (
+    <Tooltip.Root delayDuration={300}>
+      <Tooltip.Trigger asChild>{link}</Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Content
+          side="right"
+          sideOffset={8}
+          className="z-50 rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground shadow-md"
+        >
+          {item.label}
+        </Tooltip.Content>
+      </Tooltip.Portal>
+    </Tooltip.Root>
   );
 }
 
@@ -95,28 +131,48 @@ function SidebarMenu({
   entry,
   activeHref,
   collapsed,
+  counts,
 }: {
   entry: NavMenu;
   activeHref: string | null;
   collapsed: boolean;
+  counts: NavCounts;
 }) {
   const active = entryIsActive(entry, activeHref);
   /** Manual expand while the section is not current; active sections stay open. */
   const [expanded, setExpanded] = useState(false);
+  const [flyout, setFlyout] = useState(false);
+  const closeTimer = useRef<number | null>(null);
   const open = active || expanded;
   const panelId = useId();
   const MenuIcon = entry.icon;
+  const items = entry.groups.flatMap((group) => group.items);
+
+  const clearClose = () => {
+    if (closeTimer.current !== null) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+  };
+
+  useEffect(() => () => clearClose(), []);
 
   if (collapsed) {
     return (
-      <div className="flex flex-col gap-0.5" role="group" aria-label={entry.label}>
-        <span
-          className={cn(
-            "grid min-h-11 place-items-center rounded-xl",
-            active ? "bg-brand/10 text-brand" : "text-muted-foreground",
-          )}
-          title={entry.label}
-          aria-hidden="true"
+      <Popover.Root open={flyout} onOpenChange={setFlyout}>
+        <Popover.Trigger
+          type="button"
+          aria-label={entry.label}
+          aria-expanded={flyout}
+          onMouseEnter={() => {
+            clearClose();
+            setFlyout(true);
+          }}
+          onMouseLeave={() => {
+            clearClose();
+            closeTimer.current = window.setTimeout(() => setFlyout(false), 120);
+          }}
+          className={cn(itemClass(active, true), "w-full")}
         >
           <span
             className={cn(
@@ -126,18 +182,35 @@ function SidebarMenu({
           >
             <MenuIcon className="size-4" aria-hidden="true" />
           </span>
-        </span>
-        {entry.groups.flatMap((group) =>
-          group.items.map((item) => (
-            <SidebarLink
-              key={item.href}
-              item={item}
-              active={item.href === activeHref}
-              collapsed
-            />
-          )),
-        )}
-      </div>
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content
+            side="right"
+            align="start"
+            sideOffset={8}
+            onMouseEnter={() => {
+              clearClose();
+              setFlyout(true);
+            }}
+            onMouseLeave={() => {
+              clearClose();
+              closeTimer.current = window.setTimeout(() => setFlyout(false), 120);
+            }}
+            className="z-50 w-64 rounded-2xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+          >
+            <p className="px-2.5 py-1.5 text-xs font-medium text-muted-foreground">{entry.label}</p>
+            {items.map((item) => (
+              <SidebarLink
+                key={item.href}
+                item={item}
+                active={item.href === activeHref}
+                collapsed={false}
+                badge={badgeCountFor(item.href, counts)}
+              />
+            ))}
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
     );
   }
 
@@ -182,6 +255,7 @@ function SidebarMenu({
                   item={item}
                   active={item.href === activeHref}
                   collapsed={false}
+                  badge={badgeCountFor(item.href, counts)}
                 />
               ))}
             </div>
@@ -196,10 +270,12 @@ function SidebarEntry({
   entry,
   activeHref,
   collapsed,
+  counts,
 }: {
   entry: NavEntry;
   activeHref: string | null;
   collapsed: boolean;
+  counts: NavCounts;
 }) {
   if (entry.kind === "link") {
     return (
@@ -207,22 +283,26 @@ function SidebarEntry({
         item={entry.item}
         active={entryIsActive(entry, activeHref)}
         collapsed={collapsed}
+        badge={badgeCountFor(entry.item.href, counts)}
       />
     );
   }
-  return <SidebarMenu entry={entry} activeHref={activeHref} collapsed={collapsed} />;
+  return <SidebarMenu entry={entry} activeHref={activeHref} collapsed={collapsed} counts={counts} />;
 }
 
 export interface SiteSidebarProps {
   user: SessionUser;
+  counts: NavCounts;
 }
 
-export function SiteSidebar({ user }: SiteSidebarProps) {
+export function SiteSidebar({ user, counts }: SiteSidebarProps) {
   const pathname = usePathname();
   const navId = useId();
   const collapsed = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const entries = navFor(user.permissions, hasEstudioDesk(user));
   const activeHref = activeHrefFor(pathname, entries);
+  const canBook = canSee(user.permissions, NUEVA_CITA);
+  const onNueva = pathname === NUEVA_CITA.href || pathname.startsWith(`${NUEVA_CITA.href}/`);
 
   useEffect(() => {
     applyCollapsedDom(collapsed);
@@ -238,79 +318,116 @@ export function SiteSidebar({ user }: SiteSidebarProps) {
   }
 
   return (
-    <aside
-      className={cn(
-        "site-sidebar sticky top-0 z-30 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex",
-        "transition-[width] duration-200 ease-out",
-        collapsed ? "w-[4.5rem]" : "w-64",
-      )}
-      data-collapsed={collapsed ? "true" : "false"}
-    >
-      <div
+    <Tooltip.Provider delayDuration={300}>
+      <aside
         className={cn(
-          "flex h-16 shrink-0 items-center border-b border-sidebar-border",
-          collapsed ? "justify-center px-2" : "gap-2 px-4",
+          "site-sidebar sticky top-0 z-30 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex",
+          "transition-[width] duration-200 ease-out motion-reduce:transition-none",
+          collapsed ? "w-[4.5rem]" : "w-64",
         )}
+        data-collapsed={collapsed ? "true" : "false"}
       >
-        <Link
-          href="/inicio"
+        <div
           className={cn(
-            "flex min-h-11 items-center gap-2.5 rounded-full text-base font-semibold tracking-tight text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-            collapsed && "justify-center px-0",
-          )}
-          title="Ávila GPS"
-        >
-          <span aria-hidden="true" className="size-3 shrink-0 rounded-full bg-primary" />
-          {collapsed ? <span className="sr-only">Ávila GPS</span> : "Ávila GPS"}
-        </Link>
-      </div>
-
-      <nav
-        id={navId}
-        aria-label="Navegación principal"
-        className={cn(
-          "flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto py-3",
-          collapsed ? "px-2" : "px-3",
-        )}
-      >
-        {entries.map((entry) => (
-          <SidebarEntry
-            key={entry.kind === "link" ? entry.item.href : entry.id}
-            entry={entry}
-            activeHref={activeHref}
-            collapsed={collapsed}
-          />
-        ))}
-      </nav>
-
-      <div
-        className={cn(
-          "shrink-0 border-t border-sidebar-border p-2",
-          collapsed ? "flex justify-center" : "",
-        )}
-      >
-        <button
-          type="button"
-          aria-expanded={!collapsed}
-          aria-controls={navId}
-          aria-label={collapsed ? "Expandir menú lateral" : "Contraer menú lateral"}
-          title={collapsed ? "Expandir menú" : "Contraer menú"}
-          onClick={() => setCollapsed(!collapsed)}
-          className={cn(
-            "inline-flex min-h-11 items-center gap-2 rounded-xl px-2.5 text-sm font-medium text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-            collapsed && "justify-center px-0",
+            "flex h-16 shrink-0 items-center border-b border-sidebar-border",
+            collapsed ? "justify-center px-2" : "gap-2 px-4",
           )}
         >
-          {collapsed ? (
-            <PanelLeftOpen className="size-5" aria-hidden="true" />
-          ) : (
-            <>
-              <PanelLeftClose className="size-5 shrink-0" aria-hidden="true" />
-              <span>Contraer</span>
-            </>
+          <Link
+            href="/inicio"
+            className={cn(
+              "flex min-h-11 items-center gap-2.5 rounded-full text-base font-semibold tracking-tight text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+              collapsed && "justify-center px-0",
+            )}
+            title="Ávila GPS"
+          >
+            <Image src="/logo.png" alt="" width={28} height={28} className="size-7 shrink-0 rounded-full object-contain" />
+            {collapsed ? <span className="sr-only">Ávila GPS</span> : "Ávila GPS"}
+          </Link>
+        </div>
+
+        <div className={cn("flex shrink-0 flex-col gap-2 border-b border-sidebar-border py-3", collapsed ? "px-2" : "px-3")}>
+          <button
+            type="button"
+            onClick={() => openCommandPalette()}
+            aria-label="Buscar"
+            className={cn(
+              "flex min-h-11 items-center gap-2 rounded-xl text-sm text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
+              collapsed ? "justify-center px-0" : "border border-sidebar-border bg-background px-2.5",
+            )}
+          >
+            <Search className="size-4 shrink-0" aria-hidden="true" />
+            {collapsed ? null : (
+              <>
+                <span className="min-w-0 flex-1 text-left">Buscar</span>
+                <kbd className="rounded-md border border-sidebar-border px-1.5 py-0.5 text-[11px]">⌘K</kbd>
+              </>
+            )}
+          </button>
+          {canBook && !onNueva ? (
+            <Link
+              href={NUEVA_CITA.href}
+              title={NUEVA_CITA.label}
+              aria-label={collapsed ? NUEVA_CITA.label : undefined}
+              className={cn(
+                "btn-green-gradient inline-flex min-h-11 items-center justify-center gap-2 rounded-full text-sm font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                collapsed ? "px-0" : "px-4",
+              )}
+            >
+              <NUEVA_CITA.icon className="size-4" aria-hidden="true" />
+              {collapsed ? null : NUEVA_CITA.label}
+            </Link>
+          ) : null}
+        </div>
+
+        <nav
+          id={navId}
+          aria-label="Navegación principal"
+          className={cn(
+            "flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto py-3",
+            collapsed ? "px-2" : "px-3",
           )}
-        </button>
-      </div>
-    </aside>
+        >
+          {entries.map((entry) => (
+            <SidebarEntry
+              key={entry.kind === "link" ? entry.item.href : entry.id}
+              entry={entry}
+              activeHref={activeHref}
+              collapsed={collapsed}
+              counts={counts}
+            />
+          ))}
+        </nav>
+
+        <div
+          className={cn(
+            "shrink-0 border-t border-sidebar-border p-2",
+            collapsed ? "flex justify-center" : "",
+          )}
+        >
+          <button
+            type="button"
+            aria-expanded={!collapsed}
+            aria-controls={navId}
+            aria-label={collapsed ? "Expandir menú lateral" : "Contraer menú lateral"}
+            title={collapsed ? "Expandir menú" : "Contraer menú"}
+            onClick={() => setCollapsed(!collapsed)}
+            className={cn(
+              "inline-flex min-h-11 items-center gap-2 rounded-xl px-2.5 text-sm font-medium text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+              collapsed && "justify-center px-0",
+            )}
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="size-5" aria-hidden="true" />
+            ) : (
+              <>
+                <PanelLeftClose className="size-5 shrink-0" aria-hidden="true" />
+                <span>Contraer</span>
+              </>
+            )}
+          </button>
+        </div>
+      </aside>
+    </Tooltip.Provider>
   );
 }

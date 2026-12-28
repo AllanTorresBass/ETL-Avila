@@ -2,17 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarPlus, House, LogOut } from "lucide-react";
+import { CalendarPlus, House, LogOut, Search } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { ACCESS_ROLE_HINTS } from "@/lib/access";
 import {
   ACCESO,
+  EMPTY_NAV_COUNTS,
   NUEVA_CITA,
   PERFIL,
   canSee,
   isCurrent,
+  type NavCounts,
 } from "@/lib/navigation";
 import { DestinationRow } from "@/components/nav-destination";
+import { CommandPalette, openCommandPalette } from "@/components/command-palette";
 import { ImpersonationBanner, StopImpersonationButton } from "@/components/impersonation-banner";
 import { stopImpersonation } from "@/app/impersonation-actions";
 import { UserAvatar } from "@/components/user-avatar";
@@ -66,7 +69,10 @@ function AccountMenu({ user }: { user: SessionUser }) {
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
         type="button"
-        className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-secondary"
+        className={cn(
+          "inline-flex size-11 cursor-pointer items-center justify-center rounded-full outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-secondary",
+          perfilActive && "bg-brand/10",
+        )}
       >
         <UserAvatar src={user.avatarUrl} initials={initials(user)} className="size-9 text-xs" />
         <span className="sr-only">Mi cuenta ({roleLabel})</span>
@@ -130,9 +136,10 @@ function AccountMenu({ user }: { user: SessionUser }) {
 
 export interface SiteHeaderProps {
   user: SessionUser | null;
+  counts?: NavCounts;
 }
 
-export function SiteHeader({ user }: SiteHeaderProps) {
+export function SiteHeader({ user, counts = EMPTY_NAV_COUNTS }: SiteHeaderProps) {
   const pathname = usePathname();
   const onSignIn = pathname === "/sign-in" || pathname.startsWith("/sign-in/");
   if (
@@ -169,6 +176,18 @@ export function SiteHeader({ user }: SiteHeaderProps) {
                 <span className="hidden sm:inline">Volver al inicio</span>
               </Link>
             )}
+            {user ? (
+              <button
+                type="button"
+                onClick={() => openCommandPalette()}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-3 text-sm font-medium text-muted-foreground outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Search className="size-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Buscar</span>
+                <kbd className="hidden rounded-md border border-border px-1.5 py-0.5 text-[11px] lg:inline">⌘K</kbd>
+                <span className="sr-only sm:hidden">Buscar</span>
+              </button>
+            ) : null}
             {user ? <NewAppointmentButton user={user} /> : null}
             {user ? <span aria-hidden="true" className="mx-1.5 hidden h-6 w-px bg-border sm:block" /> : null}
             {user ? <HelpToggle /> : null}
@@ -190,7 +209,8 @@ export function SiteHeader({ user }: SiteHeaderProps) {
           <ImpersonationBanner name={user.fullName?.trim() || user.email} />
         ) : null}
       </header>
-      {user ? <MobileTabBar user={user} /> : null}
+      {user ? <CommandPalette user={user} /> : null}
+      {user ? <MobileTabBar user={user} counts={counts} /> : null}
     </>
   );
 }
