@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/empty-state";
 import { SectionCard } from "@/components/section-card";
 import { groupPendingByPerson, pendingDuplicateIds } from "@/lib/cita-agenda";
 import type { PendingOrdenItem } from "@/lib/estudio-orden-data";
 
 export interface CitaPendingQueueProps {
   items: PendingOrdenItem[];
+  day?: string;
 }
 
 function consultLabel(item: PendingOrdenItem): string {
@@ -12,7 +14,7 @@ function consultLabel(item: PendingOrdenItem): string {
   return `consulta ${when}`;
 }
 
-export function CitaPendingQueue({ items }: CitaPendingQueueProps) {
+export function CitaPendingQueue({ items, day }: CitaPendingQueueProps) {
   const duplicates = pendingDuplicateIds(items);
   const groups = groupPendingByPerson(items);
   const countLabel = items.length === 1 ? "1 estudio" : `${items.length} estudios`;
@@ -27,10 +29,12 @@ export function CitaPendingQueue({ items }: CitaPendingQueueProps) {
             <span className="rounded-full bg-brand/10 px-3 py-1 text-xs font-medium text-brand">{countLabel}</span>
           ) : null
         }
-        className="lg:sticky lg:top-28"
       >
         {items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No hay estudios por agendar.</p>
+          <EmptyState
+            title="No hay estudios por agendar"
+            hint="Cuando un médico pida un estudio, aparece aquí para darle día, hora y lugar."
+          />
         ) : (
           <div className="space-y-5">
             {groups.map((group) => (
@@ -40,21 +44,33 @@ export function CitaPendingQueue({ items }: CitaPendingQueueProps) {
                   {group.items.map((item) => (
                     <li
                       key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-muted/40 px-4 py-3"
+                      className="space-y-3 rounded-2xl border border-border bg-muted/40 px-4 py-3"
                     >
                       <div className="min-w-0 space-y-1">
                         <p className="text-sm font-medium text-foreground">{item.studyLabel}</p>
                         <p className="text-xs text-muted-foreground">
                           {item.medicoName} · {consultLabel(item)}
-                          {item.needsRebook ? " · Reagendar" : ""}
                         </p>
-                        {duplicates.has(item.id) ? (
-                          <p className="text-xs font-medium text-warning">Posible duplicado</p>
-                        ) : null}
+                        <div className="flex flex-wrap gap-2">
+                          {item.needsRebook ? (
+                            <span className="rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning">
+                              Reagendar
+                            </span>
+                          ) : null}
+                          {duplicates.has(item.id) ? (
+                            <span className="rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning">
+                              Posible duplicado
+                            </span>
+                          ) : null}
+                        </div>
                       </div>
                       <Link
-                        href={`/citas/nueva?orden_item_id=${item.id}`}
-                        className="btn-green-gradient inline-flex min-h-11 items-center rounded-full px-4 text-xs font-medium text-white"
+                        href={
+                          day
+                            ? `/citas/nueva?orden_item_id=${item.id}&dia=${day}`
+                            : `/citas/nueva?orden_item_id=${item.id}`
+                        }
+                        className="btn-green-gradient inline-flex min-h-11 w-full items-center justify-center rounded-full px-4 text-xs font-medium text-white sm:w-auto"
                       >
                         Agendar
                       </Link>

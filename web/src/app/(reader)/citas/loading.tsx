@@ -4,7 +4,7 @@ export default function CitasLoading() {
   return (
     <div className="space-y-6" aria-hidden="true">
       <Skeleton className="h-10 w-48 rounded-xl" />
-      <Skeleton className="h-28 rounded-3xl" />
+      <Skeleton className="h-36 rounded-3xl" />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Skeleton className="h-28 rounded-3xl" />
         <Skeleton className="h-28 rounded-3xl" />

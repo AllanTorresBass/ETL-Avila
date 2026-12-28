@@ -439,11 +439,11 @@ Empty: “No hay casos pendientes” or “No hay casos en este estado”.
 
 #### `/citas`
 
-Permission `citas.read`. Eyebrow “Agenda”. Description: each cita has a médico or a service. The day is Caracas time.
+Permission `citas.read`. Eyebrow “Agenda”. Description: agenda of the day, studies to book, and treatments. The day is Caracas time.
 
-The sticky toolbar holds the Spanish day heading, the pills Hoy, Mañana, En 7 días, and Otra fecha (`?dia=` or `?desde=` / `?hasta=`), assignee chips (`?quien=`; `medico:` keys sort before service keys), and status chips Abiertas (default), Cerradas, and Todas (`?vista=`). KPI cards follow the assignee filter: citas del día (featured, “Sin contar canceladas.”), confirmadas, solicitadas, and Por agendar (queue length, links to the pending studies). “Nueva cita” is shown with `citas.read`. After create, `?ok=creada` shows “Cita guardada.” A role with `citas.read` and without `citas.manage` sees a note that it can create citas, and that confirm or move needs Gestionar citas.
+The sticky toolbar holds the Spanish day heading, the pills Hoy, Mañana, En una semana, Esta semana, and Otra fecha (`?dia=` or `?desde=` / `?hasta=`), and a patient search (`?q=`, two characters minimum). Below it sit a médico o servicio select (`?quien=`, catalog doctors and services even when the day is empty), status chips Abiertas (default), Cerradas, and Todas (`?vista=`), and the order toggle Por hora (default) or Por médico (`?orden=`). KPI cards follow the assignee filter: citas del día (featured, “Sin contar canceladas.”), confirmadas and solicitadas (each link sets `?estado=`), and Pendientes de mesa (studies plus treatments, with a link to each queue). “Nueva cita” is shown with `citas.read` and keeps the desk day in `?dia=`. After create, `?ok=creada` shows “Cita guardada.” A role with `citas.read` and without `citas.manage` sees a note that it can create citas, and that confirm or move needs Gestionar citas.
 
-The day board is the primary column. Rows link `/citas/{id}` with a time block and a status pill. Open citas list before closed ones. On a wide screen the pending-study queue sits beside the board; on a phone it sits below. Each queue row shows the study, the doctor, the consult day and time, and Agendar. Two live items for the same patient, study, and consult are marked “Posible duplicado”. A study whose earlier cita was cancelled is marked “Reagendar”. Empty board: “No hay citas abiertas este día”, “No hay citas este día”, or “Nada con ese filtro”. Empty queue: “No hay estudios por agendar.”
+The day board is the primary column. Default order is Caracas clock time. Each row links `/citas/{id}` with a time block, the assignee when the list is mixed, and a status pill. Today shows an “Ahora” marker before the next start. On a wide screen one inbox sits beside the board: Estudios or Tratamientos. On a phone, tabs Agenda, Por agendar, and Tratamientos (`?panel=`) show one surface at a time. Each study row shows the study, the doctor, the consult day and time, and Agendar. Two live items for the same patient, study, and consult are marked “Posible duplicado”. A study whose earlier cita was cancelled is marked “Reagendar”. Treatment rows show dose, frequency, and duration when those texts exist. Cancel asks for confirmation and returns to the desk. Empty board: “No hay citas abiertas este día”, “No hay citas este día”, “Nadie con ese nombre”, or “Nada con ese filtro”. Empty queues use the shared empty state.
 
 #### `/usuarios`
 
@@ -540,7 +540,7 @@ Banners: “Cita reasignada.” or “Estado actualizado.” Errors: end before 
 
 Permission `citas.read`. The form searches an existing named person by name or cédula. A ficha with no usable name stays out of that list. If the name is new, the ficha is created when the cita is saved. If the name already exists, the staff must pick the ficha or confirm a new patient (`?error=persona`). If the typed cédula belongs only to a ficha with no usable name, save stops with `?error=sin_nombre`. Confirm and move stay on `/citas/{id}` and need `citas.manage`.
 
-Fields: patient search, day (today in Caracas), start `09:00`, end `09:30`, place (default consultorio), and assignee (a specialty plus a doctor, or a catalog service). “Guardar cita” returns to the day with `?ok=creada`. “Volver al día” links `/citas`.
+Fields: patient search, day (`?dia=` from the desk, else the pending consult day, else today in Caracas), start `09:00`, end `09:30`, place (default consultorio), and assignee (a specialty plus a doctor, or a catalog service). “Guardar cita” returns to the day with `?ok=creada`. “Volver al día” links `/citas?dia=` for that same day.
 
 ## 7. Workflows
 
@@ -574,7 +574,7 @@ The full create path, including the public WhatsApp request that does not write 
 
 1. Citas is visible to every seeded role. `/citas/nueva` and “Nueva cita” require `citas.read`, so a lector can save a cita. Confirm, cancel, no-show, done, and reassign require `citas.manage`.
 2. Staff open `/citas/nueva`, search the patient, set day, hours, place, and either a doctor or a service, then save.
-3. The day list groups by assignee. The row opens the cita.
+3. The day list defaults to clock order. Por médico groups by assignee. Search (`?q=`) filters the loaded window. The row opens the cita. Studies waiting to be booked sit in Por agendar; treatments sit in Tratamientos. Inicio attention links unconfirmed citas of today and studies waiting to be booked.
 4. From solicitada: Confirmar, Cancelar, No asistió, or Marcar realizada. From confirmada: the same without Confirmar. Realizada, cancelada, and no asistió stop accepting moves.
 5. Reassign is available only while the cita is solicitada or confirmada. An overlap names the conflicting time and does not save.
 

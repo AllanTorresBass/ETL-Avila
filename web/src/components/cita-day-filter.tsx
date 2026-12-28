@@ -22,6 +22,8 @@ type Props = {
   basePath: string;
   carry?: Record<string, string | undefined>;
   extraActions?: React.ReactNode;
+  /** Desk-only range: today through six days ahead. Médico keeps the single-day presets. */
+  showWeekRange?: boolean;
 };
 
 function carryWithoutDates(carry: Record<string, string | undefined>) {
@@ -44,21 +46,24 @@ function hrefForToday(basePath: string, carry: Record<string, string | undefined
   return hrefForPreset(basePath, todayInCaracas(), carry);
 }
 
-export function CitaDayFilter({ window, basePath, carry = {}, extraActions }: Props) {
+export function CitaDayFilter({ window, basePath, carry = {}, extraActions, showWeekRange = false }: Props) {
   const today = todayInCaracas();
+  const weekHasta = addCaracasDays(today, 6);
   const presets = CITA_DAY_PRESETS.map((preset) => ({
     ...preset,
     value: addCaracasDays(today, preset.offset),
   }));
   const presetDay = window.isRange ? null : window.desde;
-  const presetMatch = presetDay != null && presets.some((preset) => preset.value === presetDay);
-  const [showCustom, setShowCustom] = useState(window.isRange || !presetMatch);
+  const weekMatch = showWeekRange && window.isRange && window.desde === today && window.hasta === weekHasta;
+  const presetMatch = weekMatch || (presetDay != null && presets.some((preset) => preset.value === presetDay));
+  const [showCustom, setShowCustom] = useState((window.isRange && !weekMatch) || !presetMatch);
+  const weekHref = buildListHref(basePath, { ...carryWithoutDates(carry), desde: today, hasta: weekHasta });
 
   const heading = formatCitaRangeHeading(window);
 
   return (
-    <div className="space-y-3">
-      <p className="text-base font-semibold text-foreground" role="status">
+    <div className="space-y-2">
+      <p className="text-sm font-semibold text-foreground sm:text-base" role="status">
         {heading}
       </p>
       <div className="flex flex-wrap gap-2" aria-label="Día de la agenda">
@@ -75,12 +80,17 @@ export function CitaDayFilter({ window, basePath, carry = {}, extraActions }: Pr
             </Link>
           );
         })}
+        {showWeekRange ? (
+          <Link href={weekHref} aria-pressed={weekMatch} className={weekMatch ? pillActive : pillIdle}>
+            Esta semana
+          </Link>
+        ) : null}
         <button
           type="button"
           onClick={() => setShowCustom((open) => !open)}
           aria-expanded={showCustom}
           aria-controls="cita-dia-custom"
-          className={showCustom && (window.isRange || !presetMatch) ? pillActive : pillIdle}
+          className={showCustom && ((window.isRange && !weekMatch) || !presetMatch) ? pillActive : pillIdle}
         >
           <CalendarRange className="mr-1.5 size-4" aria-hidden="true" />
           Otra fecha
