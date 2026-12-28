@@ -3,18 +3,22 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, MoreHorizontal, X } from "lucide-react";
+import { LogOut, MoreHorizontal, Search, X } from "lucide-react";
 import { StopImpersonationForm } from "@/components/impersonation-banner";
+import { openCommandPalette } from "@/components/command-palette";
+import { NavBadge } from "@/components/nav-destination";
 import {
-  ACCESO,
   activeHrefFor,
+  badgeCountFor,
   canSee,
   drawerSectionsFor,
   isCurrent,
   mobileTabsFor,
   navFor,
+  NUEVA_CITA,
   PERFIL,
   type Destination,
+  type NavCounts,
 } from "@/lib/navigation";
 import { hasEstudioDesk } from "@/lib/estudio-desk-access";
 import type { SessionUser } from "@/lib/session-db";
@@ -25,10 +29,12 @@ import { signOut } from "@/app/(reader)/sign-in/actions";
 function DrawerLink({
   item,
   active,
+  badge,
   onNavigate,
 }: {
   item: Destination;
   active: boolean;
+  badge: number;
   onNavigate: () => void;
 }) {
   const Icon = item.icon;
@@ -56,20 +62,26 @@ function DrawerLink({
         </span>
         <span className="block text-xs text-muted-foreground">{item.hint}</span>
       </span>
+      <NavBadge count={badge} />
     </Link>
   );
 }
 
-export function MobileTabBar({ user }: { user: SessionUser }) {
+export interface MobileTabBarProps {
+  user: SessionUser;
+  counts: NavCounts;
+}
+
+export function MobileTabBar({ user, counts }: MobileTabBarProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const tabs = mobileTabsFor(user.permissions);
   const desk = hasEstudioDesk(user);
   const drawerSections = drawerSectionsFor(user.permissions, desk);
   const activeHref = activeHrefFor(pathname, navFor(user.permissions, desk));
-  const showAcceso = canSee(user.permissions, ACCESO);
+  const canBook = canSee(user.permissions, NUEVA_CITA);
   const onATab = tabs.some((item) => isCurrent(pathname, item.href));
-  const moreActive = !onATab && (activeHref !== null || isCurrent(pathname, ACCESO.href));
+  const moreActive = !onATab && activeHref !== null;
   const close = () => setOpen(false);
 
   return (
@@ -81,23 +93,27 @@ export function MobileTabBar({ user }: { user: SessionUser }) {
         {tabs.map((item) => {
           const active = isCurrent(pathname, item.href);
           const Icon = item.icon;
+          const badge = badgeCountFor(item.href, counts);
           return (
             <li key={item.href} className="flex-1">
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active ? "text-brand" : "text-muted-foreground",
                 )}
               >
                 <span
                   className={cn(
-                    "grid h-7 w-12 place-items-center rounded-full transition-colors",
+                    "relative grid h-7 w-12 place-items-center rounded-full transition-colors",
                     active && "bg-brand/12",
                   )}
                 >
                   <Icon className="size-5" aria-hidden="true" />
+                  {badge > 0 ? (
+                    <NavBadge count={badge} className="absolute -top-1 -right-0.5 h-4 min-w-4 px-1 text-[10px]" />
+                  ) : null}
                 </span>
                 {item.label}
               </Link>
@@ -145,6 +161,27 @@ export function MobileTabBar({ user }: { user: SessionUser }) {
                 </button>
               </div>
               <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 pb-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    openCommandPalette();
+                  }}
+                  className="flex min-h-14 items-center gap-3 rounded-2xl border border-border px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-brand">
+                    <Search className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="text-sm font-medium text-foreground">Buscar</span>
+                </button>
+                {canBook ? (
+                  <DrawerLink
+                    item={NUEVA_CITA}
+                    active={isCurrent(pathname, NUEVA_CITA.href)}
+                    badge={0}
+                    onNavigate={close}
+                  />
+                ) : null}
                 {drawerSections.map((section) => (
                   <section key={section.id} aria-label={section.label}>
                     <h2 className="px-3 pb-1 text-xs font-medium text-muted-foreground">{section.label}</h2>
@@ -153,6 +190,7 @@ export function MobileTabBar({ user }: { user: SessionUser }) {
                         key={item.href}
                         item={item}
                         active={item.href === activeHref}
+                        badge={badgeCountFor(item.href, counts)}
                         onNavigate={close}
                       />
                     ))}
@@ -162,10 +200,12 @@ export function MobileTabBar({ user }: { user: SessionUser }) {
                   {user.actor ? (
                     <StopImpersonationForm className="min-h-14 rounded-2xl px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-secondary" />
                   ) : null}
-                  <DrawerLink item={PERFIL} active={isCurrent(pathname, PERFIL.href)} onNavigate={close} />
-                  {showAcceso ? (
-                    <DrawerLink item={ACCESO} active={isCurrent(pathname, ACCESO.href)} onNavigate={close} />
-                  ) : null}
+                  <DrawerLink
+                    item={PERFIL}
+                    active={isCurrent(pathname, PERFIL.href)}
+                    badge={0}
+                    onNavigate={close}
+                  />
                   <form action={signOut}>
                     <button
                       type="submit"

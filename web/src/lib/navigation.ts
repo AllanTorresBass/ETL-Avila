@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CalendarPlus,
   ClipboardCheck,
+  ClipboardList,
   FileCheck,
   FileStack,
   FileText,
@@ -31,6 +32,13 @@ export interface Destination {
   /** When true, the study desk also needs a department grant or super admin. */
   desk?: boolean;
 }
+
+export interface NavCounts {
+  citas: number;
+  reviews: number;
+}
+
+export const EMPTY_NAV_COUNTS: NavCounts = { citas: 0, reviews: 0 };
 
 export const INICIO: Destination = {
   href: "/inicio",
@@ -108,7 +116,7 @@ export const MESA_ESTUDIOS: Destination = {
   label: "Panel de estudios",
   hint: "Citas y resultados de tu departamento",
   permission: "estudios.read",
-  icon: FlaskConical,
+  icon: ClipboardList,
   desk: true,
 };
 export const ESPECIALIDADES: Destination = {
@@ -179,31 +187,29 @@ export interface NavMenu {
 export type NavEntry = NavLink | NavMenu;
 
 /**
- * The top bar, in reading order. Each menu is named after what the person is
- * trying to do, so nothing hides behind a vague "Más".
+ * Daily work stays pinned. Catalogs, billing extras, reports, and admin sit in
+ * quieter groups so the rail stays scannable.
  */
 export const NAV: NavEntry[] = [
   { kind: "link", item: INICIO },
   { kind: "link", item: PERSONAS },
+  { kind: "link", item: CITAS },
+  { kind: "link", item: POR_CONFIRMAR },
+  { kind: "link", item: FACTURAS },
   {
     kind: "menu",
-    id: "agenda",
-    label: "Agenda",
-    icon: CalendarDays,
-    groups: [
-      { items: [CITAS, NUEVA_CITA] },
-      { label: "Médicos y servicios", items: [MEDICOS, ESPECIALIDADES, ESTUDIOS, MESA_ESTUDIOS] },
-    ],
+    id: "clinica",
+    label: "Clínica",
+    icon: Stethoscope,
+    groups: [{ items: [MEDICOS, ESPECIALIDADES, ESTUDIOS, MESA_ESTUDIOS] }],
   },
   {
     kind: "menu",
     id: "facturacion",
     label: "Facturación",
-    icon: Receipt,
-    groups: [{ items: [FACTURAS, AUTORIZACIONES, DOCUMENTOS] }],
+    icon: FileCheck,
+    groups: [{ items: [AUTORIZACIONES, DOCUMENTOS] }],
   },
-  { kind: "link", item: POR_CONFIRMAR },
-  { kind: "link", item: CONTENIDO },
   {
     kind: "menu",
     id: "reportes",
@@ -211,10 +217,17 @@ export const NAV: NavEntry[] = [
     icon: BarChart3,
     groups: [{ items: [NEGOCIO, INFORME, ESTADO_DATOS] }],
   },
+  {
+    kind: "menu",
+    id: "administracion",
+    label: "Administración",
+    icon: Shield,
+    groups: [{ items: [CONTENIDO, ACCESO] }],
+  },
 ];
 
 /** Bottom-bar candidates on phones, in priority order; the first four the person can open are shown. */
-const MOBILE_TAB_CANDIDATES: Destination[] = [INICIO, PERSONAS, CITAS, FACTURAS, POR_CONFIRMAR, DOCUMENTOS];
+const MOBILE_TAB_CANDIDATES: Destination[] = [INICIO, PERSONAS, CITAS, POR_CONFIRMAR, FACTURAS];
 export const MOBILE_TAB_COUNT = 4;
 
 export function isCurrent(pathname: string, href: string) {
@@ -258,7 +271,7 @@ export function destinationsOf(entry: NavEntry): Destination[] {
 
 /**
  * The single destination that matches the address best. "/citas/nueva" matches
- * both Citas and Nueva cita, so the longest address wins and only one is lit.
+ * Citas unless Nueva cita is also in the list, in which case the longer address wins.
  */
 export function activeHrefFor(pathname: string, entries: readonly NavEntry[]): string | null {
   let best: string | null = null;
@@ -268,6 +281,7 @@ export function activeHrefFor(pathname: string, entries: readonly NavEntry[]): s
       if (best === null || item.href.length > best.length) best = item.href;
     }
   }
+  if (best === null && isCurrent(pathname, NUEVA_CITA.href)) return CITAS.href;
   return best;
 }
 
@@ -279,12 +293,12 @@ export function mobileTabsFor(permissions: readonly string[]) {
   return MOBILE_TAB_CANDIDATES.filter((item) => canSee(permissions, item)).slice(0, MOBILE_TAB_COUNT);
 }
 
-/** Sections for the phone drawer: loose links first, then each menu group under its own heading. */
+/** Sections for the phone drawer, matching the desktop rail groups. */
 export function drawerSectionsFor(permissions: readonly string[], estudioDesk = false) {
   const entries = navFor(permissions, estudioDesk);
   const sections: { id: string; label: string; items: Destination[] }[] = [];
   const links = entries.flatMap((entry) => (entry.kind === "link" ? [entry.item] : []));
-  if (links.length > 0) sections.push({ id: "principal", label: "Principal", items: links });
+  if (links.length > 0) sections.push({ id: "hoy", label: "Hoy", items: links });
   for (const entry of entries) {
     if (entry.kind !== "menu") continue;
     entry.groups.forEach((group, index) => {
@@ -292,4 +306,22 @@ export function drawerSectionsFor(permissions: readonly string[], estudioDesk = 
     });
   }
   return sections;
+}
+
+export function paletteDestinationsFor(permissions: readonly string[], estudioDesk = false): Destination[] {
+  const items = navFor(permissions, estudioDesk).flatMap((entry) => destinationsOf(entry));
+  if (canSee(permissions, NUEVA_CITA, estudioDesk)) items.push(NUEVA_CITA);
+  items.push(PERFIL);
+  return items;
+}
+
+export function badgeCountFor(href: string, counts: NavCounts): number {
+  if (href === CITAS.href) return counts.citas;
+  if (href === POR_CONFIRMAR.href) return counts.reviews;
+  return 0;
+}
+
+export function navBadgeLabel(count: number): string {
+  if (count <= 0) return "";
+  return count > 99 ? "99+" : String(count);
 }

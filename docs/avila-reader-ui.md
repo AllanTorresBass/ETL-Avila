@@ -14,14 +14,15 @@ A session cookie gates staff routes. `web/src/proxy.ts` leaves the public market
 
 `/` is the public home. `/inicio` is the Inicio page (section 6.1): a person search, what needs attention today, and three shortcuts. A successful sign-in with no `next` lands on `/inicio`. A signed-in visit to `/sign-in` and “Volver al inicio” on `/forbidden` also open `/inicio`. Signed-in staff who open `/` see the public home. `landingPath()` in `web/src/lib/access.ts` is not called by these entry points.
 
-Navigation is defined once in `web/src/lib/navigation.ts` and feeds the desktop left sidebar and the phone tab bar. Destinations are grouped by intent (Agenda, Facturación, Reportes). On a phone, up to four primary tabs stay one tap away; everything else sits behind “Más”.
+Navigation is defined once in `web/src/lib/navigation.ts` and feeds the desktop left sidebar and the phone tab bar. Daily work stays pinned: Inicio, Personas, Citas, Por confirmar, Facturas. Catalogs, billing extras, reports, and admin sit in Clínica, Facturación, Reportes, and Administración. On a phone, up to four primary tabs stay one tap away; everything else sits behind “Más”. Ctrl/Cmd+K opens a command palette for the same destinations and a gated person search.
 
 ```mermaid
 flowchart TD
   signIn["/sign-in"] --> home["/inicio Inicio"]
-  home --> sidebar["Desktop sidebar: Inicio, Personas, Agenda, Facturación, Por confirmar, Sitio público, Reportes"]
-  home --> tabs["Phone tabs: Inicio, Personas, Citas, Facturas plus Más"]
-  account["Account menu"] --> acceso["/usuarios Cuentas del equipo"]
+  home --> sidebar["Desktop sidebar: Inicio, Personas, Citas, Por confirmar, Facturas, Clínica, Facturación, Reportes, Administración"]
+  home --> tabs["Phone tabs: Inicio, Personas, Citas, Por confirmar or Facturas, plus Más"]
+  home --> palette["Ctrl/Cmd+K palette"]
+  sidebar --> acceso["/usuarios Cuentas del equipo"]
   sidebar --> persona["/personas/id dossier"]
   sidebar --> factura["/facturas/id sections"]
 ```
@@ -38,7 +39,7 @@ Shared chrome is `web/src/app/(reader)/layout.tsx`, `web/src/components/site-sid
 
 **Why.** Plain Spanish labels with a one-line hint ask the reader to recognize a place, not to learn the system’s vocabulary. The sidebar keeps wayfinding visible on desktop; the footer states the privacy rule for backup paths.
 
-The wordmark is a green dot plus “Ávila GPS”. Signed in on desktop, it lives in the sidebar and links to `/inicio`. Below `lg` (and when signed out), it lives in the header. Signed out, it links to `/sign-in`. On `/sign-in` the bar shows the theme control and no “Entrar” pill. Elsewhere, a signed-out visitor sees “Entrar”.
+The wordmark is `/logo.png` plus “Ávila GPS” on the desktop sidebar, and a green dot plus “Ávila GPS” in the header below `lg` and when signed out. Signed in on desktop, the sidebar mark links to `/inicio`. Signed out, the header mark links to `/sign-in`. On `/sign-in` the bar shows the theme control and no “Entrar” pill. Elsewhere, a signed-out visitor sees “Entrar”.
 
 ### 2.1 Destinations
 
@@ -48,29 +49,33 @@ The wordmark is a green dot plus “Ávila GPS”. Signed in on desktop, it live
 | --- | --- | --- | --- |
 | Top-level | Inicio | `/inicio` | signed-in |
 | Top-level | Personas | `/personas` | `personas.read` |
-| Agenda | Citas, Nueva cita | `/citas`, `/citas/nueva` | `citas.read` |
-| Agenda · Médicos y servicios | Médicos, Especialidades, Estudios | `/medicos`, `/especialidades`, `/estudios` | matching `*.read` |
-| Facturación | Facturas, Autorizaciones, Documentos | `/facturas`, `/autorizaciones`, `/documentos` | matching `*.read` |
+| Top-level | Citas | `/citas` | `citas.read` |
 | Top-level | Por confirmar | `/revision` | `revision.review` |
-| Top-level | Sitio público | `/contenido` | `contenido.manage` |
+| Top-level | Facturas | `/facturas` | `facturas.read` |
+| Action | Nueva cita | `/citas/nueva` | `citas.read` |
+| Clínica | Médicos, Especialidades, Estudios, Panel de estudios | `/medicos`, `/especialidades`, `/estudios`, `/estudios/mesa` | matching `*.read`; Panel de estudios also needs a desk grant |
+| Facturación | Autorizaciones, Documentos | `/autorizaciones`, `/documentos` | matching `*.read` |
 | Reportes | Resumen del negocio, Informe, Estado de los datos | `/bi`, `/informe`, `/etl` | `paneles.read` |
-| Account menu | Cuentas del equipo | `/usuarios` | `users.manage` |
+| Administración | Sitio público, Cuentas del equipo | `/contenido`, `/usuarios` | `contenido.manage`, `users.manage` |
+| Account menu | Mi perfil, Cuentas del equipo | `/perfil`, `/usuarios` | signed-in, `users.manage` |
 
-Route gates in section 3 are unchanged. `activeHrefFor` picks the longest matching href so `/citas/nueva` lights Nueva cita, not Citas. `/inicio` matches only itself.
+Route gates in section 3 are unchanged. `activeHrefFor` picks the longest matching href. `/citas/nueva` lights Citas, because Nueva cita is an action rather than a rail row. `/estudios/mesa` lights Panel de estudios. `/estudios/catalogo` lights Estudios. `/usuarios` lights Cuentas del equipo. `/inicio` matches only itself.
+
+Citas shows a badge for today’s `solicitada` citas plus published studies waiting to be booked. Por confirmar shows a badge for open review cases. Counts come from `getNavCounts()` in `web/src/lib/nav-data.ts`. A failed count read leaves the rail without badges.
 
 ### 2.2 Desktop and phone navigation
 
-**Desktop (`lg` and up).** `SiteSidebar` is the primary nav (`aria-label="Navegación principal"`). Top-level links and named menus (Agenda, Facturación, Reportes) expand in place with group labels and icon + label rows. The active item uses `bg-brand/10 text-brand`. A footer control contracts the rail to icons only; preference is `localStorage` key `sidebar` (`collapsed` / `expanded`), with `data-sidebar` on `<html>` before paint (same resilience pattern as theme/help). Account stays in the header only.
+**Desktop (`lg` and up).** `SiteSidebar` is the primary nav (`aria-label="Navegación principal"`). Daily links stay visible. Named menus (Clínica, Facturación, Reportes, Administración) expand in place. The active item uses `bg-brand/10 text-brand`, a stronger label, and a leading bar. A Buscar control and Ctrl/Cmd+K open the command palette. Nueva cita is a green pill under that control. A footer button contracts the rail to icons only; preference is `localStorage` key `sidebar` (`collapsed` / `expanded`), with `data-sidebar` on `<html>` before paint (same resilience pattern as theme/help). Collapsed groups open a labeled flyout. Collapsed links show a tooltip. Account stays in the header; Cuentas del equipo also appears under Administración when `users.manage` is present.
 
-**Phone (below `lg`).** The sidebar is hidden. `MobileTabBar` is a fixed bottom bar with `aria-label="Navegación principal"`. It holds up to four permitted tabs from `[Inicio, Personas, Citas, Facturas, Por confirmar, Documentos]` plus “Más”. “Más” opens a bottom sheet titled “Todo el menú” with `drawerSectionsFor` groups and a “Mi cuenta” section. Targets are at least 44px. Footer padding `pb-28` clears the tab bar (`lg:pb-10`).
+**Phone (below `lg`).** The sidebar is hidden. `MobileTabBar` is a fixed bottom bar with `aria-label="Navegación principal"`. It holds up to four permitted tabs from `[Inicio, Personas, Citas, Por confirmar, Facturas]` plus “Más”. “Más” opens a bottom sheet titled “Todo el menú” with the same groups as the desktop rail, Buscar, Nueva cita, and a “Mi cuenta” section. Targets are at least 44px. Footer padding `pb-28` clears the tab bar (`lg:pb-10`).
 
-**Account.** On desktop the account control is an initials avatar; the role name is read by screen readers (“Mi cuenta (Rol)”). The menu shows the display name, email, role, and the role hint, then Mi perfil, Cuentas del equipo (when `users.manage`), and “Cerrar sesión”. On a phone the same entries sit in the “Más” sheet.
+**Account.** On desktop the account control is an initials avatar; the role name is read by screen readers (“Mi cuenta (Rol)”). The menu shows the display name, email, role, and the role hint, then Mi perfil, Cuentas del equipo (when `users.manage`), and “Cerrar sesión”. On a phone Mi perfil and Cerrar sesión sit in the “Más” sheet.
 
 Initials come from the display name, or from the email when the name is empty: first letters of the first two words, or the first two characters.
 
 ### 2.3 Theme, help, and sidebar toggles
 
-Round utility buttons sit at the right of the top bar. Help and notifications show only when signed in. Nueva cita is an icon pill on desktop when permitted and not already on that route.
+Round utility buttons sit at the right of the top bar. Help and notifications show only when signed in. Buscar opens the command palette. Nueva cita is an icon pill on desktop when permitted and not already on that route.
 
 **Theme.** The header script reads `localStorage` key `theme`. `dark` forces dark. `light` forces light. An absent key follows `prefers-color-scheme`. The sun/moon control writes the same key. If storage is blocked, the choice lasts for the visit. Reduced motion collapses animation and transition duration.
 
@@ -546,7 +551,7 @@ Fields: patient search, day (`?dia=` from the desk, else the pending consult day
 
 ### 7.1 Find a person and open a factura
 
-1. From any panel, submit the header search. It opens `/personas?q=`.
+1. From any panel, open Buscar or press Ctrl/Cmd+K, then type at least two characters to find a person. The palette calls `/api/v1/personas` and opens `/personas/{id}`. Inicio still has its own person search form.
 2. Or open Personas and set cédula, rol, cuenta, or a KPI card.
 3. Open the row. The dossier starts on Facturas unless `?tab=` or a legacy hash says otherwise.
 4. Open a factura in that tab. The factura page lists people, atenciones, estudios, autorizaciones, files, and pages.
@@ -580,7 +585,7 @@ The full create path, including the public WhatsApp request that does not write 
 
 ### 7.5 Grant or change a role
 
-1. Acceso is visible only with `users.manage`. On desktop it is inside the account menu, not in the sidebar. On a narrow screen it is in the Más sheet footer.
+1. Acceso is visible only with `users.manage`. It appears under Administración on the desktop rail and in the Más sheet, and also in the desktop account menu.
 2. Filter by role card or leave Todas.
 3. Create an account (email, role, password of 8–200 characters) or open an account and change name, role, password, or active.
 4. Editing the matrix, or creating and retiring a custom role, also needs `roles.manage`. The three system roles stay. Super admin keeps account and role management even if the matrix is edited.
@@ -591,7 +596,6 @@ The full create path, including the public WhatsApp request that does not write 
 These are what the source does today. They are not a redesign.
 
 - The logo, a signed-in visit to `/sign-in`, and “Volver al inicio” open `/inicio`. `/` is the public home. `landingPath()` is unused by those entry points.
-- Acceso sits outside the sidebar groups. On desktop it is only in the account menu. On a phone it is only in the Más sheet footer.
 - ETL, Negocio, and Informe are in the sidebar Reportes group and again in the dashboard switcher.
 - A search shorter than two characters is ignored. The field still accepts the character. The server query becomes empty.
 - A lector opens Citas, sees Nueva cita, and can save. The status and reassign cards stay hidden without `citas.manage`.

@@ -249,6 +249,12 @@ body:has([data-screen="sign-in"]) footer {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .site-sidebar {
+    transition: none;
+  }
+}
+
 [data-screen="sign-in"] input:-webkit-autofill,
 [data-screen="sign-in"] input:-webkit-autofill:hover,
 [data-screen="sign-in"] input:-webkit-autofill:focus {
